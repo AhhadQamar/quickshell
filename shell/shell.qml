@@ -1,0 +1,31 @@
+// Entry point of the new shell. Run it beside the old one:  qs -p /path/to/shell
+// Everything else lives in the folders next to this file; see docs/ARCHITECTURE.md.
+import Quickshell
+import Quickshell.Io
+import qs.host
+import qs.services
+
+ShellRoot {
+    Host {}
+
+    // Same targets as the old shell, so the Hyprland binds keep working.
+    // Add one line here per surface as it is migrated.
+    SurfaceIpc { target: "downloads" }
+
+    // Generic control, handy for testing:  qs ipc call shell open downloads
+    IpcHandler {
+        target: "shell"
+
+        function open(name: string): void {
+            SurfaceState.open(name);
+        }
+
+        function close(): void {
+            SurfaceState.close();
+        }
+
+        function status(): string {
+            return SurfaceState.current === "" ? "closed" : SurfaceState.current;
+        }
+    }
+}

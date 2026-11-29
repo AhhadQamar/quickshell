@@ -1,0 +1,19 @@
+// The contract every surface fulfils. A surface declares its size and content;
+// the host does the animation, clipping, input mask, focus and Escape.
+import QtQuick
+import qs.core
+
+Item {
+    id: root
+
+    property string title: ""
+    property int preferredWidth: Tokens.stageW
+    property int preferredHeight: Tokens.stageH
+    // Modal surfaces close when you click outside them.
+    property bool modal: false
+
+    signal closeRequested
+
+    focus: true
+    Keys.onEscapePressed: root.closeRequested()
+}

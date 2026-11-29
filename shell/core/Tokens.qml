@@ -1,0 +1,64 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+
+// Design tokens (see docs/DESIGN.md). The only place sizes and colours are written down.
+// Keep "pragma Singleton" first in this file and never put curly braces in the lines above it.
+
+Singleton {
+    // geometry
+    readonly property int barH: 44
+    readonly property int barR: 16
+    readonly property int barMarginTop: 8
+    readonly property int barMarginSide: 10
+    readonly property int neckR: 28
+    readonly property int stageR: 20
+    readonly property int tabR: 14
+    readonly property int stageW: 560
+    readonly property int stageH: 385
+    readonly property int maxStageH: 520
+    readonly property int stageSlack: 40
+    readonly property int chip: 24
+    readonly property int rowR: 12
+    readonly property int searchH: 30
+
+    // colour: every role follows the wallpaper palette (core/Wal.qml)
+    readonly property color surface: Qt.alpha(Wal.background, 0.92)
+    readonly property color outline: Qt.alpha(Wal.foreground, 0.11)
+    readonly property color outlineHi: Qt.alpha(Wal.foreground, 0.22)
+    readonly property color highlight: Qt.alpha(Wal.foreground, 0.20)
+    readonly property color fill: Qt.alpha(Wal.foreground, 0.05)
+    readonly property color field: Qt.rgba(0, 0, 0, 0.28)
+    readonly property color text: Wal.foreground
+    readonly property color dim: Wal.muted
+    readonly property color accent: Wal.accent
+    readonly property color onAccent: Wal.onAccent
+    readonly property color accentFill: Qt.alpha(Wal.accent, 0.14)
+    readonly property color rowFill: Qt.alpha(Wal.accent, 0.09)
+    readonly property color ok: Wal.success
+    readonly property color critical: Wal.critical
+    readonly property color trackLine: Qt.alpha(Wal.foreground, 0.20)
+    readonly property color trackThin: Qt.alpha(Wal.foreground, 0.12)
+    readonly property color rulerOn: Qt.alpha(Wal.accent, 0.55)
+    readonly property color rulerOff: Qt.alpha(Wal.foreground, 0.30)
+
+    // type
+    readonly property string fontFamily: "Inter"
+    readonly property string iconFont: "JetBrainsMono Nerd Font"
+    readonly property int fsBody: 13
+    readonly property int fsTitle: 15
+    readonly property int fsMeta: 12
+    readonly property int fsChip: 11
+    readonly property int fsCaption: 10
+    readonly property int fsPill: 12
+    readonly property int fsTiny: 9
+
+    // settings that move into services/Config in phase 2
+    readonly property bool clock12h: true
+
+    // motion
+    readonly property int enterMs: 420
+    readonly property int exitMs: 260
+    readonly property int resizeMs: 240
+    readonly property real enterOvershoot: 0.5
+}
