@@ -52,6 +52,7 @@ Singleton {
     readonly property int fsCaption: 10
     readonly property int fsPill: 12
     readonly property int fsTiny: 9
+    readonly property int fsXl: 16
 
     // spacing and corner scale
     readonly property int spaceXs: 4
@@ -76,8 +77,10 @@ Singleton {
     readonly property int pressMs: 100
     readonly property int sweepMs: 600
     readonly property int ambientMs: 800
+    readonly property int popMs: 340
     readonly property int easeMove: Easing.OutCubic
     readonly property int easePress: Easing.OutQuad
     readonly property int easeEnter: Easing.OutQuint
     readonly property int easeAmbient: Easing.InOutSine
+    readonly property int easePop: Easing.OutBack
 }

@@ -12,7 +12,7 @@ import re
 import sys
 
 root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "shell")
-MAX_LINES = 400
+MAX_LINES = 400  # lines of code: comments and blank lines are not counted
 ALLOWED = {
     "core": {"core"},
     "components": {"core", "components"},
@@ -26,20 +26,53 @@ WINDOW_LAYERS = {"host", "standalone"}
 WINDOWS = re.compile(r"\b(PanelWindow|FloatingWindow|PopupWindow|WlSessionLock)\b")
 errors = []
 
+# Types and namespaces that come from Qt or Quickshell. Anything else a file
+# instantiates or calls into must be defined in this tree and reachable from the file.
+BUILTINS = set("""
+Array Behavior Binding Bluetooth Canvas ClippingRectangle Column ColorAnimation ColumnLayout Component
+Connections Date DesktopEntries DropArea Easing FileView Flickable Font Gradient GradientStop GridLayout
+HoverHandler Hyprland HyprlandFocusGrab IconImage Image IpcHandler Item JSON Keys Layout ListModel
+ListView Loader Math MouseArea MultiEffect NumberAnimation Number Object PanelWindow ParallelAnimation
+PathAngleArc PathArc PathCubic PathLine PathMove PathPolyline PathQuad Pipewire Process PropertyAnimation
+PwObjectTracker Qt QtObject Quickshell Rectangle Region Repeater Rotation Row RowLayout Scope
+SequentialAnimation Shape ShapePath ShellRoot Singleton StdioCollector String SystemClock SystemTray
+TapHandler Text TextInput TextMetrics Timer Translate UPower UPowerDeviceState Variants WheelHandler
+WlrLayershell Mpris
+""".split())
+
 
 def err(path, msg):
     errors.append(f"{path.relative_to(root)}: {msg}")
+
+
+def looks_like_regex(out):
+    """A slash starts a regex literal when the code before it expects a value."""
+    prev = "".join(out).rstrip()
+    return prev == "" or prev[-1] in "=(,:[!&|?{};" or prev.endswith("return")
 
 
 def strip_comments(text, keep_strings=True):
     out, i, n = [], 0, len(text)
     while i < n:
         c = text[i]
-        if c == '"':
+        if c in '"`':
             j = i + 1
-            while j < n and text[j] != '"':
+            while j < n and text[j] != c:
                 j += 2 if text[j] == "\\" else 1
             out.append(text[i:j + 1] if keep_strings else '""')
+            i = j + 1
+        elif c == "/" and not text.startswith(("//", "/*"), i) and looks_like_regex(out):
+            j = i + 1
+            in_class = False
+            while j < n and (in_class or text[j] != "/") and text[j] != "\n":
+                if text[j] == "\\":
+                    j += 1
+                elif text[j] == "[":
+                    in_class = True
+                elif text[j] == "]":
+                    in_class = False
+                j += 1
+            out.append(text[i:j + 1] if keep_strings else "//")
             i = j + 1
         elif text.startswith("//", i):
             while i < n and text[i] != "\n":
@@ -60,8 +93,9 @@ for path in sorted(root.rglob("*.qml")):
     raw = path.read_text(encoding="utf-8")
     code = strip_comments(raw)
 
-    if len(raw.splitlines()) > MAX_LINES:
-        err(path, f"{len(raw.splitlines())} lines (max {MAX_LINES}); split it")
+    sloc = len([ln for ln in code.splitlines() if ln.strip()])
+    if sloc > MAX_LINES:
+        err(path, f"{sloc} lines of code (max {MAX_LINES}); split it")
 
     for m in re.finditer(r"^\s*import\s+(.+)$", code, re.M):
         target = m.group(1).strip()
@@ -97,6 +131,48 @@ for path in sorted(root.rglob("*.qml")):
     if layer == "surfaces" and path.name.endswith("Surface.qml"):
         if not re.search(r"^Surface\s*\{", code, re.M):
             err(path, "a surface must be rooted at Surface")
+
+# every type a file uses must exist in the tree and be reachable (same folder or imported)
+where = {}
+inline = {}
+for path in root.rglob("*.qml"):
+    where.setdefault(path.stem, set()).add(str(path.parent.relative_to(root)))
+    for m in re.finditer(r"^\s*component\s+([A-Z]\w*)", path.read_text(encoding="utf-8"), re.M):
+        inline.setdefault(path, set()).add(m.group(1))
+for path in sorted(root.rglob("*.qml")):
+    code = strip_comments(path.read_text(encoding="utf-8"), keep_strings=False)
+    here = str(path.parent.relative_to(root))
+    reach = {here} | {m.group(1).strip()[3:].replace(".", "/") for m in re.finditer(r"^\s*import\s+(qs\.\S+)", code, re.M)}
+    names = set(re.findall(r"(?:^|[\s:(,\[])([A-Z][A-Za-z0-9_]*)\s*\{", code, re.M))
+    names |= set(re.findall(r"(?<![\w.])([A-Z][A-Za-z0-9_]*)\.[a-z]\w*", code))
+    for name in sorted(names):
+        if name in BUILTINS or name in inline.get(path, ()):
+            continue
+        if name not in where:
+            err(path, f"unknown type {name}: not in this tree and not a known Qt/Quickshell type")
+        elif not (where[name] & reach):
+            err(path, f"{name} lives in {sorted(where[name])[0]}/ but this file does not import it")
+
+# a member used on a singleton (Name.member) must be declared in that singleton
+members = {}
+for path in root.rglob("*.qml"):
+    text = path.read_text(encoding="utf-8")
+    if "pragma Singleton" not in text:
+        continue
+    flat = strip_comments(text, keep_strings=False)
+    found = set(re.findall(r"\bproperty\s+(?:alias\s+)?[\w.<>]+\s+(\w+)", flat))
+    found |= set(re.findall(r"\bfunction\s+(\w+)\s*\(", flat))
+    found |= set(re.findall(r"\bsignal\s+(\w+)", flat))
+    found |= set(re.findall(r"\bid:\s*(\w+)", flat))
+    members[path.stem] = (found | {"objectName"}, path)
+for path in sorted(root.rglob("*.qml")):
+    flat = strip_comments(path.read_text(encoding="utf-8"), keep_strings=False)
+    for name, (found, owner) in members.items():
+        if path == owner:
+            continue
+        for member in sorted(set(re.findall(r"(?<![\w.])%s\.(\w+)" % name, flat))):
+            if member not in found:
+                err(path, f"{name}.{member} is not declared in {owner.relative_to(root)}")
 
 # surface registration: SurfaceState.available <-> surfaces/<name>/<Name>Surface.qml
 state = root / "services" / "SurfaceState.qml"

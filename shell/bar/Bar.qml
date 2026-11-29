@@ -33,16 +33,13 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         height: parent.height
         targetMonitor: root.monitorName
-        maxWidth: root.width - 2 * Math.max(clock.width, status.width) - 64
+        maxWidth: root.width - 2 * Math.max(clock.width, cluster.width) - 64
     }
 
-    Item {
-        anchors.right: parent.right
-        anchors.rightMargin: 12
-        width: status.width
-        height: parent.height
+    StatusCluster {
+        id: cluster
 
-        Ruler { y: 3; width: parent.width; from: 0.05; to: 0.6; marker: 0.5 }
-        StatusChips { id: status; y: 15 }
+        anchors.right: parent.right
+        height: parent.height
     }
 }

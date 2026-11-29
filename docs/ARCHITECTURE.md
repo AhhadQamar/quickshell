@@ -18,7 +18,7 @@ beside it with `qs -p shell`, or switch the Home Manager module with
 
 `tools/arch-lint.py` enforces this, plus:
 
-- no file over 400 lines
+- no file over 400 lines of code (comments and blank lines are not counted)
 - window types (`PanelWindow`, ...) only in `host/` and `standalone/`
 - no raw colours outside `core/`, no literal font sizes outside `core/` and `components/`
 - `pragma Singleton` before any curly brace in the file
@@ -26,6 +26,12 @@ beside it with `qs -p shell`, or switch the Home Manager module with
 
 Run it with `python3 tools/arch-lint.py shell`, or `nix flake check`
 (new files must be `git add`ed first for flakes to see them).
+
+## Two kinds of icon
+
+- `Icon` is one symbol from `core/Icons`, drawn in the icon font (chips, rows).
+- `Glyph` is the base of the hairline pictures in the status discs (`*Glyph.qml`),
+  drawn on a 16-unit grid with `u` pixels per unit.
 
 ## Adding a surface
 

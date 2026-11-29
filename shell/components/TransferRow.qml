@@ -34,7 +34,7 @@ Rectangle {
             border.width: 1
             border.color: root.selected ? Tokens.accent : Tokens.outline
 
-            Glyph {
+            Icon {
                 anchors.centerIn: parent
                 text: root.icon
                 tint: root.tone

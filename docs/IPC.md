@@ -22,3 +22,13 @@ the same targets so the binds do not change. Status in the new shell:
 
 Extra in the new shell: `shell open <name>`, `shell close`, `shell status`.
 Locking goes through `loginctl lock-session`, not through the shell.
+
+## Development helper (`dev`)
+
+Only in the new shell, and only when started with `QS_DEV=1 quickshell -p shell`.
+Fakes the states the bar shows so colours and animations
+can be checked without real data:
+
+`dev unread <n>`, `dev dnd <true|false>`, `dev update <none|available|busy|failed|reboot>`,
+`dev downloads <count> <progress 0..1>`, `dev status` (what every service reports).
+Run them with `qs -p shell ipc call dev ...`.

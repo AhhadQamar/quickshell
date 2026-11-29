@@ -25,7 +25,7 @@ Item {
         border.width: 1
         border.color: root.active ? Tokens.accent : (area.containsMouse ? Tokens.outlineHi : Tokens.outline)
 
-        Glyph {
+        Icon {
             anchors.centerIn: parent
             visible: root.icon !== ""
             text: root.icon
