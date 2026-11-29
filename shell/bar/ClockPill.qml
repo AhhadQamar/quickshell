@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import qs.core
 import qs.components
+import qs.services
 
 Rectangle {
     id: root
@@ -26,7 +27,7 @@ Rectangle {
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, Tokens.clock12h ? "h:mm AP" : "HH:mm")
+            text: Qt.formatDateTime(clock.date, Config.clock12h ? "h:mm AP" : "HH:mm")
             font.weight: Font.DemiBold
             font.pixelSize: Tokens.fsPill
         }

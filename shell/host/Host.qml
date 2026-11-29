@@ -120,6 +120,7 @@ Variants {
 
             Bar {
                 id: barHit
+                monitorName: win.modelData.name
                 width: parent.width
                 height: Tokens.barH
             }

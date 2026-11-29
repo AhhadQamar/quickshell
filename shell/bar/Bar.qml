@@ -6,6 +6,8 @@ import qs.components
 Item {
     id: root
 
+    property string monitorName: ""
+
     Rectangle {
         x: 18
         width: parent.width - 36
@@ -27,13 +29,11 @@ Item {
         ClockPill { id: clock; y: 15 }
     }
 
-    Item {
+    Workspaces {
         anchors.horizontalCenter: parent.horizontalCenter
-        width: spaces.width
         height: parent.height
-
-        Ruler { y: 3; width: parent.width; from: 0.1; to: 0.5; marker: 0.3 }
-        Workspaces { id: spaces; y: 15 }
+        targetMonitor: root.monitorName
+        maxWidth: root.width - 2 * Math.max(clock.width, status.width) - 64
     }
 
     Item {

@@ -53,12 +53,31 @@ Singleton {
     readonly property int fsPill: 12
     readonly property int fsTiny: 9
 
-    // settings that move into services/Config in phase 2
-    readonly property bool clock12h: true
+    // spacing and corner scale
+    readonly property int spaceXs: 4
+    readonly property int spaceSm: 6
+    readonly property int spaceMd: 8
+    readonly property int spaceLg: 12
+    readonly property int spaceXl: 16
+    readonly property int radiusXs: 4
+    readonly property color hoverFill: Qt.alpha(Wal.foreground, 0.09)
+    readonly property color well: Qt.alpha(Wal.foreground, 0.05)
+    readonly property real tintAlpha: 0.14
+    readonly property real selectedAlpha: 0.20
 
     // motion
     readonly property int enterMs: 420
     readonly property int exitMs: 260
     readonly property int resizeMs: 240
     readonly property real enterOvershoot: 0.5
+    readonly property int baseMs: 200
+    readonly property int fadeMs: 150
+    readonly property int moveMs: 260
+    readonly property int pressMs: 100
+    readonly property int sweepMs: 600
+    readonly property int ambientMs: 800
+    readonly property int easeMove: Easing.OutCubic
+    readonly property int easePress: Easing.OutQuad
+    readonly property int easeEnter: Easing.OutQuint
+    readonly property int easeAmbient: Easing.InOutSine
 }
