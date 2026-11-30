@@ -22,6 +22,6 @@ StatItem {
         }
     }
 
-    onClicked: SurfaceState.toggle("bluetooth")
+    onClicked: SurfaceState.toggleAt("bluetooth", item.centerX())
     onRightClicked: BluetoothState.toggle()
 }

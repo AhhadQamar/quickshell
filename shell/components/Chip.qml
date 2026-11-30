@@ -1,4 +1,7 @@
-// The round bar button. Active = accent outline, accent fill, underline.
+// The round button. Active = accent outline, accent fill, underline.
+// What it shows is, in order of preference: a drawn `glyph` (a Component, one of the
+// *Glyph files), an `icon` symbol from core/Icons, or a short `text`. The chip
+// colours whatever it shows (accent when active, dim otherwise).
 import QtQuick
 import qs.core
 
@@ -8,9 +11,11 @@ Item {
     property bool active: false
     property bool underline: active
     property bool dimmed: false
+    property Component glyph: null
     property string icon: ""
     property string text: ""
     property int size: Tokens.chip
+    readonly property color tone: active ? Tokens.accent : Tokens.dim
 
     signal clicked
 
@@ -25,18 +30,34 @@ Item {
         border.width: 1
         border.color: root.active ? Tokens.accent : (area.containsMouse ? Tokens.outlineHi : Tokens.outline)
 
+        Loader {
+            id: picture
+
+            anchors.centerIn: parent
+            width: 16
+            height: 16
+            active: root.glyph !== null
+            sourceComponent: root.glyph
+        }
+        // The drawn picture takes its colour from the chip
+        Binding {
+            target: picture.item
+            property: "color"
+            value: root.tone
+            when: picture.item !== null
+        }
         Icon {
             anchors.centerIn: parent
-            visible: root.icon !== ""
+            visible: root.glyph === null && root.icon !== ""
             text: root.icon
-            tint: root.active ? Tokens.accent : Tokens.dim
+            tint: root.tone
         }
         Label {
             anchors.centerIn: parent
-            visible: root.icon === ""
+            visible: root.glyph === null && root.icon === ""
             text: root.text
             font.pixelSize: Tokens.fsChip
-            color: root.active ? Tokens.accent : Tokens.dim
+            color: root.tone
         }
     }
 
@@ -52,6 +73,7 @@ Item {
 
     MouseArea {
         id: area
+
         anchors.fill: parent
         hoverEnabled: true
         onClicked: root.clicked()

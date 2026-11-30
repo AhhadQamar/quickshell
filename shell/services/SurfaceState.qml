@@ -11,28 +11,39 @@ Singleton {
 
     // Add a name here when you add surfaces/<name>/<Name>Surface.qml
     // (tools/arch-lint.py checks the two stay in step).
-    readonly property var available: ["downloads"]
+    readonly property var available: ["downloads", "volume"]
 
     property string current: ""
     property string screenName: ""
+    // Where a tab hangs: the x of the bar item that opened it (-1 = no preference)
+    property real anchorX: -1
     readonly property bool isOpen: current !== ""
     readonly property string focusedScreen: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
 
-    function open(name: string): void {
+    function openAt(name: string, x: real): void {
         if (available.indexOf(name) < 0)
             return;
         screenName = focusedScreen;
+        anchorX = x;
         current = name;
+    }
+
+    function open(name: string): void {
+        openAt(name, -1);
     }
 
     function close(): void {
         current = "";
     }
 
-    function toggle(name: string): void {
+    function toggleAt(name: string, x: real): void {
         if (current === name)
             close();
         else
-            open(name);
+            openAt(name, x);
+    }
+
+    function toggle(name: string): void {
+        toggleAt(name, -1);
     }
 }

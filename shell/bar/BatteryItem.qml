@@ -18,7 +18,7 @@ StatItem {
 
     glyph: Component {
         BatteryGlyph {
-            color: item.iconColor
+            color: item.iconColor ?? Tokens.text
             level: Power.level
             charging: Power.charging
         }

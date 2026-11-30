@@ -10,15 +10,18 @@ Shape {
     property real stageW: 0
     property real stageH: 0
     property real centerX: width / 2
+    // A tab is the same shape with smaller curves
+    property real neckRadius: Tokens.neckR
+    property real cornerRadius: Tokens.stageR
 
     // Stage edges, kept so the fillets always stay on the bar's straight edge.
-    readonly property real margin: Tokens.barR + Tokens.neckR
+    readonly property real margin: Tokens.barR + neckRadius
     readonly property real x0: Math.max(margin, Math.min(width - margin - stageW, centerX - stageW / 2))
     readonly property real x1: x0 + stageW
     readonly property real ph: Math.max(0, stageH)
     // fillet + bottom corner must fit in the height, or the side line folds back
-    readonly property real f: Math.min(Tokens.neckR, ph * 0.5)
-    readonly property real b: Math.max(0.01, Math.min(Tokens.stageR, ph - f, stageW / 2))
+    readonly property real f: Math.min(neckRadius, ph * 0.5)
+    readonly property real b: Math.max(0.01, Math.min(cornerRadius, ph - f, stageW / 2))
 
     preferredRendererType: Shape.CurveRenderer
 

@@ -21,9 +21,10 @@ Variants {
         property real reveal: 0
         property real curW: Tokens.stageW
         property real curH: Tokens.stageH
+        property bool tab: false
         readonly property real panelH: curH * reveal
 
-        function sourceFor(name: string) {
+        function sourceFor(name: string): url {
             return Qt.resolvedUrl("../surfaces/" + name + "/" + name.charAt(0).toUpperCase() + name.slice(1) + "Surface.qml");
         }
 
@@ -36,9 +37,10 @@ Variants {
             anim.stop();
             anim.from = reveal;
             anim.to = t;
-            anim.duration = t > 0 ? Tokens.enterMs : Tokens.exitMs;
+            // A tab is small: quicker, and hardly any bounce
+            anim.duration = t > 0 ? (tab ? Tokens.tabEnterMs : Tokens.enterMs) : (tab ? Tokens.tabExitMs : Tokens.exitMs);
             anim.easing.type = t > 0 ? Easing.OutBack : Easing.InCubic;
-            anim.easing.overshoot = Tokens.enterOvershoot;
+            anim.easing.overshoot = tab ? Tokens.tabOvershoot : Tokens.enterOvershoot;
             anim.start();
         }
 
@@ -69,6 +71,18 @@ Variants {
             id: anim
             target: win
             property: "reveal"
+        }
+
+        // The window follows the size the open surface asks for
+        Binding {
+            target: win
+            property: "curW"
+            value: loader.item ? loader.item.preferredWidth : Tokens.stageW
+        }
+        Binding {
+            target: win
+            property: "curH"
+            value: loader.item ? loader.item.preferredHeight : Tokens.stageH
         }
 
         Behavior on curW {
@@ -116,6 +130,10 @@ Variants {
                 z: -1
                 stageW: win.curW
                 stageH: win.panelH
+                // A tab hangs under the item that opened it; a stage is centred
+                centerX: win.tab && SurfaceState.anchorX >= 0 ? SurfaceState.anchorX : width / 2
+                neckRadius: win.tab ? Tokens.tabNeckR : Tokens.neckR
+                cornerRadius: win.tab ? Tokens.tabR : Tokens.stageR
             }
 
             Bar {
@@ -159,10 +177,11 @@ Variants {
                     active: win.shownSource.toString() !== ""
                     source: win.shownSource
                     opacity: Math.max(0, Math.min(1, (win.reveal - 0.3) / 0.5))
+                    // The content settles down into place as it fades in
+                    y: (opacity - 1) * 8
 
                     onLoaded: {
-                        win.curW = item.preferredWidth;
-                        win.curH = item.preferredHeight;
+                        win.tab = item.kind === "tab";
                         item.closeRequested.connect(SurfaceState.close);
                         item.forceActiveFocus();
                     }

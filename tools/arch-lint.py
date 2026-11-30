@@ -152,6 +152,8 @@ for path in sorted(root.rglob("*.qml")):
             err(path, f"unknown type {name}: not in this tree and not a known Qt/Quickshell type")
         elif not (where[name] & reach):
             err(path, f"{name} lives in {sorted(where[name])[0]}/ but this file does not import it")
+        elif here in where[name] and "/" in here and not (where[name] - {here}) & reach:
+            err(path, f"{name} is a sibling file in the nested folder {here}/; Quickshell does not resolve those. Use an inline component, or move it up a level")
 
 # a member used on a singleton (Name.member) must be declared in that singleton
 members = {}

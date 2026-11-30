@@ -19,6 +19,14 @@ Singleton {
         objects: [root.sink]
     }
 
+    // Applications playing sound, one stream each. Every node is tracked, because
+    // a node only reports its properties and volume once it has been bound ("ready").
+    readonly property var streams: Pipewire.nodes.values.filter(n => n.ready && n.isStream && n.audio && (n.properties?.["media.class"] ?? "") === "Stream/Output/Audio")
+
+    PwObjectTracker {
+        objects: Pipewire.nodes.values
+    }
+
     function toggleMute(): void {
         if (sink?.audio)
             sink.audio.muted = !sink.audio.muted;
@@ -29,6 +37,43 @@ Singleton {
             return;
         const step = delta > 0 ? 0.05 : -0.05;
         sink.audio.volume = Math.max(0, Math.min(1, sink.audio.volume + step));
+    }
+
+    function set(value: real): void {
+        if (sink?.audio)
+            sink.audio.volume = Math.max(0, Math.min(1, value));
+    }
+
+    // "Family 17h/19h HD Audio Controller Analog Stereo" -> the device and its port
+    function parts(node) {
+        const full = node ? (node.description || node.nickname || node.name || "") : "";
+        const m = full.match(/^(.*?)\s+(Analog Stereo|Analog Surround [\d.]+|Digital Stereo.*|Stereo|Speakers?|Headphones|Headset|Line Out|HDMI.*|DisplayPort.*|Mono)$/i);
+        return m && m[1] ? {
+            "title": m[1],
+            "detail": m[2]
+        } : {
+            "title": full,
+            "detail": ""
+        };
+    }
+
+    function kindOf(node): string {
+        const s = ((node?.description ?? "") + " " + (node?.name ?? "")).toLowerCase();
+        if (/headphone|headset|bluez|bluetooth|airpods/.test(s))
+            return "headphones";
+        if (/hdmi|displayport|\bdp\b|monitor/.test(s))
+            return "display";
+        return "speaker";
+    }
+
+    function appName(node): string {
+        const p = node?.properties;
+        return p?.["application.name"] || p?.["node.name"] || node?.name || "";
+    }
+
+    function setStream(node, value: real): void {
+        if (node?.audio)
+            node.audio.volume = Math.max(0, Math.min(1, value));
     }
 
     function pick(node): void {

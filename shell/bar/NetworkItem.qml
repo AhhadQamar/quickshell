@@ -88,7 +88,7 @@ StatItem {
         }
     }
 
-    onClicked: SurfaceState.toggle("network")
+    onClicked: SurfaceState.toggleAt("network", item.centerX())
     onRightClicked: SurfaceState.toggle("downloads")
     onDoubleClicked: {
         locked = !locked;

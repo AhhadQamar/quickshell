@@ -72,6 +72,11 @@ Item {
     readonly property bool hasRing: ring >= 0
     readonly property bool drawn: glyph !== null
     readonly property Item disc: glass
+
+    // Where this disc's centre is in the window: a tab hangs under it
+    function centerX(): real {
+        return glass.mapToItem(null, glass.width / 2, 0).x;
+    }
     // 0 = gone, 1 = in place; the width follows it
     property real presence: present ? 1 : 0
     // Where the ring is drawn up to, eased

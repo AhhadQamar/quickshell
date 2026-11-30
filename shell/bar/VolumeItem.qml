@@ -24,6 +24,6 @@ StatItem {
     }
 
     onClicked: Audio.toggleMute()
-    onRightClicked: SurfaceState.toggle("volume")
+    onRightClicked: SurfaceState.toggleAt("volume", item.centerX())
     onScrolled: delta => Audio.nudge(delta)
 }

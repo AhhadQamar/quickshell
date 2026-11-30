@@ -14,6 +14,7 @@ Singleton {
     readonly property int neckR: 28
     readonly property int stageR: 20
     readonly property int tabR: 14
+    readonly property int tabNeckR: 14
     readonly property int stageW: 560
     readonly property int stageH: 385
     readonly property int maxStageH: 520
@@ -53,6 +54,7 @@ Singleton {
     readonly property int fsPill: 12
     readonly property int fsTiny: 9
     readonly property int fsXl: 16
+    readonly property int fsHero: 22
 
     // spacing and corner scale
     readonly property int spaceXs: 4
@@ -71,6 +73,9 @@ Singleton {
     readonly property int exitMs: 260
     readonly property int resizeMs: 240
     readonly property real enterOvershoot: 0.5
+    readonly property int tabEnterMs: 260
+    readonly property int tabExitMs: 180
+    readonly property real tabOvershoot: 0.2
     readonly property int baseMs: 200
     readonly property int fadeMs: 150
     readonly property int moveMs: 260

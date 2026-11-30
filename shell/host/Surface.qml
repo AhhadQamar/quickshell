@@ -7,6 +7,8 @@ Item {
     id: root
 
     property string title: ""
+    // "stage" grows out of the bar's middle; "tab" hangs under the item that opened it
+    property string kind: "stage"
     property int preferredWidth: Tokens.stageW
     property int preferredHeight: Tokens.stageH
     // Modal surfaces close when you click outside them.

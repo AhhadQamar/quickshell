@@ -30,8 +30,21 @@ Run it with `python3 tools/arch-lint.py shell`, or `nix flake check`
 ## Two kinds of icon
 
 - `Icon` is one symbol from `core/Icons`, drawn in the icon font (chips, rows).
-- `Glyph` is the base of the hairline pictures in the status discs (`*Glyph.qml`),
-  drawn on a 16-unit grid with `u` pixels per unit.
+- `Glyph` is the base of the hairline pictures (`*Glyph.qml`), drawn on a 16-unit grid with `u`
+  pixels per unit. They are the house style: `Chip` and `ChoiceRow` take one as a `glyph`
+  Component and colour it themselves, so prefer a Glyph to an `Icon` wherever one exists.
+
+## Shortcuts
+
+Shortcuts are never printed on a surface. A surface with keys has a "?" chip in its header;
+while it is on, the surface shows a `ShortcutSheet` (key caps and what they do) instead of its
+content. Pressing `?` toggles it too.
+
+## Nested folders
+
+Quickshell resolves a type in a sibling file only for the top-level folders (`bar/`,
+`components/`, ...). Inside `surfaces/<name>/` a surface cannot use a sibling file: define small
+helpers as inline components (`component Name: Type { ... }`) in the surface's own file.
 
 ## Adding a surface
 
@@ -45,4 +58,7 @@ Run it with `python3 tools/arch-lint.py shell`, or `nix flake check`
 ## Surface kinds
 
 - **Neck stage**: what `Host` draws today (centered, fused to the bar).
-- **Drop tab**: small, under the bar item that opened it. Not built yet.
+- **Drop tab**: small, hangs under the bar item that opened it (`kind: "tab"`), fused into the bar's
+  outline like the stage but with smaller curves and a quicker, flatter open. Open it with
+  `SurfaceState.toggleAt(name, item.centerX())` from a status item; the host keeps it on the bar.
+  `surfaces/volume/` is the first one.
