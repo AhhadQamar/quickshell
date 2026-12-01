@@ -20,6 +20,10 @@ Singleton {
     readonly property int maxStageH: 520
     readonly property int stageSlack: 40
     readonly property int chip: 24
+    // The panel kit: padding round a panel, its header row, and a list row
+    readonly property int panelPad: 20
+    readonly property int headerH: 34
+    readonly property int rowH: 44
     readonly property int rowR: 12
     readonly property int searchH: 30
 

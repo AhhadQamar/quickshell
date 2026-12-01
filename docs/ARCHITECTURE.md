@@ -34,6 +34,18 @@ Run it with `python3 tools/arch-lint.py shell`, or `nix flake check`
   pixels per unit. They are the house style: `Chip` and `ChoiceRow` take one as a `glyph`
   Component and colour it themselves, so prefer a Glyph to an `Icon` wherever one exists.
 
+## The panel kit
+
+Every panel is made from the same parts, so they look and move alike:
+
+- `PanelHeader`: title, status, the panel's own buttons, and the "?" chip. Padding is `Tokens.panelPad`.
+- `SelectList` + `PanelRow`: a list with ONE highlight that glides between rows. Rows enter one after
+  another from the surface's `reveal`. The pointer moves the selection only when it really moves.
+- `ShortcutSheet` lies over the content and cross-fades, so the panel never changes size when it opens.
+- `GlyphSlot` holds a drawn picture and colours it. Prefer a `*Glyph` to a font `Icon`.
+- Size: a panel's height follows its content, but stays still while you type (the launcher always
+  reserves six rows, the wallpaper three rows of thumbnails).
+
 ## Shortcuts
 
 Shortcuts are never printed on a surface. A surface with keys has a "?" chip in its header;

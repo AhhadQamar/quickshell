@@ -20,7 +20,8 @@ Surface {
     // The critical action waiting for its second press (-1 = none)
     property int armed: -1
     // 1 → 0 while armed
-    property real left: 0
+    property real timeLeft: 0
+    readonly property bool onCritical: actions[cursor] ? actions[cursor].critical : false
 
     readonly property var shortcuts: [
         {
@@ -41,17 +42,48 @@ Surface {
         }
     ]
 
+    // The drawn picture for each action (the row colours it)
+    Component {
+        id: lockPic
+
+        LockGlyph {}
+    }
+    Component {
+        id: logoutPic
+
+        LogoutGlyph {}
+    }
+    Component {
+        id: suspendPic
+
+        SuspendGlyph {}
+    }
+    Component {
+        id: rebootPic
+
+        RebootGlyph {}
+    }
+    Component {
+        id: powerPic
+
+        PowerGlyph {}
+    }
+
+    function pictureOf(label: string): Component {
+        return label === "Lock" ? lockPic : (label === "Log out" ? logoutPic : (label === "Suspend" ? suspendPic : (label === "Reboot" ? rebootPic : powerPic)));
+    }
+
     title: "Power"
     modal: true
-    preferredWidth: 360
-    preferredHeight: showHelp ? 250 : 20 + 30 + 14 + actions.length * 42 + 22
+    preferredWidth: 320
+    preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + Tokens.spaceLg + actions.length * (Tokens.rowH + 2)
 
     function choose(i: int): void {
         cursor = i;
         const a = actions[i];
         if (a.critical && armed !== i) {
             armed = i;
-            left = 1;
+            timeLeft = 1;
             drain.restart();
             return;
         }
@@ -67,7 +99,7 @@ Surface {
 
     function disarm(): void {
         armed = -1;
-        left = 0;
+        timeLeft = 0;
         drain.stop();
     }
 
@@ -75,12 +107,12 @@ Surface {
         id: drain
 
         target: root
-        property: "left"
+        property: "timeLeft"
         from: 1
         to: 0
         duration: root.confirmMs
         onStopped: {
-            if (root.left <= 0)
+            if (root.timeLeft <= 0)
                 root.armed = -1;
         }
     }
@@ -104,70 +136,62 @@ Surface {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: 24
-        anchors.rightMargin: 24
-        anchors.topMargin: 20
+        anchors.margins: Tokens.panelPad
         spacing: 0
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 30
-
-            Label {
-                Layout.fillWidth: true
-                text: "Power"
-                font.pixelSize: Tokens.fsTitle
-                font.weight: Font.DemiBold
-            }
-            Chip {
-                size: 26
-                text: "?"
-                active: root.showHelp
-                onClicked: root.showHelp = !root.showHelp
-            }
+        PanelHeader {
+            title: "Power"
+            helpOn: root.showHelp
+            onHelpToggled: root.showHelp = !root.showHelp
         }
 
-        ShortcutSheet {
-            visible: root.showHelp
-            Layout.topMargin: Tokens.spaceXl
-            shortcuts: root.shortcuts
-        }
-
-        ColumnLayout {
-            visible: !root.showHelp
+        Item {
             Layout.fillWidth: true
+            Layout.fillHeight: true
             Layout.topMargin: Tokens.spaceLg
-            spacing: 2
 
-            Repeater {
+            SelectList {
+                anchors.fill: parent
+                opacity: root.showHelp ? 0 : 1
+                visible: opacity > 0.01
                 model: root.actions
+                cursor: root.cursor
+                reveal: root.reveal
+                // A dangerous action turns the highlight red
+                glideFill: root.onCritical ? Qt.alpha(Tokens.critical, Tokens.tintAlpha) : Tokens.rowFill
+                glideBorder: root.onCritical ? Tokens.critical : Tokens.accent
+                onHoverIndex: index => {
+                    if (root.cursor !== index) {
+                        root.cursor = index;
+                        root.disarm();
+                    }
+                }
 
-                delegate: Rectangle {
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.fadeMs
+                    }
+                }
+
+                delegate: PanelRow {
                     id: row
 
-                    required property int index
                     required property var modelData
-                    readonly property bool current: root.cursor === index
                     readonly property bool waiting: root.armed === index
                     readonly property color tone: modelData.critical ? Tokens.critical : (current ? Tokens.accent : Tokens.dim)
 
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 40
-                    radius: Tokens.rowR
-                    color: current ? (modelData.critical ? Qt.alpha(Tokens.critical, Tokens.tintAlpha) : Tokens.rowFill) : (area.containsMouse ? Tokens.hoverFill : "transparent")
-                    border.width: 1
-                    border.color: current ? tone : "transparent"
+                    onClicked: root.choose(index)
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 12
+                        anchors.leftMargin: Tokens.spaceLg
+                        anchors.rightMargin: Tokens.spaceLg
+                        spacing: Tokens.spaceLg
 
-                        Icon {
-                            Layout.preferredWidth: 20
-                            text: row.modelData.icon
-                            tint: row.tone
+                        GlyphSlot {
+                            size: 18
+                            glyph: root.pictureOf(row.modelData.label)
+                            tone: row.tone
                         }
                         Label {
                             Layout.fillWidth: true
@@ -186,41 +210,37 @@ Surface {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
+                        anchors.leftMargin: Tokens.spaceLg
+                        anchors.rightMargin: Tokens.spaceLg
                         anchors.bottomMargin: 3
                         height: 2
                         radius: 1
                         color: Tokens.trackThin
 
                         Rectangle {
-                            width: parent.width * root.left
+                            width: parent.width * root.timeLeft
                             height: parent.height
                             radius: 1
                             color: Tokens.critical
                         }
                     }
+                }
+            }
 
-                    MouseArea {
-                        id: area
+            ShortcutSheet {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.topMargin: Tokens.spaceMd
+                opacity: root.showHelp ? 1 : 0
+                visible: opacity > 0.01
+                shortcuts: root.shortcuts
 
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: {
-                            if (root.cursor !== row.index) {
-                                root.cursor = row.index;
-                                root.disarm();
-                            }
-                        }
-                        onClicked: root.choose(row.index)
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.fadeMs
                     }
                 }
             }
-        }
-
-        Item {
-            Layout.fillHeight: true
         }
     }
 }

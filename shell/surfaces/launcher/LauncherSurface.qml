@@ -1,7 +1,9 @@
 // The launcher: type to search the installed apps, or type a sum. Up and down move,
 // Enter starts the app (or copies the answer), Esc clears the search and then closes.
 //
-// Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
+// The list area has a fixed height (six rows) so the panel does not grow and shrink
+// with every letter typed; the list scrolls inside it. Shortcuts are not printed
+// here; the "?" chip shows them (see ShortcutSheet).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Widgets
@@ -13,15 +15,13 @@ import qs.host
 Surface {
     id: root
 
-    readonly property int rowH: 44
     readonly property int maxRows: 6
+    readonly property int bodyH: maxRows * (Tokens.rowH + 2)
     readonly property var list: Apps.results
-    readonly property int shown: Math.min(list.length, maxRows)
+    readonly property bool calc: Apps.calcResult !== ""
     property bool showHelp: false
     // The app the keyboard is on
     property int cursor: 0
-    // The first row drawn: the list scrolls when the cursor leaves the window
-    property int firstRow: 0
 
     readonly property var shortcuts: [
         {
@@ -46,36 +46,23 @@ Surface {
     title: "Launcher"
     modal: true
     preferredWidth: Tokens.stageW
-    preferredHeight: showHelp ? 250 : 20 + Tokens.searchH + 12 + (Apps.calcResult !== "" ? 52 : 0) + Math.max(shown, 1) * (rowH + 2) + 22
+    preferredHeight: Tokens.panelPad * 2 + Tokens.searchH + Tokens.spaceLg + (calc ? 48 : 0) + bodyH
 
     function move(step: int): void {
         if (list.length === 0)
             return;
         cursor = (cursor + step + list.length) % list.length;
-        if (cursor < firstRow)
-            firstRow = cursor;
-        else if (cursor >= firstRow + maxRows)
-            firstRow = cursor - maxRows + 1;
     }
 
-    onListChanged: {
-        cursor = 0;
-        firstRow = 0;
-    }
+    onListChanged: cursor = 0
 
-    Component.onCompleted: {
-        Apps.query = "";
-        console.log("Launcher: " + list.length + " apps in the list, " + shown + " rows, stage " + preferredWidth + "x" + preferredHeight);
-    }
-
+    Component.onCompleted: Apps.query = ""
     // Opening on a stale query would be confusing: every open starts empty
     Component.onDestruction: Apps.query = ""
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: 24
-        anchors.rightMargin: 24
-        anchors.topMargin: 20
+        anchors.margins: Tokens.panelPad
         spacing: 0
 
         RowLayout {
@@ -116,18 +103,12 @@ Surface {
             }
         }
 
-        ShortcutSheet {
-            visible: root.showHelp
-            Layout.topMargin: Tokens.spaceXl
-            shortcuts: root.shortcuts
-        }
-
         // A sum: the answer, big, with what Enter does with it
         RowLayout {
-            visible: !root.showHelp && Apps.calcResult !== ""
+            visible: root.calc && !root.showHelp
             Layout.fillWidth: true
             Layout.topMargin: Tokens.spaceLg
-            Layout.preferredHeight: 40
+            Layout.preferredHeight: 36
             spacing: Tokens.spaceLg
 
             Label {
@@ -144,77 +125,75 @@ Surface {
             }
         }
 
-        ColumnLayout {
-            visible: !root.showHelp
+        // The list and the shortcut sheet lie on top of each other and cross-fade, so
+        // the panel never changes size when the sheet opens
+        Item {
             Layout.fillWidth: true
             Layout.topMargin: Tokens.spaceLg
-            spacing: 2
+            Layout.preferredHeight: root.bodyH
 
-            Repeater {
-                model: root.shown
+            SelectList {
+                anchors.fill: parent
+                opacity: root.showHelp ? 0 : 1
+                visible: opacity > 0.01
+                model: root.list
+                cursor: root.cursor
+                reveal: root.reveal
+                empty: root.calc ? "" : "Nothing matches"
+                onHoverIndex: index => root.cursor = index
 
-                delegate: Rectangle {
-                    id: row
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.fadeMs
+                    }
+                }
 
-                    required property int index
-                    readonly property var entry: root.list[root.firstRow + index]
-                    readonly property bool current: root.firstRow + index === root.cursor
+                delegate: PanelRow {
+                    required property var modelData
 
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: root.rowH
-                    radius: Tokens.rowR
-                    color: current ? Tokens.rowFill : (area.containsMouse ? Tokens.hoverFill : "transparent")
-                    border.width: 1
-                    border.color: current ? Tokens.accent : "transparent"
+                    onClicked: Apps.launch(modelData)
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 12
+                        anchors.leftMargin: Tokens.spaceLg
+                        anchors.rightMargin: Tokens.spaceLg
+                        spacing: Tokens.spaceLg
 
                         IconImage {
-                            implicitSize: 26
-                            source: Apps.iconFor(row.entry)
+                            implicitSize: 28
+                            source: Apps.iconFor(modelData)
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: row.entry ? row.entry.name : ""
+                            text: modelData.name
                             font.weight: Font.Medium
                             elide: Text.ElideRight
                         }
                         Label {
                             Layout.maximumWidth: 180
-                            text: row.entry ? (row.entry.genericName || "") : ""
+                            text: modelData.genericName || ""
                             elide: Text.ElideRight
                             color: Tokens.dim
                             font.pixelSize: Tokens.fsMeta
                         }
                     }
-
-                    MouseArea {
-                        id: area
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: root.cursor = root.firstRow + row.index
-                        onClicked: Apps.launch(row.entry)
-                    }
                 }
             }
 
-            Label {
-                visible: root.list.length === 0 && Apps.calcResult === ""
-                Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: Tokens.spaceMd
-                text: "Nothing matches"
-                color: Tokens.dim
-            }
-        }
+            ShortcutSheet {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.topMargin: Tokens.spaceMd
+                opacity: root.showHelp ? 1 : 0
+                visible: opacity > 0.01
+                shortcuts: root.shortcuts
 
-        Item {
-            Layout.fillHeight: true
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.fadeMs
+                    }
+                }
+            }
         }
     }
 }

@@ -99,6 +99,14 @@ Variants {
             value: loader.item ? loader.item.preferredHeight : Tokens.stageH
         }
 
+        // The open surface knows how far it has grown, for the entrance
+        Binding {
+            target: loader.item
+            property: "reveal"
+            value: win.reveal
+            when: loader.item !== null
+        }
+
         Behavior on curW {
             enabled: win.reveal > 0.5
             NumberAnimation {

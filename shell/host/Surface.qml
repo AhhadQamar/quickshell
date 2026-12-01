@@ -13,6 +13,9 @@ Item {
     property int preferredHeight: Tokens.stageH
     // Modal surfaces close when you click outside them.
     property bool modal: false
+    // How far the host has grown this surface, 0..1 (set by the host). Rows use it to
+    // enter one after another while the panel opens.
+    property real reveal: 0
 
     // The item that gets the keyboard when the surface opens (default: the surface itself)
     property Item focusItem: null
