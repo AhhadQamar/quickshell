@@ -3,10 +3,12 @@
 import Quickshell
 import Quickshell.Io
 import qs.host
+import qs.standalone
 import qs.services
 
 ShellRoot {
     Host {}
+    Toasts {}
 
     // Fake states and a status dump for development: see host/DevIpc.qml
     DevIpc {}
@@ -14,6 +16,13 @@ ShellRoot {
     // Same targets as the old shell, so the Hyprland binds keep working.
     // Add one line here per surface as it is migrated.
     SurfaceIpc { target: "downloads" }
+    SurfaceIpc { target: "launcher" }
+    NotificationsIpc {}
+    WallpaperIpc {}
+    SurfaceIpc {
+        target: "powermenu"
+        surface: "power"
+    }
 
     // Generic control, handy for testing:  qs ipc call shell open downloads
     IpcHandler {

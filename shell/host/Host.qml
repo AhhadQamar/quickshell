@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.core
+import qs.components
 import qs.services
 import qs.bar
 
@@ -22,6 +23,8 @@ Variants {
         property real curW: Tokens.stageW
         property real curH: Tokens.stageH
         property bool tab: false
+        // The focus grab below only starts once the surface has settled (see grabDelay)
+        property bool grabReady: false
         readonly property real panelH: curH * reveal
 
         function sourceFor(name: string): url {
@@ -45,6 +48,8 @@ Variants {
         }
 
         onHostingChanged: {
+            if (!hosting)
+                grabReady = false;
             sync();
             animateTo(hosting ? 1 : 0);
         }
@@ -53,7 +58,10 @@ Variants {
         color: "transparent"
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: Tokens.barH + Tokens.barMarginTop
-        WlrLayershell.keyboardFocus: hosting ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        // A modal stage is usually opened from a key bind, while another window has the
+        // keyboard: take it at once, or the focus grab below sees "no focus" and closes
+        // the stage the moment it opens. Tabs open from a click on the bar and do not need it.
+        WlrLayershell.keyboardFocus: !hosting ? WlrKeyboardFocus.None : (loader.item && loader.item.modal && !tab ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
 
         anchors {
             top: true
@@ -71,6 +79,12 @@ Variants {
             id: anim
             target: win
             property: "reveal"
+
+            // Once fully closed the surface is unloaded, so every open starts fresh
+            onStopped: {
+                if (!win.hosting && win.reveal <= 0.001)
+                    win.shownSource = "";
+            }
         }
 
         // The window follows the size the open surface asks for
@@ -108,10 +122,27 @@ Variants {
             }
         }
 
+        // Starting the grab in the same instant the surface loads and asks for the
+        // keyboard races the compositor: it can still see the old window (the
+        // terminal that ran `qs ipc call`) as focused, and clears the grab at once,
+        // which closes the stage. So the grab waits a moment. The old shell did the
+        // same by waiting for `panel.visible`.
+        Timer {
+            id: grabDelay
+
+            interval: 150
+            running: win.hosting && !!(loader.item && loader.item.modal)
+            onTriggered: win.grabReady = true
+        }
+
         HyprlandFocusGrab {
             windows: [win]
-            active: win.hosting && !!(loader.item && loader.item.modal)
-            onCleared: SurfaceState.close()
+            active: win.hosting && win.grabReady && !!(loader.item && loader.item.modal)
+            onActiveChanged: console.log("Host: focus grab active = " + active)
+            onCleared: {
+                console.log("Host: focus grab cleared while showing '" + SurfaceState.current + "', closing it");
+                SurfaceState.close();
+            }
         }
 
         mask: Region {
@@ -183,8 +214,23 @@ Variants {
                     onLoaded: {
                         win.tab = item.kind === "tab";
                         item.closeRequested.connect(SurfaceState.close);
-                        item.forceActiveFocus();
+                        if (item.focusItem)
+                            item.focusItem.forceActiveFocus();
+                        else
+                            item.forceActiveFocus();
                     }
+                }
+
+                // A surface that cannot load says so, instead of an empty stage.
+                // The reason is in the log:  qs log
+                Label {
+                    visible: loader.status === Loader.Error
+                    anchors.centerIn: parent
+                    width: parent.width - 48
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    color: Tokens.critical
+                    text: "This surface could not load: " + SurfaceState.current + "\nSee  qs log  for the error."
                 }
             }
         }

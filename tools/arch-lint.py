@@ -29,7 +29,7 @@ errors = []
 # Types and namespaces that come from Qt or Quickshell. Anything else a file
 # instantiates or calls into must be defined in this tree and reachable from the file.
 BUILTINS = set("""
-Array Behavior Binding Bluetooth Canvas ClippingRectangle Column ColorAnimation ColumnLayout Component
+Array Behavior Binding Flow GridView Bluetooth Canvas ClippingRectangle Column ColorAnimation ColumnLayout Component
 Connections Date DesktopEntries DropArea Easing FileView Flickable Font Gradient GradientStop GridLayout
 HoverHandler Hyprland HyprlandFocusGrab IconImage Image IpcHandler Item JSON Keys Layout ListModel
 ListView Loader Math MouseArea MultiEffect NumberAnimation Number Object PanelWindow ParallelAnimation
@@ -37,7 +37,7 @@ PathAngleArc PathArc PathCubic PathLine PathMove PathPolyline PathQuad Pipewire 
 PwObjectTracker Qt QtObject Quickshell Rectangle Region Repeater Rotation Row RowLayout Scope
 SequentialAnimation Shape ShapePath ShellRoot Singleton StdioCollector String SystemClock SystemTray
 TapHandler Text TextInput TextMetrics Timer Translate UPower UPowerDeviceState Variants WheelHandler
-WlrLayershell Mpris
+WlrLayershell Mpris Grid QsMenuAnchor RotationAnimator Socket SplitParser
 """.split())
 
 

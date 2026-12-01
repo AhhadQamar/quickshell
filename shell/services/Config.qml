@@ -9,4 +9,28 @@ Singleton {
     // Keep equal to "slots" in hypr/config/modules/monitors.lua
     readonly property int slotsPerMonitor: 10
     readonly property bool clock12h: true
+
+    // Pomodoro and timer (services/Clocks.qml)
+    readonly property int pomodoroFocusMin: 25
+    readonly property int pomodoroShortMin: 5
+    readonly property int pomodoroLongMin: 15
+    // A long break after this many focus sessions
+    readonly property int pomodoroLongEvery: 4
+    // Start the next phase by itself when one ends
+    readonly property bool pomodoroAutoStart: false
+    // Hold notification toasts back while a focus session runs
+    readonly property bool focusSilencesNotifications: true
+    readonly property int timerDefaultMin: 10
+    // Played when a timer, a Pomodoro phase or an alarm ends (empty = silent)
+    readonly property var clockSound: ["bash", "-c", "IFS=:; for d in $XDG_DATA_DIRS /run/current-system/sw/share; do f=\"$d/sounds/freedesktop/stereo/alarm-clock-elapsed.oga\"; [ -f \"$f\" ] && exec pw-play \"$f\"; done"]
+    // false = this shell only mirrors the clock state and never rings or moves it
+    // on. Use it while the old shell runs too, so one of them rings, not both.
+    readonly property bool clockRings: true
+
+    // Paths and programs
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string terminal: "kitty"
+    readonly property string wallpaperDir: home + "/Pictures/Wallpapers"
+    readonly property string screenshotDir: home + "/Pictures/Screenshots"
+    readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/quickshell"
 }

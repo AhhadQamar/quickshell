@@ -11,7 +11,7 @@ Singleton {
 
     // Add a name here when you add surfaces/<name>/<Name>Surface.qml
     // (tools/arch-lint.py checks the two stay in step).
-    readonly property var available: ["downloads", "volume"]
+    readonly property var available: ["downloads", "volume", "tray", "launcher", "power", "notifications", "wallpaper"]
 
     property string current: ""
     property string screenName: ""
@@ -33,6 +33,8 @@ Singleton {
     }
 
     function close(): void {
+        if (current !== "")
+            console.log("SurfaceState: closing '" + current + "'");
         current = "";
     }
 

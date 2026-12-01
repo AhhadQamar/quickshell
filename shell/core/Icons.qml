@@ -36,6 +36,10 @@ Singleton {
     readonly property string pause: String.fromCodePoint(0xF03E4)
     // play, resume (md-play)
     readonly property string play: String.fromCodePoint(0xF040A)
+    // previous track (md-skip_previous)
+    readonly property string prev: String.fromCodePoint(0xF04AE)
+    // next track (md-skip_next)
+    readonly property string next: String.fromCodePoint(0xF04AD)
     // warning, error (md-alert_outline)
     readonly property string warning: String.fromCodePoint(0xF002A)
     // history, time (md-clock_outline)
@@ -122,6 +126,11 @@ Singleton {
 
     // video grabber (md-video)
     readonly property string video: String.fromCodePoint(0xF0567)
+
+    // session actions (md-logout, md-sleep, md-restart)
+    readonly property string logout: String.fromCodePoint(0xF0343)
+    readonly property string suspend: String.fromCodePoint(0xF04B2)
+    readonly property string reboot: String.fromCodePoint(0xF0709)
 
     // ---- Adding an icon -------------------------------------------------
     // 1. Find the glyph on https://pictogrammers.com/library/mdi/ (or the

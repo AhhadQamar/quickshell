@@ -6,6 +6,11 @@ Rectangle {
     id: root
 
     property alias text: input.text
+    // The text field itself: surfaces focus it and attach key handling to it
+    property alias field: input
+
+    // Every key press in the field, before the field uses it (set event.accepted to keep it)
+    signal keyPressed(var event)
     property string placeholder: "Search"
 
     implicitHeight: Tokens.searchH
@@ -20,6 +25,7 @@ Rectangle {
         anchors.leftMargin: 14
         anchors.rightMargin: 14
         verticalAlignment: TextInput.AlignVCenter
+        Keys.onPressed: event => root.keyPressed(event)
         clip: true
         color: Tokens.text
         font.family: Tokens.fontFamily

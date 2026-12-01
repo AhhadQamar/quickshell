@@ -14,6 +14,9 @@ Item {
     // Modal surfaces close when you click outside them.
     property bool modal: false
 
+    // The item that gets the keyboard when the surface opens (default: the surface itself)
+    property Item focusItem: null
+
     signal closeRequested
 
     focus: true

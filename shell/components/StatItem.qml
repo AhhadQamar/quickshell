@@ -301,6 +301,11 @@ Item {
                         anchors.centerIn: parent
                         width: 16 - 2 * root.ringPresence
                         height: width
+                        // Wait until the item is fully built: the glyph reads
+                        // `item.*` from the *Item.qml that extends this one,
+                        // and those values are not there yet while it is
+                        // still being created
+                        active: root.ready
                         sourceComponent: root.glyph
                     }
 
