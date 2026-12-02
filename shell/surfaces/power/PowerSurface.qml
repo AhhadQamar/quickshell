@@ -26,7 +26,7 @@ Surface {
     readonly property var shortcuts: [
         {
             "k": ["↑", "↓"],
-            "d": "Choose (also J, K, Tab)"
+            "d": "Choose (also J, K, Tab, Ctrl+N/P)"
         },
         {
             "k": ["↵"],
@@ -118,9 +118,10 @@ Surface {
     }
 
     Keys.onPressed: event => {
-        if (event.key === Qt.Key_Down || event.key === Qt.Key_J || event.key === Qt.Key_Tab) {
+        const ctrl = event.modifiers & Qt.ControlModifier;
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_J || event.key === Qt.Key_Tab || (ctrl && event.key === Qt.Key_N)) {
             move(1);
-        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_K || event.key === Qt.Key_Backtab) {
+        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_K || event.key === Qt.Key_Backtab || (ctrl && event.key === Qt.Key_P)) {
             move(-1);
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             choose(cursor);

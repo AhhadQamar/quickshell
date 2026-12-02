@@ -34,8 +34,11 @@ GridView {
         }
     }
 
+    // Placed by hand, not with anchors.centerIn: a child of a view lives in its scrolling
+    // content, which has no height while there is nothing in it, so "parent" is not the view.
     Label {
-        anchors.centerIn: parent
+        x: (root.width - width) / 2
+        y: (root.height - height) / 2
         visible: root.count === 0 && root.empty !== ""
         text: root.empty
         color: Tokens.dim
