@@ -59,13 +59,17 @@ Singleton {
         const words = q.split(/\s+/).filter(w => w !== "");
         const list = [];
         for (let i = 0; i < apps.length; i++) {
-            const s = q === "" ? 0 : rank(index[i], q, words);
-            if (s >= 0)
-                list.push({
-                    "a": apps[i],
-                    "s": s,
-                    "n": counts[apps[i].id] || 0
-                });
+            const rk = q === "" ? 0 : rank(index[i], q, words);
+            if (rk < 0)
+                continue;
+            const n = counts[apps[i].id] || 0;
+            // An app you start often moves up among the name matches (looser matches,
+            // scored under 1, keep their place below them)
+            list.push({
+                "a": apps[i],
+                "s": rk >= 1 ? rk + useBoost(n) : rk,
+                "n": n
+            });
         }
         list.sort((x, y) => (y.s - x.s) || (y.n - x.n) || x.a.name.localeCompare(y.a.name));
         return list.map(x => x.a);
@@ -81,6 +85,12 @@ Singleton {
             total += s;
         }
         return total;
+    }
+
+    // How much a count of starts adds to a name match: a little at first, 3 at most, so
+    // a clearly better match still wins over a favourite
+    function useBoost(n): real {
+        return Math.min(3, Math.log(1 + n) * 0.6);
     }
 
     // Higher is better, -1 = no match. A name outranks the looser fields.

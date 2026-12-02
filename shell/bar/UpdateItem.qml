@@ -6,7 +6,7 @@ import qs.components
 import qs.services
 
 StatItem {
-    id: item
+    id: stat
 
     readonly property bool failed: UpdaterStatus.error !== ""
     // Not called "state": every Item already has a property by that name
@@ -23,8 +23,8 @@ StatItem {
 
     glyph: Component {
         UpdateGlyph {
-            color: item.iconColor
-            mode: item.mode
+            color: stat.iconColor
+            mode: stat.mode
         }
     }
 

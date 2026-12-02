@@ -73,4 +73,6 @@ helpers as inline components (`component Name: Type { ... }`) in the surface's o
 - **Drop tab**: small, hangs under the bar item that opened it (`kind: "tab"`), fused into the bar's
   outline like the stage but with smaller curves and a quicker, flatter open. Open it with
   `SurfaceState.toggleAt(name, item.centerX())` from a status item; the host keeps it on the bar.
-  `surfaces/volume/` is the first one, `surfaces/tray/` the second (the bar's "+N" disc).
+  `surfaces/volume/` is the first one, `surfaces/tray/` the second (the bar's "+N" disc), then
+  `surfaces/bluetooth/` and `surfaces/network/` (their state and actions live in
+  `services/BluetoothState` and `services/WifiState`, the surface only draws them).

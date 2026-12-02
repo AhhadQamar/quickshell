@@ -6,7 +6,7 @@ import qs.components
 import qs.services
 
 StatItem {
-    id: item
+    id: stat
 
     readonly property bool dnd: NotificationServer.doNotDisturb
     readonly property int unread: NotificationServer.unread
@@ -18,9 +18,9 @@ StatItem {
 
     glyph: Component {
         BellGlyph {
-            color: item.iconColor
-            unread: item.unread
-            dnd: item.dnd
+            color: stat.iconColor
+            unread: stat.unread
+            dnd: stat.dnd
         }
     }
 

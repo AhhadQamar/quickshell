@@ -8,7 +8,7 @@ import qs.components
 import qs.services
 
 StatItem {
-    id: item
+    id: stat
 
     // Locked open by a double tap
     property bool locked: false
@@ -40,11 +40,11 @@ StatItem {
 
     glyph: Component {
         NetGlyph {
-            color: item.iconColor
+            color: stat.iconColor
             kind: Network.kind
             strength: Network.strength
-            dropping: item.dragging
-            flash: item.flash
+            dropping: stat.dragging
+            flash: stat.flash
         }
     }
 
@@ -52,7 +52,7 @@ StatItem {
     NetSpeed {
         id: speed
 
-        active: item.open && item.online
+        active: stat.open && stat.online
     }
 
     DropArea {
@@ -66,7 +66,7 @@ StatItem {
             const text = LinkDrop.fromDrop(drop);
             drop.acceptProposedAction();
             if (text === "")
-                item.showFlash("none");
+                stat.showFlash("none");
             else
                 DownloadStatus.addRequested(text);
         }
@@ -76,7 +76,7 @@ StatItem {
         id: flashTimer
 
         interval: 1600
-        onTriggered: item.flash = ""
+        onTriggered: stat.flash = ""
     }
 
     // The downloads' answer to a drop: how many they made
@@ -84,11 +84,11 @@ StatItem {
         target: DownloadStatus
 
         function onAdded(count: int): void {
-            item.showFlash(count > 0 ? "ok" : "none");
+            stat.showFlash(count > 0 ? "ok" : "none");
         }
     }
 
-    onClicked: SurfaceState.toggleAt("network", item.centerX())
+    onClicked: SurfaceState.toggleAt("network", stat.centerX())
     onRightClicked: SurfaceState.toggle("downloads")
     onDoubleClicked: {
         locked = !locked;

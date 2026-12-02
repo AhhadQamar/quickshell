@@ -5,7 +5,7 @@ import qs.components
 import qs.services
 
 StatItem {
-    id: item
+    id: stat
 
     readonly property color tone: Power.charging ? Tokens.ok : (Power.percent <= 15 ? Tokens.critical : Tokens.text)
 
@@ -18,7 +18,7 @@ StatItem {
 
     glyph: Component {
         BatteryGlyph {
-            color: item.iconColor
+            color: stat.iconColor
             level: Power.level
             charging: Power.charging
         }

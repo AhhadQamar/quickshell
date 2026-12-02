@@ -6,7 +6,7 @@ import qs.components
 import qs.services
 
 StatItem {
-    id: item
+    id: stat
 
     readonly property bool hot: Sysinfo.cpuPercent >= 90 || Sysinfo.temp >= 85
 
@@ -19,7 +19,7 @@ StatItem {
 
     glyph: Component {
         CpuGlyph {
-            color: item.iconColor
+            color: stat.iconColor
         }
     }
 }

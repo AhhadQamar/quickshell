@@ -6,7 +6,7 @@ import qs.components
 import qs.services
 
 StatItem {
-    id: item
+    id: stat
 
     label: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
     iconColor: Audio.muted ? Tokens.dim : Tokens.text
@@ -17,13 +17,13 @@ StatItem {
 
     glyph: Component {
         VolumeGlyph {
-            color: item.iconColor
+            color: stat.iconColor
             level: Audio.volume
             muted: Audio.muted
         }
     }
 
     onClicked: Audio.toggleMute()
-    onRightClicked: SurfaceState.toggleAt("volume", item.centerX())
+    onRightClicked: SurfaceState.toggleAt("volume", stat.centerX())
     onScrolled: delta => Audio.nudge(delta)
 }

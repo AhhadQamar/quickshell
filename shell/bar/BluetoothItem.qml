@@ -6,7 +6,7 @@ import qs.components
 import qs.services
 
 StatItem {
-    id: item
+    id: stat
 
     present: BluetoothState.present
     label: !BluetoothState.powered ? "Off" : (BluetoothState.connected ? BluetoothState.linked[0].name + (BluetoothState.linked.length > 1 ? "  +" + (BluetoothState.linked.length - 1) : "") : "On")
@@ -16,12 +16,12 @@ StatItem {
 
     glyph: Component {
         BluetoothGlyph {
-            color: item.iconColor
+            color: stat.iconColor
             powered: BluetoothState.powered
             linked: BluetoothState.connected
         }
     }
 
-    onClicked: SurfaceState.toggleAt("bluetooth", item.centerX())
+    onClicked: SurfaceState.toggleAt("bluetooth", stat.centerX())
     onRightClicked: BluetoothState.toggle()
 }
