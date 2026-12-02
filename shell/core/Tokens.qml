@@ -40,6 +40,10 @@ Singleton {
     readonly property color onAccent: Wal.onAccent
     readonly property color accentFill: Qt.alpha(Wal.accent, 0.14)
     readonly property color rowFill: Qt.alpha(Wal.accent, 0.09)
+    // a light: its halo, the glow behind a big icon, the wash behind a chosen row
+    readonly property color ledHalo: Qt.alpha(Wal.accent, 0.25)
+    readonly property color glow: Qt.alpha(Wal.accent, 0.30)
+    readonly property color wash: Qt.alpha(Wal.accent, 0.16)
     readonly property color ok: Wal.success
     readonly property color critical: Wal.critical
     readonly property color trackLine: Qt.alpha(Wal.foreground, 0.20)
@@ -62,6 +66,7 @@ Singleton {
     readonly property int fsTiny: 9
     readonly property int fsXl: 16
     readonly property int fsHero: 22
+    readonly property int fsDisplay: 34
 
     // spacing and corner scale
     readonly property int spaceXs: 4

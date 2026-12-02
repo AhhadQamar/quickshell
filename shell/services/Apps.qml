@@ -116,6 +116,108 @@ Singleton {
         return Quickshell.iconPath(i, "application-x-executable");
     }
 
+    // `name` as StyledText with the letters the query matched in `color` (not bold: the
+    // text must not change width as you type), so a row shows why it was found. Plain (but escaped) when nothing in the name matched,
+    // or while the query is a sum.
+    function highlight(name: string, color: string): string {
+        const text = name ?? "";
+        const hit = new Array(text.length).fill(false);
+        const q = query.toLowerCase().trim();
+        if (q !== "" && calcResult === "") {
+            const t = text.toLowerCase();
+            for (const w of q.split(/\s+/)) {
+                if (w === "")
+                    continue;
+                const at = t.indexOf(w);
+                if (at >= 0) {
+                    // The word is in the name as it is typed
+                    for (let i = at; i < at + w.length; i++)
+                        hit[i] = true;
+                } else {
+                    // Not in one piece: the same walk Fuzzy.one scores, each letter after the last
+                    const spots = [];
+                    let from = 0;
+                    for (let k = 0; k < w.length; k++) {
+                        const p = t.indexOf(w.charAt(k), from);
+                        if (p < 0) {
+                            spots.length = 0;
+                            break;
+                        }
+                        spots.push(p);
+                        from = p + 1;
+                    }
+                    for (const p of spots)
+                        hit[p] = true;
+                }
+            }
+        }
+        let out = "";
+        let open = false;
+        for (let i = 0; i < text.length; i++) {
+            const c = text.charAt(i).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+            if (hit[i] && !open) {
+                out += "<font color=\"" + color + "\">";
+                open = true;
+            } else if (!hit[i] && open) {
+                out += "</font>";
+                open = false;
+            }
+            out += c;
+        }
+        return open ? out + "</font>" : out;
+    }
+
+    // What kind of app it is, as up to three short words ("Browser", "Terminal"): the
+    // desktop entry's categories, with the plumbing ones ("GTK", "X-...") left out
+    readonly property var tagNames: ({
+            "WebBrowser": "Browser",
+            "TerminalEmulator": "Terminal",
+            "AudioVideo": "Media",
+            "Development": "Dev",
+            "TextEditor": "Editor",
+            "FileManager": "Files",
+            "InstantMessaging": "Chat",
+            "Network": "Network",
+            "Utility": "Utility",
+            "System": "System",
+            "Game": "Game",
+            "Graphics": "Graphics",
+            "Office": "Office",
+            "Settings": "Settings",
+            "Audio": "Audio",
+            "Video": "Video",
+            "Music": "Music",
+            "Player": "Player",
+            "Science": "Science",
+            "Education": "Education"
+        })
+
+    function tagsOf(entry): var {
+        const raw = entry ? entry.categories : null;
+        if (!raw)
+            return [];
+        const out = [];
+        for (let i = 0; i < raw.length && out.length < 3; i++) {
+            const name = tagNames[raw[i]];
+            if (name && out.indexOf(name) < 0)
+                out.push(name);
+        }
+        return out;
+    }
+
+    // The extra things a desktop entry offers ("New private window"...), at most three
+    function actionsOf(entry): var {
+        const a = entry ? entry.actions : null;
+        return a ? Array.prototype.slice.call(a, 0, 3) : [];
+    }
+
+    function launchAction(action): void {
+        if (!action)
+            return;
+        action.execute();
+        SurfaceState.close();
+    }
+
     function launch(entry): void {
         if (!entry)
             return;

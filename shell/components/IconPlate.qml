@@ -1,0 +1,78 @@
+// A big app icon on a small glass plate, with a soft glow of the accent behind it.
+// The glow stays inside `glowReach` pixels of the plate, so nothing needs clipping.
+import QtQuick
+import QtQuick.Shapes
+import Quickshell.Widgets
+import qs.core
+
+Item {
+    id: root
+
+    property string source: ""
+    property int plate: 64
+    property int glowReach: 14
+    readonly property int span: plate + glowReach * 2
+
+    implicitWidth: plate
+    implicitHeight: plate
+
+    Shape {
+        x: -root.glowReach
+        y: -root.glowReach
+        width: root.span
+        height: root.span
+
+        ShapePath {
+            strokeColor: "transparent"
+            fillGradient: RadialGradient {
+                centerX: root.span / 2
+                centerY: root.span / 2
+                centerRadius: root.span / 2
+                focalX: root.span / 2
+                focalY: root.span / 2
+
+                GradientStop {
+                    position: 0.55
+                    color: Tokens.glow
+                }
+                GradientStop {
+                    position: 1
+                    color: Qt.alpha(Tokens.accent, 0)
+                }
+            }
+            startX: 0
+            startY: 0
+
+            PathLine {
+                x: root.span
+                y: 0
+            }
+            PathLine {
+                x: root.span
+                y: root.span
+            }
+            PathLine {
+                x: 0
+                y: root.span
+            }
+            PathLine {
+                x: 0
+                y: 0
+            }
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        radius: width * 0.28
+        color: Tokens.fill
+        border.width: 1
+        border.color: Tokens.outlineHi
+    }
+
+    IconImage {
+        anchors.centerIn: parent
+        implicitSize: root.plate - 16
+        source: root.source
+    }
+}

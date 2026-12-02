@@ -35,7 +35,7 @@ HoverHandler Hyprland HyprlandFocusGrab IconImage Image IpcHandler Item JSON Key
 ListView Loader Math MouseArea MultiEffect NumberAnimation Number Object PanelWindow ParallelAnimation
 PathAngleArc PathArc PathCubic PathLine PathMove PathPolyline PathQuad Pipewire Process PropertyAnimation
 PwObjectTracker Qt QtObject Quickshell Rectangle Region Repeater Rotation Row RowLayout Scope
-SequentialAnimation Shape ShapePath ShellRoot Singleton StdioCollector String SystemClock SystemTray
+SequentialAnimation RadialGradient Shape ShapePath ShellRoot Singleton StdioCollector String SystemClock SystemTray
 TapHandler Text TextInput TextMetrics Timer Translate UPower UPowerDeviceState Variants WheelHandler
 WlrLayershell Mpris Grid QsMenuAnchor RotationAnimator Socket SplitParser
 """.split())

@@ -33,7 +33,9 @@ Item {
     // 0 = just created, 1 = calm. Plain `property real` because it has a Behavior.
     property real intro: 0
 
-    // Radius of the arc the ticks sit on: big, so the curve is slight
+    // Radius of the arc the ticks sit on: big, so the curve is slight. `flat` lays them
+    // on a straight line instead (a wide ruler would sag too far on the arc).
+    property bool flat: false
     readonly property real arcR: 5000
     readonly property int count: Math.max(0, Math.floor((width - inset * 2) / step) + 1)
 
@@ -47,6 +49,8 @@ Item {
 
     // How far a point at x sits below the top of the arc
     function dropAt(x) {
+        if (flat)
+            return 0;
         return arcR - Math.sqrt(Math.max(0, arcR * arcR - (x - width / 2) * (x - width / 2)));
     }
 
@@ -92,7 +96,7 @@ Item {
             required property int index
 
             readonly property real tx: root.xOf(index)
-            readonly property real a: (tx - root.width / 2) / root.arcR
+            readonly property real a: root.flat ? 0 : (tx - root.width / 2) / root.arcR
             readonly property bool major: index % root.majorEvery === 0
             // Ticks near the marker rise (and only while the marker shows)
             readonly property real near: Math.max(0, 1 - Math.abs(tx - root.markX) / 34) * root.markOpacity
@@ -115,7 +119,7 @@ Item {
 
     // The accent marker
     Rectangle {
-        readonly property real a: (root.markX - root.width / 2) / root.arcR
+        readonly property real a: root.flat ? 0 : (root.markX - root.width / 2) / root.arcR
 
         x: root.markX - 1
         y: root.dropAt(root.markX)

@@ -50,6 +50,12 @@ Every panel is made from the same parts, so they look and move alike:
 - `SelectGrid` + `PanelTile`: the same for a grid (one frame glides between cells).
 - `SelectList` + `PanelRow`: a list with ONE highlight that glides between rows. Rows enter one after
   another from the surface's `reveal`. The pointer moves the selection only when it really moves.
+- `SearchPill` takes `led: true` (an LED that flicks on every key) and `trailing` (a small count at the right end).
+- `BarRuler { flat: true; inset: 0 }` is the bar's ruler laid straight, for a wide panel. Use `fillX` for "how much" and
+  `markX` for "where" (the launcher: how far the search narrowed the list, and which row you are on).
+- `WashHighlight` is the glide for a `SelectList` (`highlight: WashHighlight {}`): a wash of the accent fading to the
+  right, with a needle on the left edge. `Tag` is a small quiet pill (an app's category). `AnswerBlock` is a small kicker, the
+  question, and a large answer. `IconPlate` is a big icon on a glass plate with a glow of the accent behind it.
 - `ShortcutSheet` lies over the content and cross-fades, so the panel never changes size when it opens.
 - `GlyphSlot` holds a drawn picture and colours it. Prefer a `*Glyph` to a font `Icon`.
 - Size: a panel's height follows its content, but stays still while you type (the launcher always
