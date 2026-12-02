@@ -8,7 +8,7 @@ import Quickshell
 import Quickshell.Widgets
 
 StatItem {
-    id: item
+    id: stat
 
     // The SystemTrayItem
     required property var app
@@ -25,17 +25,17 @@ StatItem {
 
     glyph: Component {
         IconImage {
-            source: item.app.icon
+            source: stat.app.icon
             asynchronous: true
         }
     }
 
     function openMenu(): void {
-        const win = item.QsWindow.window;
+        const win = stat.QsWindow.window;
         if (!win || !app.hasMenu)
             return;
         menu.anchor.window = win;
-        menu.anchor.rect = win.contentItem.mapFromItem(item.disc, 0, 0, item.disc.width, item.disc.height + 8);
+        menu.anchor.rect = win.contentItem.mapFromItem(stat.disc, 0, 0, stat.disc.width, stat.disc.height + 8);
         menu.open();
     }
 
@@ -52,11 +52,11 @@ StatItem {
     QsMenuAnchor {
         id: menu
 
-        menu: item.app.menu
+        menu: stat.app.menu
     }
 
     TapHandler {
         acceptedButtons: Qt.MiddleButton
-        onTapped: item.app.secondaryActivate()
+        onTapped: stat.app.secondaryActivate()
     }
 }

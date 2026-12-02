@@ -176,6 +176,34 @@ for path in sorted(root.rglob("*.qml")):
             if member not in found:
                 err(path, f"{name}.{member} is not declared in {owner.relative_to(root)}")
 
+# names that break an Item (found the hard way): a property or id that shadows something the
+# engine already gives every item or every Loader
+ITEM_BUILTINS = set("""
+left right top bottom horizontalCenter verticalCenter baseline
+x y z width height implicitWidth implicitHeight visible enabled opacity scale rotation clip
+focus activeFocus state data children parent resources transform
+""".split())
+for path in sorted(root.rglob("*.qml")):
+    flat = strip_comments(path.read_text(encoding="utf-8"), keep_strings=False)
+    for m in re.finditer(r"\bproperty\s+(?:alias\s+)?[\w.<>]+\s+(\w+)", flat):
+        if m.group(1) in ITEM_BUILTINS:
+            err(path, f"property '{m.group(1)}' shadows a built-in property of every Item; pick another name (e.g. timeLeft, not left)")
+    if re.search(r"^\s*id:\s*item\s*$", flat, re.M):
+        err(path, "id 'item' clashes with Loader.item inside a Component a Loader creates (the picture then reads undefined); use another id such as 'stat'")
+    # a Loader owns its implicit size (it takes it from what it loads): assigning one is an error
+    # and the whole file then fails to load
+    for m in re.finditer(r"(?<![\w.])Loader\s*\{", flat):
+        depth, i = 1, m.end()
+        top = []
+        while i < len(flat) and depth:
+            ch = flat[i]
+            depth += (ch == "{") - (ch == "}")
+            if depth == 1 and ch not in "{}":
+                top.append(ch)
+            i += 1
+        if re.search(r"\bimplicit(Width|Height)\s*:", "".join(top)):
+            err(path, "a Loader must not set implicitWidth/implicitHeight; wrap it in an Item and set them there")
+
 # surface registration: SurfaceState.available <-> surfaces/<name>/<Name>Surface.qml
 state = root / "services" / "SurfaceState.qml"
 if state.exists():

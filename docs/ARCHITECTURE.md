@@ -27,6 +27,14 @@ beside it with `qs -p shell`, or switch the Home Manager module with
 Run it with `python3 tools/arch-lint.py shell`, or `nix flake check`
 (new files must be `git add`ed first for flakes to see them).
 
+## Names that break QML
+
+The lint refuses these, each of which cost a debugging session:
+
+- A property named like a built-in of every Item (`left`, `top`, `width`, `state`, ...).
+- `id: item`: inside a Component that a Loader creates it resolves to the Loader's own `item`.
+- Setting `implicitWidth` or `implicitHeight` on a Loader: the file then fails to load.
+
 ## Two kinds of icon
 
 - `Icon` is one symbol from `core/Icons`, drawn in the icon font (chips, rows).
