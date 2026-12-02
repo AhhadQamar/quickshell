@@ -1,5 +1,5 @@
 // A check mark, drawn: two strokes meeting in a soft corner. It marks the
-// chosen row in a list (ChoiceRow).
+// chosen row in a list.
 
 import QtQuick
 import qs.core

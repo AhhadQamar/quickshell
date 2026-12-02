@@ -230,10 +230,12 @@ Surface {
                             color: Tokens.dim
                             font.pixelSize: Tokens.fsChip
                         }
-                        Icon {
+                        // A locked network: the same drawn padlock as the power menu
+                        LockGlyph {
+                            Layout.preferredWidth: 14
+                            Layout.preferredHeight: 14
                             visible: row.modelData.secure && !row.joining
-                            text: Icons.lock
-                            font.pixelSize: Tokens.fsBody
+                            color: Tokens.dim
                         }
                         CheckGlyph {
                             Layout.preferredWidth: 14

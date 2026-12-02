@@ -1,6 +1,8 @@
-// The volume tab: master volume and mute, the output to play through, the
-// applications playing, and the backlight. Kept short: a section only shows when
-// there is something to choose (one output is just named under the volume).
+// The volume tab: the output in use and the volume on one line, the volume as a ruler,
+// the output to play through, the applications playing, and the backlight. A section
+// only shows when there is something to choose (one output is just named at the top).
+// Built like the other tabs (Wi-Fi, Bluetooth): a PanelHeader, the current item as a
+// title, then a SelectList whose single highlight glides between rows.
 //
 // Shortcuts are not printed on the tab; the "?" chip shows them (see ShortcutSheet).
 import QtQuick
@@ -13,10 +15,14 @@ import qs.host
 Surface {
     id: root
 
-    // The "?" chip is on: the shortcut sheet replaces the sections
+    readonly property int maxRows: 5
+    readonly property int rowH: 36
+    readonly property var outputs: Audio.outputs
+    // Only with more than one output is there anything to choose
+    readonly property bool canChoose: outputs.length > 1
     property bool showHelp: false
-    // The output the keyboard is on (-1 = none yet)
-    property int cursor: -1
+    // The output the keyboard is on
+    property int cursor: 0
 
     readonly property var shortcuts: [
         {
@@ -112,26 +118,29 @@ Surface {
         return kind === "headphones" ? headphonesPic : (kind === "display" ? displayPic : speakerPic);
     }
 
-    function moveCursor(step: int): void {
-        const n = Audio.outputs.length;
-        if (n < 2)
+    function move(step: int): void {
+        if (!canChoose)
             return;
-        cursor = cursor < 0 ? Math.max(0, Audio.outputs.indexOf(Audio.sink)) : (cursor + step + n) % n;
+        cursor = (cursor + step + outputs.length) % outputs.length;
     }
+
+    // The keyboard starts on the output in use
+    onOutputsChanged: cursor = Math.max(0, Math.min(outputs.indexOf(Audio.sink), outputs.length - 1))
+    Component.onCompleted: cursor = Math.max(0, outputs.indexOf(Audio.sink))
 
     title: "Volume"
     kind: "tab"
     modal: true
-    preferredWidth: 288
+    preferredWidth: 320
     preferredHeight: col.implicitHeight + 28
 
     Keys.onLeftPressed: Audio.nudge(-1)
     Keys.onRightPressed: Audio.nudge(1)
-    Keys.onUpPressed: moveCursor(-1)
-    Keys.onDownPressed: moveCursor(1)
+    Keys.onUpPressed: move(-1)
+    Keys.onDownPressed: move(1)
     Keys.onReturnPressed: {
-        if (cursor >= 0 && cursor < Audio.outputs.length)
-            Audio.pick(Audio.outputs[cursor]);
+        if (canChoose && cursor >= 0 && cursor < outputs.length)
+            Audio.pick(outputs[cursor]);
     }
     Keys.onPressed: event => {
         if (event.key === Qt.Key_M) {
@@ -152,14 +161,16 @@ Surface {
         anchors.leftMargin: Tokens.spaceXl
         anchors.rightMargin: Tokens.spaceXl
         anchors.topMargin: Tokens.spaceLg + 2
-        spacing: Tokens.spaceLg
+        spacing: Tokens.spaceMd
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Tokens.spaceLg
+        PanelHeader {
+            title: "Volume"
+            helpOn: root.showHelp
+            onHelpToggled: root.showHelp = !root.showHelp
 
+            // Mute: lit while the sound is on
             Chip {
-                size: 28
+                size: 26
                 active: !Audio.muted
                 dimmed: Audio.muted
                 onClicked: Audio.toggleMute()
@@ -171,36 +182,6 @@ Surface {
                     }
                 }
             }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-
-                Label {
-                    text: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
-                    color: Audio.muted ? Tokens.dim : Tokens.text
-                    font.pixelSize: Tokens.fsHero
-                    font.weight: Font.DemiBold
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: Audio.sink ? Audio.parts(Audio.sink).title : "No audio output"
-                    elide: Text.ElideRight
-                    color: Tokens.dim
-                    font.pixelSize: Tokens.fsChip
-                }
-            }
-            Chip {
-                text: "?"
-                active: root.showHelp
-                onClicked: root.showHelp = !root.showHelp
-            }
-        }
-
-        Slider {
-            Layout.fillWidth: true
-            value: Audio.volume
-            enabled: !Audio.muted
-            onMoved: v => Audio.set(v)
         }
 
         ShortcutSheet {
@@ -210,70 +191,138 @@ Surface {
 
         ColumnLayout {
             Layout.fillWidth: true
-            visible: !root.showHelp && Audio.outputs.length > 1
-            spacing: Tokens.spaceSm
+            visible: !root.showHelp
+            spacing: Tokens.spaceMd
 
-            SectionTitle {
-                text: "Output"
-            }
-            Repeater {
-                model: Audio.outputs
+            // The output in use and the volume, on one line
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Tokens.spaceLg
 
-                ChoiceRow {
-                    required property var modelData
-                    required property int index
-
+                Label {
                     Layout.fillWidth: true
-                    text: Audio.parts(modelData).title
-                    detail: Audio.parts(modelData).detail
-                    glyph: root.pictureOf(modelData)
-                    selected: modelData === Audio.sink
-                    highlighted: root.cursor === index
-                    onClicked: Audio.pick(modelData)
+                    elide: Text.ElideRight
+                    text: Audio.sink ? Audio.parts(Audio.sink).title : "No audio output"
+                    color: Audio.sink ? Tokens.text : Tokens.dim
+                    font.pixelSize: Tokens.fsTitle
+                    font.weight: Font.DemiBold
+                }
+                Label {
+                    text: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
+                    color: Audio.muted ? Tokens.dim : Tokens.accent
+                    font.pixelSize: Tokens.fsTitle
+                    font.weight: Font.DemiBold
                 }
             }
-        }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: !root.showHelp && Audio.streams.length > 0
-            spacing: Tokens.spaceSm
-
-            SectionTitle {
-                text: "Applications"
-            }
-            Repeater {
-                model: Audio.streams.slice(0, 3)
-
-                AppVolumeRow {
-                    required property var modelData
-
-                    Layout.fillWidth: true
-                    node: modelData
-                }
-            }
-            Label {
-                visible: Audio.streams.length > 3
-                text: "+" + (Audio.streams.length - 3) + " more"
-                color: Tokens.dim
-                font.pixelSize: Tokens.fsChip
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: !root.showHelp && Brightness.available
-            spacing: Tokens.spaceSm
-
-            SectionTitle {
-                text: "Brightness"
-            }
             Slider {
                 Layout.fillWidth: true
-                from: 1
-                to: 100
-                value: Brightness.percent
-                onMoved: v => Brightness.set(v)
+                value: Audio.volume
+                enabled: !Audio.muted
+                onMoved: v => Audio.set(v)
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: root.canChoose
+                spacing: Tokens.spaceSm
+
+                SectionTitle {
+                    text: "Output"
+                }
+                SelectList {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(root.outputs.length, root.maxRows) * (root.rowH + 2)
+                    rowHeight: root.rowH
+                    model: root.outputs
+                    cursor: root.cursor
+                    reveal: root.reveal
+                    onHoverIndex: index => root.cursor = index
+
+                    delegate: PanelRow {
+                        id: row
+
+                        required property var modelData
+                        readonly property bool inUse: modelData === Audio.sink
+
+                        onClicked: Audio.pick(modelData)
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Tokens.spaceLg
+                            anchors.rightMargin: Tokens.spaceLg
+                            spacing: Tokens.spaceMd
+
+                            GlyphSlot {
+                                glyph: root.pictureOf(row.modelData)
+                                tone: row.inUse ? Tokens.accent : Tokens.dim
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                text: Audio.parts(row.modelData).title
+                                elide: Text.ElideRight
+                                color: row.inUse ? Tokens.accent : Tokens.text
+                            }
+                            Label {
+                                visible: Audio.parts(row.modelData).detail !== ""
+                                Layout.maximumWidth: 96
+                                text: Audio.parts(row.modelData).detail
+                                elide: Text.ElideRight
+                                color: Tokens.dim
+                                font.pixelSize: Tokens.fsChip
+                            }
+                            CheckGlyph {
+                                Layout.preferredWidth: 14
+                                Layout.preferredHeight: 14
+                                visible: row.inUse
+                                color: Tokens.accent
+                            }
+                        }
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: Audio.streams.length > 0
+                spacing: Tokens.spaceSm
+
+                SectionTitle {
+                    text: "Applications"
+                }
+                Repeater {
+                    model: Audio.streams.slice(0, 3)
+
+                    AppVolumeRow {
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        node: modelData
+                    }
+                }
+                Label {
+                    visible: Audio.streams.length > 3
+                    text: "+" + (Audio.streams.length - 3) + " more"
+                    color: Tokens.dim
+                    font.pixelSize: Tokens.fsChip
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: Brightness.available
+                spacing: Tokens.spaceSm
+
+                SectionTitle {
+                    text: "Brightness"
+                }
+                Slider {
+                    Layout.fillWidth: true
+                    from: 1
+                    to: 100
+                    value: Brightness.percent
+                    onMoved: v => Brightness.set(v)
+                }
             }
         }
     }

@@ -39,7 +39,7 @@ The lint refuses these, each of which cost a debugging session:
 
 - `Icon` is one symbol from `core/Icons`, drawn in the icon font (chips, rows).
 - `Glyph` is the base of the hairline pictures (`*Glyph.qml`), drawn on a 16-unit grid with `u`
-  pixels per unit. They are the house style: `Chip` and `ChoiceRow` take one as a `glyph`
+  pixels per unit. They are the house style: `Chip` and `GlyphSlot` take one as a `glyph`
   Component and colour it themselves, so prefer a Glyph to an `Icon` wherever one exists.
 
 ## The panel kit
