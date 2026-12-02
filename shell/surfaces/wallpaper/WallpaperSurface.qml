@@ -2,7 +2,9 @@
 // the shell's colours follow it. Type to filter by file name. A single frame glides
 // from thumbnail to thumbnail; the wallpaper in use wears a check.
 //
-// Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
+// Opens like the other panels: a PanelHeader (title, how many, and the search field
+// with the "?" chip), then the grid. Shortcuts are not printed here; the "?" chip
+// shows them (see ShortcutSheet).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Widgets
@@ -44,7 +46,7 @@ Surface {
     modal: true
     preferredWidth: Tokens.stageW
     // Three rows of thumbnails, always, so the panel keeps its size while you filter
-    preferredHeight: Tokens.panelPad * 2 + Tokens.searchH + Tokens.spaceLg + 3 * cellH
+    preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + Tokens.spaceLg + 3 * cellH
 
     function move(dx: int, dy: int): void {
         const n = shown.length;
@@ -65,15 +67,17 @@ Surface {
         anchors.margins: Tokens.panelPad
         spacing: 0
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Tokens.spaceLg
+        PanelHeader {
+            title: "Wallpaper"
+            status: root.shown.length === Wallpapers.list.length ? String(Wallpapers.list.length) : root.shown.length + " of " + Wallpapers.list.length
+            helpOn: root.showHelp
+            onHelpToggled: root.showHelp = !root.showHelp
 
             SearchPill {
                 id: search
 
-                Layout.fillWidth: true
-                placeholder: "Search wallpapers"
+                width: 200
+                placeholder: "Search"
                 onKeyPressed: event => {
                     if (event.key === Qt.Key_Left)
                         root.move(-1, 0);
@@ -95,40 +99,28 @@ Surface {
                     event.accepted = true;
                 }
             }
-            Chip {
-                size: 26
-                text: "?"
-                active: root.showHelp
-                onClicked: root.showHelp = !root.showHelp
-            }
         }
 
+        // The grid and the shortcut sheet lie on top of each other and cross-fade, so the
+        // panel never changes size when the sheet opens
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: Tokens.spaceLg
 
-            Label {
-                anchors.centerIn: parent
-                visible: !root.showHelp && root.shown.length === 0
-                text: Wallpapers.scanned ? "No wallpapers in " + Config.wallpaperDir.replace(Config.home, "~") : "Looking…"
-                color: Tokens.dim
-            }
-
-            GridView {
+            SelectGrid {
                 id: grid
 
                 anchors.fill: parent
                 opacity: root.showHelp ? 0 : 1
-                visible: opacity > 0.01 && root.shown.length > 0
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
+                visible: opacity > 0.01
                 cellWidth: root.cellW
                 cellHeight: root.cellH
                 model: root.shown
-                currentIndex: root.cursor
-                highlightFollowsCurrentItem: true
-                highlightMoveDuration: Tokens.moveMs
+                cursor: root.cursor
+                reveal: root.reveal
+                empty: Wallpapers.scanned ? "No wallpapers in " + Config.wallpaperDir.replace(Config.home, "~") : "Looking…"
+                onHoverIndex: index => root.cursor = index
 
                 Behavior on opacity {
                     NumberAnimation {
@@ -136,31 +128,13 @@ Surface {
                     }
                 }
 
-                // The frame that glides from thumbnail to thumbnail
-                highlight: Item {
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 3
-                        radius: Tokens.rowR + 2
-                        color: "transparent"
-                        border.width: 2
-                        border.color: Tokens.accent
-                    }
-                }
+                delegate: PanelTile {
+                    id: tile
 
-                delegate: Item {
-                    id: cell
-
-                    required property int index
                     required property var modelData
                     readonly property bool inUse: modelData.path === Wallpapers.currentPath
-                    // This thumbnail's own entrance, a little later for each one
-                    readonly property real appear: Math.max(0, Math.min(1, (root.reveal - 0.2 - Math.min(index, 11) * 0.03) / 0.3))
 
-                    width: grid.cellWidth
-                    height: grid.cellHeight
-                    opacity: appear
-                    scale: 0.95 + 0.05 * appear
+                    onClicked: Wallpapers.apply(modelData)
 
                     ClippingRectangle {
                         anchors.fill: parent
@@ -170,7 +144,7 @@ Surface {
 
                         Image {
                             anchors.fill: parent
-                            source: "file://" + cell.modelData.thumb
+                            source: "file://" + tile.modelData.thumb
                             asynchronous: true
                             fillMode: Image.PreserveAspectCrop
                             sourceSize.width: 320
@@ -179,7 +153,7 @@ Surface {
 
                         // The one in use
                         Rectangle {
-                            visible: cell.inUse
+                            visible: tile.inUse
                             anchors.right: parent.right
                             anchors.top: parent.top
                             anchors.margins: Tokens.spaceMd
@@ -197,14 +171,6 @@ Surface {
                                 color: Tokens.ok
                             }
                         }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onPositionChanged: root.cursor = cell.index
-                        onClicked: Wallpapers.apply(cell.modelData)
                     }
                 }
             }

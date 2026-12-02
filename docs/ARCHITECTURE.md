@@ -47,6 +47,7 @@ The lint refuses these, each of which cost a debugging session:
 Every panel is made from the same parts, so they look and move alike:
 
 - `PanelHeader`: title, status, the panel's own buttons, and the "?" chip. Padding is `Tokens.panelPad`.
+- `SelectGrid` + `PanelTile`: the same for a grid (one frame glides between cells).
 - `SelectList` + `PanelRow`: a list with ONE highlight that glides between rows. Rows enter one after
   another from the surface's `reveal`. The pointer moves the selection only when it really moves.
 - `ShortcutSheet` lies over the content and cross-fades, so the panel never changes size when it opens.
