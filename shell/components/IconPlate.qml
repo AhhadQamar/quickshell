@@ -1,4 +1,4 @@
-// A big app icon on a small glass plate, with a soft glow of the accent behind it.
+// A big app icon (or a drawn glyph, when `glyph` is set) on a small glass plate, with a soft glow of the accent behind it.
 // The glow stays inside `glowReach` pixels of the plate, so nothing needs clipping.
 import QtQuick
 import QtQuick.Shapes
@@ -8,6 +8,8 @@ Item {
     id: root
 
     property string source: ""
+    // A drawn picture (a Component, one of the *Glyph files), coloured with the accent
+    property Component glyph: null
     property int plate: 64
     property int glowReach: 14
     readonly property int span: plate + glowReach * 2
@@ -71,7 +73,16 @@ Item {
 
     AppIcon {
         anchors.centerIn: parent
+        visible: root.glyph === null
         size: root.plate - 16
         source: root.source
+    }
+
+    GlyphSlot {
+        anchors.centerIn: parent
+        visible: root.glyph !== null
+        glyph: root.glyph
+        size: Math.round(root.plate * 0.46)
+        tone: Tokens.accent
     }
 }
