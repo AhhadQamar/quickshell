@@ -1,6 +1,7 @@
 // The tray tab: the apps that do not fit in the bar, as discs in rows (six to a
 // row at most). The name of the disc under the pointer is read out underneath;
-// the discs do not open into labels here. A plain click on one closes the tab.
+// the discs do not open into labels here. A plain click on one closes the tab. The discs
+// enter one after another while the tab opens. It has no keys, so no "?" sheet.
 import QtQuick
 import qs.core
 import qs.components
@@ -40,19 +41,33 @@ Surface {
         Repeater {
             model: TrayState.rest
 
-            delegate: TrayIcon {
-                id: icon
+            // Each disc sits in a cell that enters one after another with the tab (the
+            // disc itself keeps its own hover and press motion)
+            delegate: Item {
+                id: cell
 
                 required property var modelData
+                required property int index
+                // 0..1: this disc's own entrance, a little later for each one
+                readonly property real appear: Math.max(0, Math.min(1, (root.reveal - 0.2 - Math.min(index, 11) * 0.04) / 0.3))
 
-                app: modelData
-                showLabel: false
-                onTriggered: root.closeRequested()
-                onSelectedChanged: {
-                    if (selected)
-                        root.hoverName = name;
-                    else if (root.hoverName === name)
-                        root.hoverName = "";
+                width: icon.width
+                height: icon.height
+                opacity: appear
+                scale: 0.9 + 0.1 * appear
+
+                TrayIcon {
+                    id: icon
+
+                    app: cell.modelData
+                    showLabel: false
+                    onTriggered: root.closeRequested()
+                    onSelectedChanged: {
+                        if (selected)
+                            root.hoverName = name;
+                        else if (root.hoverName === name)
+                            root.hoverName = "";
+                    }
                 }
             }
         }

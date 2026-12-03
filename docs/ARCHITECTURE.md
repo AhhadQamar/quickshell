@@ -61,6 +61,12 @@ Every panel is made from the same parts, so they look and move alike:
 - Size: a panel's height follows its content, but stays still while you type (the launcher always
   reserves six rows, the wallpaper three rows of thumbnails).
 
+## Entrance
+
+Every panel's contents enter one after another while the panel grows: `PanelRow` and `PanelTile`
+do it for lists and grids, and anything else computes its own `appear` from the surface's `reveal`
+(see the tray tab).
+
 ## Shortcuts
 
 Shortcuts are never printed on a surface. A surface with keys has a "?" chip in its header;

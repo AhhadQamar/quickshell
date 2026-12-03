@@ -1,30 +1,28 @@
-// One download. Selected rows get the accent outline and a segmented meter.
+// One download's content: its picture, name and numbers, and how far it has got. Put it
+// inside a PanelRow (the list draws the selection). The chosen row (`current`) shows its
+// progress as a segmented ruler, the others as a thin line; a finished one shows none.
 import QtQuick
 import QtQuick.Layouts
 import qs.core
 
-Rectangle {
+Item {
     id: root
 
     property string name: ""
     property string meta: ""
     property real progress: 0
+    // "running" | "paused" | "done"
     property string status: "running"
-    property bool selected: false
-    property string icon: Icons.file
-    readonly property color tone: status === "done" ? Tokens.ok : (selected ? Tokens.accent : Tokens.dim)
-
-    implicitHeight: selected ? 70 : (status === "done" ? 48 : 52)
-    radius: Tokens.rowR
-    color: selected ? Tokens.rowFill : "transparent"
-    border.width: 1
-    border.color: selected ? Tokens.accent : "transparent"
+    property bool current: false
+    // The drawn picture (a Component, one of the *Glyph files)
+    property Component glyph: null
+    readonly property color tone: status === "done" ? Tokens.ok : (current ? Tokens.accent : Tokens.dim)
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
-        spacing: 12
+        anchors.leftMargin: Tokens.spaceLg
+        anchors.rightMargin: Tokens.spaceLg
+        spacing: Tokens.spaceLg
 
         Rectangle {
             Layout.preferredWidth: 28
@@ -32,23 +30,24 @@ Rectangle {
             radius: 14
             color: Tokens.fill
             border.width: 1
-            border.color: root.selected ? Tokens.accent : Tokens.outline
+            border.color: root.current ? Tokens.accent : Tokens.outline
 
-            Icon {
+            GlyphSlot {
                 anchors.centerIn: parent
-                text: root.icon
-                tint: root.tone
-                font.pixelSize: 15
+                size: 15
+                glyph: root.glyph
+                tone: root.tone
             }
         }
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 8
+            Layout.alignment: Qt.AlignVCenter
+            spacing: Tokens.spaceMd
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 12
+                spacing: Tokens.spaceLg
 
                 Label {
                     Layout.fillWidth: true
@@ -67,7 +66,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: segmented ? 10 : 2
                 visible: root.status !== "done"
-                segmented: root.selected
+                segmented: root.current
                 value: root.progress
                 tint: root.status === "paused" ? Tokens.dim : Tokens.accent
             }
