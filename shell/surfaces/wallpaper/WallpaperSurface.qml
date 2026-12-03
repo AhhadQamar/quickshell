@@ -79,15 +79,16 @@ Surface {
                 width: 200
                 placeholder: "Search"
                 onKeyPressed: event => {
-                    if (event.key === Qt.Key_Left)
+                    const intent = Nav.read(event, true);
+                    if (intent === "left" || intent === "prev")
                         root.move(-1, 0);
-                    else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab)
+                    else if (intent === "right" || intent === "next")
                         root.move(1, 0);
-                    else if (event.key === Qt.Key_Up)
+                    else if (intent === "up")
                         root.move(0, -1);
-                    else if (event.key === Qt.Key_Down)
+                    else if (intent === "down")
                         root.move(0, 1);
-                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                    else if (intent === "accept")
                         Wallpapers.apply(root.shown[root.cursor]);
                     else if (event.key === Qt.Key_Escape) {
                         if (search.text !== "")

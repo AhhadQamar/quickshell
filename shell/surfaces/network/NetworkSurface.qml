@@ -27,10 +27,7 @@ Surface {
     readonly property var cursorNet: cursor >= 0 && cursor < list.length ? list[cursor] : null
 
     readonly property var shortcuts: [
-        {
-            "k": ["↑", "↓"],
-            "d": "Choose a network"
-        },
+        Nav.rowUpDown("Choose a network"),
         {
             "k": ["↵"],
             "d": "Join it (a new one asks for its password)"
@@ -74,22 +71,26 @@ Surface {
     preferredWidth: 320
     preferredHeight: col.implicitHeight + 28
 
-    Keys.onUpPressed: move(-1)
-    Keys.onDownPressed: move(1)
-    Keys.onReturnPressed: {
-        if (cursorNet)
-            WifiState.pick(cursorNet);
-    }
     Keys.onPressed: event => {
-        if (event.key === Qt.Key_S) {
+        const intent = Nav.read(event, false);
+        if (intent === "help") {
+            showHelp = !showHelp;
+        } else if (showHelp || !Nav.plain(event)) {
+            return;
+        } else if (intent === "down" || intent === "next") {
+            move(1);
+        } else if (intent === "up" || intent === "prev") {
+            move(-1);
+        } else if (intent === "accept") {
+            if (cursorNet)
+                WifiState.pick(cursorNet);
+        } else if (event.key === Qt.Key_S) {
             WifiState.scan();
         } else if (event.key === Qt.Key_D) {
             WifiState.drop();
         } else if (event.key === Qt.Key_W) {
             if (!WifiState.working)
                 WifiState.toggleRadio();
-        } else if (event.text === "?") {
-            showHelp = !showHelp;
         } else {
             return;
         }

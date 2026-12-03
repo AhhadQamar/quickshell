@@ -45,7 +45,7 @@ Surface {
     readonly property var shortcuts: [
         {
             "k": ["↑", "↓"],
-            "d": "Choose an app (also Ctrl+N, Ctrl+P)"
+            "d": "Choose an app"
         },
         {
             "k": ["↵"],
@@ -154,21 +154,21 @@ Surface {
                 onTextChanged: Apps.query = text
 
                 onKeyPressed: event => {
-                    const ctrl = event.modifiers & Qt.ControlModifier;
+                    const intent = Nav.read(event, true);
                     const alt = event.modifiers & Qt.AltModifier;
                     if (alt && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
                         root.launchNth(event.key - Qt.Key_1);
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || (ctrl && event.key === Qt.Key_N)) {
+                    } else if (intent === "down" || intent === "next") {
                         root.move(1);
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (ctrl && event.key === Qt.Key_P)) {
+                    } else if (intent === "up" || intent === "prev") {
                         root.move(-1);
                         event.accepted = true;
                     } else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
                         root.page(event.key === Qt.Key_PageDown ? 1 : -1);
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    } else if (intent === "accept") {
                         Apps.activate(root.list[root.cursor]);
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Escape) {

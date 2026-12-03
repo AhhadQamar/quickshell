@@ -25,14 +25,8 @@ Surface {
     property int cursor: 0
 
     readonly property var shortcuts: [
-        {
-            "k": ["←", "→"],
-            "d": "Volume down, up"
-        },
-        {
-            "k": ["↑", "↓"],
-            "d": "Choose an output"
-        },
+        Nav.rowLeftRight("Volume down, up"),
+        Nav.rowUpDown("Choose an output"),
         {
             "k": ["↵"],
             "d": "Use that output"
@@ -134,22 +128,29 @@ Surface {
     preferredWidth: 320
     preferredHeight: col.implicitHeight + 28
 
-    Keys.onLeftPressed: Audio.nudge(-1)
-    Keys.onRightPressed: Audio.nudge(1)
-    Keys.onUpPressed: move(-1)
-    Keys.onDownPressed: move(1)
-    Keys.onReturnPressed: {
-        if (canChoose && cursor >= 0 && cursor < outputs.length)
-            Audio.pick(outputs[cursor]);
-    }
     Keys.onPressed: event => {
-        if (event.key === Qt.Key_M) {
-            Audio.toggleMute();
-            event.accepted = true;
-        } else if (event.text === "?") {
+        const intent = Nav.read(event, false);
+        if (intent === "help") {
             root.showHelp = !root.showHelp;
-            event.accepted = true;
+        } else if (root.showHelp) {
+            return;
+        } else if (intent === "left") {
+            Audio.nudge(-1);
+        } else if (intent === "right") {
+            Audio.nudge(1);
+        } else if (intent === "down" || intent === "next") {
+            move(1);
+        } else if (intent === "up" || intent === "prev") {
+            move(-1);
+        } else if (intent === "accept") {
+            if (canChoose && cursor >= 0 && cursor < outputs.length)
+                Audio.pick(outputs[cursor]);
+        } else if (Nav.plain(event) && event.key === Qt.Key_M) {
+            Audio.toggleMute();
+        } else {
+            return;
         }
+        event.accepted = true;
     }
 
     ColumnLayout {

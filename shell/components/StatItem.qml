@@ -20,6 +20,7 @@
 //             pill keeps that much room, so a label whose digits change every
 //             second does not make it twitch. Leave it empty for a label that
 //             sizes itself
+//   middleClicked  the wheel button; the item's second panel, where it has one
 //   doubleClicked  two quick taps; an item can use it to lock its label open
 //             (alwaysShowLabel) until the next double tap
 //   highlight   the disc takes the selected look (accent outline and tint, the
@@ -62,6 +63,7 @@ Item {
 
     signal clicked
     signal rightClicked
+    signal middleClicked
     signal doubleClicked
     signal scrolled(real delta)
 
@@ -470,6 +472,10 @@ Item {
     TapHandler {
         acceptedButtons: Qt.RightButton
         onTapped: root.rightClicked()
+    }
+    TapHandler {
+        acceptedButtons: Qt.MiddleButton
+        onTapped: root.middleClicked()
     }
     HoverHandler {
         id: hover

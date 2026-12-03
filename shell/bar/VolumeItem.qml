@@ -23,7 +23,7 @@ StatItem {
         }
     }
 
-    onClicked: Audio.toggleMute()
-    onRightClicked: SurfaceState.toggleAt("volume", stat.centerX())
+    onClicked: SurfaceState.toggleAt("volume", stat.centerX())
+    onRightClicked: Audio.toggleMute()
     onScrolled: delta => Audio.nudge(delta)
 }

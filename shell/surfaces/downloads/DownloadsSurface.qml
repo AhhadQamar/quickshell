@@ -134,9 +134,10 @@ Surface {
                 width: 180
                 placeholder: "Search"
                 onKeyPressed: event => {
-                    if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab)
+                    const intent = Nav.read(event, true);
+                    if (intent === "down" || intent === "next")
                         root.move(1);
-                    else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab)
+                    else if (intent === "up" || intent === "prev")
                         root.move(-1);
                     else if (event.key === Qt.Key_Escape) {
                         if (search.text !== "")

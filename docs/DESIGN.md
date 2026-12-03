@@ -72,3 +72,35 @@ are what the mockup showed with its sample wallpaper.
    content; the host animates and clips it. Replaces the 18 separate windows.
 3. `Tokens` is the only place these values exist.
 4. Clicks pass through everywhere except the bar, the open surface and the fillets.
+
+## Interaction rules
+
+One rule for the whole shell. Nothing is an exception.
+
+**Bar chips**
+
+- Left click opens the chip's panel (and closes it again).
+- Right click is the chip's quick action: volume mutes, Wi-Fi turns the radio on or off,
+  Bluetooth turns the adapter on or off, the bell toggles do-not-disturb, the media chip
+  plays or pauses.
+- Middle click is a second panel where a chip has one (Wi-Fi: Downloads).
+- Scroll adjusts a value where the chip has one (volume, music).
+- A chip with no panel or no quick action simply has no such click.
+
+**Panel keys** (`core/Nav.qml` reads them; panels never test arrow keys themselves)
+
+| Key | Meaning |
+|---|---|
+| Up / Down, K / J | move through a list |
+| Left / Right, H / L | change a value (volume), or move across a grid |
+| Tab / Shift+Tab | next / previous (down / up a list, right / left a grid) |
+| Return or keypad Enter | accept |
+| ? | show or hide the shortcut sheet |
+| Esc | close (a search field clears first) |
+
+- Ctrl, Alt and Meta chords are never navigation. There is no Ctrl+N / Ctrl+P.
+- While the shortcut sheet is up, no key but `?` and Esc does anything.
+- A panel with a search field (launcher, wallpaper, downloads) passes `typing = true`:
+  letters are text there, so it navigates with the arrows, Tab and Enter only.
+- Panel-specific letters (S scan, D disconnect, P power, M mute, C clear ...) are checked
+  after the shared keys and only without a modifier.

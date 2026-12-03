@@ -89,7 +89,11 @@ StatItem {
     }
 
     onClicked: SurfaceState.toggleAt("network", stat.centerX())
-    onRightClicked: SurfaceState.toggle("downloads")
+    onRightClicked: {
+        if (!WifiState.working)
+            WifiState.toggleRadio();
+    }
+    onMiddleClicked: SurfaceState.toggle("downloads")
     onDoubleClicked: {
         locked = !locked;
         if (SurfaceState.current === "network")

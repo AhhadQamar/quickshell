@@ -344,7 +344,7 @@ Item {
     }
     TapHandler {
         acceptedButtons: Qt.RightButton
-        onTapped: SurfaceState.toggle("music")
+        onTapped: Music.playPause()
     }
     WheelHandler {
         onWheel: event => Music.nudge(event.angleDelta.y)

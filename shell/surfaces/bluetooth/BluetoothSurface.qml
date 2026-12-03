@@ -38,10 +38,7 @@ Surface {
     readonly property var forgetDevice: forgetAddr === "" ? null : (list.find(d => d.address === forgetAddr) ?? null)
 
     readonly property var shortcuts: [
-        {
-            "k": ["↑", "↓"],
-            "d": "Choose a device"
-        },
+        Nav.rowUpDown("Choose a device"),
         {
             "k": ["↵"],
             "d": "Connect, disconnect or pair it"
@@ -145,11 +142,20 @@ Surface {
     preferredWidth: 320
     preferredHeight: col.implicitHeight + 28
 
-    Keys.onUpPressed: move(-1)
-    Keys.onDownPressed: move(1)
-    Keys.onReturnPressed: use(cursorDevice)
     Keys.onPressed: event => {
-        if (event.key === Qt.Key_S) {
+        const intent = Nav.read(event, false);
+        if (intent === "help") {
+            showHelp = !showHelp;
+        } else if (showHelp || !Nav.plain(event)) {
+            // The list is under the shortcut sheet: its keys do nothing then
+            return;
+        } else if (intent === "down" || intent === "next") {
+            move(1);
+        } else if (intent === "up" || intent === "prev") {
+            move(-1);
+        } else if (intent === "accept") {
+            use(cursorDevice);
+        } else if (event.key === Qt.Key_S) {
             BluetoothState.toggleScan();
         } else if (event.key === Qt.Key_D) {
             BluetoothState.dropAll();
@@ -158,8 +164,6 @@ Surface {
         } else if (event.key === Qt.Key_F) {
             if (cursorDevice && cursorDevice.paired)
                 forgetAddr = cursorDevice.address;
-        } else if (event.text === "?") {
-            showHelp = !showHelp;
         } else {
             return;
         }

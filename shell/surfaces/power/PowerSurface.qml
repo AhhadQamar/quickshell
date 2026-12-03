@@ -24,10 +24,7 @@ Surface {
     readonly property bool onCritical: actions[cursor] ? actions[cursor].critical : false
 
     readonly property var shortcuts: [
-        {
-            "k": ["↑", "↓"],
-            "d": "Choose (also J, K, Tab, Ctrl+N/P)"
-        },
+        Nav.rowUpDown("Choose"),
         {
             "k": ["↵"],
             "d": "Run it; press again to confirm"
@@ -118,16 +115,19 @@ Surface {
     }
 
     Keys.onPressed: event => {
-        const ctrl = event.modifiers & Qt.ControlModifier;
-        if (event.key === Qt.Key_Down || event.key === Qt.Key_J || event.key === Qt.Key_Tab || (ctrl && event.key === Qt.Key_N)) {
-            move(1);
-        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_K || event.key === Qt.Key_Backtab || (ctrl && event.key === Qt.Key_P)) {
-            move(-1);
-        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            choose(cursor);
-        } else if (event.key === Qt.Key_Question) {
+        const intent = Nav.read(event, false);
+        if (intent === "help") {
             showHelp = !showHelp;
-        } else if (event.key >= Qt.Key_1 && event.key < Qt.Key_1 + actions.length) {
+        } else if (showHelp) {
+            // The actions are under the shortcut sheet: Enter or 1-5 must not run one unseen
+            return;
+        } else if (intent === "down" || intent === "next" || intent === "right") {
+            move(1);
+        } else if (intent === "up" || intent === "prev" || intent === "left") {
+            move(-1);
+        } else if (intent === "accept") {
+            choose(cursor);
+        } else if (Nav.plain(event) && event.key >= Qt.Key_1 && event.key < Qt.Key_1 + actions.length) {
             choose(event.key - Qt.Key_1);
         } else {
             return;

@@ -51,10 +51,7 @@ Surface {
     property date now: new Date()
 
     readonly property var shortcuts: [
-        {
-            "k": ["↑", "↓"],
-            "d": "Scroll"
-        },
+        Nav.rowUpDown("Scroll"),
         {
             "k": ["D"],
             "d": "Do not disturb on / off"
@@ -82,16 +79,19 @@ Surface {
     }
 
     Keys.onPressed: event => {
-        if (event.key === Qt.Key_D)
+        const intent = Nav.read(event, false);
+        if (intent === "help")
+            showHelp = !showHelp;
+        else if (showHelp || !Nav.plain(event))
+            return;
+        else if (intent === "down" || intent === "next")
+            list.flick(0, -900);
+        else if (intent === "up" || intent === "prev")
+            list.flick(0, 900);
+        else if (event.key === Qt.Key_D)
             NotificationServer.toggleDnd();
         else if (event.key === Qt.Key_C)
             NotificationServer.clearHistory();
-        else if (event.key === Qt.Key_Question)
-            showHelp = !showHelp;
-        else if (event.key === Qt.Key_Down)
-            list.flick(0, -900);
-        else if (event.key === Qt.Key_Up)
-            list.flick(0, 900);
         else
             return;
         event.accepted = true;
