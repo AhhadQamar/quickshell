@@ -30,6 +30,9 @@ Singleton {
     // Paths and programs
     readonly property string home: Quickshell.env("HOME")
     readonly property string terminal: "kitty"
+    // What the Wi-Fi tab's Settings opens. nm-connection-editor comes with
+    // networkmanagerapplet; ["kitty", "-e", "nmtui"] works with nothing extra
+    readonly property var networkEditor: ["nm-connection-editor"]
     readonly property string wallpaperDir: home + "/Pictures/Wallpapers"
     readonly property string screenshotDir: home + "/Pictures/Screenshots"
     readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/quickshell"

@@ -1,0 +1,366 @@
+diff -ruN -x .git prev/quickshell/shell/bar/NetworkItem.qml b/shell/bar/NetworkItem.qml
+--- prev/quickshell/shell/bar/NetworkItem.qml	2026-12-03 05:57:18.000000000 +0000
++++ b/shell/bar/NetworkItem.qml	2026-12-03 06:01:08.087101860 +0000
+@@ -1,7 +1,8 @@
+ // Network: hover for the speeds, double tap to keep them showing. It is also the
+ // downloads' place in the bar: while they run the label says how many and a ring
+ // fills with how far they have got. Drop links, text with links or a .torrent
+-// file on it to download them; a right click opens the downloads.
++// file on it to download them. Left click opens the Wi-Fi tab, right click turns the
++// radio on or off, middle click opens the downloads.
+ import QtQuick
+ import qs.core
+ import qs.components
+diff -ruN -x .git prev/quickshell/shell/services/Config.qml b/shell/services/Config.qml
+--- prev/quickshell/shell/services/Config.qml	2026-11-30 09:31:25.000000000 +0000
++++ b/shell/services/Config.qml	2026-12-03 06:01:08.086583873 +0000
+@@ -30,6 +30,9 @@
+     // Paths and programs
+     readonly property string home: Quickshell.env("HOME")
+     readonly property string terminal: "kitty"
++    // What the Wi-Fi tab's Settings opens. nm-connection-editor comes with
++    // networkmanagerapplet; ["kitty", "-e", "nmtui"] works with nothing extra
++    readonly property var networkEditor: ["nm-connection-editor"]
+     readonly property string wallpaperDir: home + "/Pictures/Wallpapers"
+     readonly property string screenshotDir: home + "/Pictures/Screenshots"
+     readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/quickshell"
+diff -ruN -x .git prev/quickshell/shell/services/Network.qml b/shell/services/Network.qml
+--- prev/quickshell/shell/services/Network.qml	2026-11-30 04:02:45.000000000 +0000
++++ b/shell/services/Network.qml	2026-12-03 06:01:08.086906023 +0000
+@@ -13,6 +13,8 @@
+     property string kind: "none" // "wifi" | "ethernet" | "none"
+     property int strength: 0
+     property string label: ""
++    // The radio is off (or blocked): there is a wifi device, and it is unavailable
++    property bool wifiOff: false
+     readonly property bool online: kind !== "none"
+ 
+     signal cameOnline
+@@ -33,6 +35,7 @@
+         const parts = raw.split("---");
+         let wifi = false;
+         let eth = false;
++        let radioDown = false;
+ 
+         const devices = (parts[0] || "").split("\n");
+         for (let i = 0; i < devices.length; i++) {
+@@ -42,6 +45,8 @@
+                 wifi = true;
+             if (f[0] === "ethernet" && connected)
+                 eth = true;
++            if (f[0] === "wifi" && f[1] === "unavailable")
++                radioDown = true;
+         }
+ 
+         let signal = 0;
+@@ -59,7 +64,8 @@
+ 
+         kind = eth ? "ethernet" : (wifi ? "wifi" : "none");
+         strength = signal;
+-        label = eth ? "Ethernet" : (wifi ? name : "Offline");
++        wifiOff = !eth && !wifi && radioDown;
++        label = eth ? "Ethernet" : (wifi ? name : (wifiOff ? "Wi-Fi off" : "Offline"));
+     }
+ 
+     Process {
+diff -ruN -x .git prev/quickshell/shell/services/WifiState.qml b/shell/services/WifiState.qml
+--- prev/quickshell/shell/services/WifiState.qml	2026-12-02 04:01:46.000000000 +0000
++++ b/shell/services/WifiState.qml	2026-12-03 06:01:08.087330512 +0000
+@@ -37,6 +37,8 @@
+     readonly property var current: networks.find(n => n.inUse) ?? null
+     readonly property bool working: pending !== "" || actProc.running
+     readonly property string status: {
++        if (actProc.running && actProc.kind === "radio")
++            return radioOn ? "Turning off…" : "Turning on…";
+         if (pending !== "")
+             return "Connecting…";
+         if (actProc.running && actProc.kind === "disconnect")
+@@ -178,9 +180,25 @@
+     }
+ 
+     function toggleRadio(): void {
++        error = "";
++        errorFor = "";
+         run("radio", ["radio", "wifi", radioOn ? "off" : "on"]);
+     }
+ 
++    // Forget a saved network (its profile and password)
++    function forget(ssid: string): void {
++        if (ssid === "")
++            return;
++        error = "";
++        errorFor = "";
++        run("forget", ["connection", "delete", "id", ssid]);
++    }
++
++    // The full editor (saved networks, static addresses, hidden networks ...)
++    function openSettings(): void {
++        Quickshell.execDetached(Config.networkEditor);
++    }
++
+     // A click on a row: a saved or open network just joins; a new locked one asks
+     // for its password first
+     function pick(n: var): void {
+@@ -213,10 +231,16 @@
+                 if (actProc.fresh)
+                     Quickshell.execDetached(["nmcli", "connection", "delete", "id", ssid]);
+             }
+-        } else if (actProc.kind === "radio" && code === 0) {
+-            radioOn = !radioOn;
+-            if (radioOn)
+-                scan();
++        } else if (actProc.kind === "radio") {
++            if (code === 0) {
++                radioOn = !radioOn;
++                if (radioOn)
++                    scan();
++            } else {
++                error = msg.replace(/^Error:\s*/, "").split("\n")[0] || "Could not switch Wi-Fi";
++            }
++        } else if (actProc.kind === "forget" && code !== 0) {
++            error = msg.replace(/^Error:\s*/, "").split("\n")[0] || "Could not forget it";
+         }
+         refresh();
+         Network.refresh();
+diff -ruN -x .git prev/quickshell/shell/surfaces/network/NetworkSurface.qml b/shell/surfaces/network/NetworkSurface.qml
+--- prev/quickshell/shell/surfaces/network/NetworkSurface.qml	2026-12-03 05:57:18.000000000 +0000
++++ b/shell/surfaces/network/NetworkSurface.qml	2026-12-03 06:01:08.087760784 +0000
+@@ -6,6 +6,10 @@
+ // The state and every action live in services/WifiState (it talks to nmcli). The tab
+ // reads the list when it opens and after every action; Scan looks again. Shortcuts
+ // are not printed on the tab; the "?" chip shows them (see ShortcutSheet).
++//
++// With Wi-Fi off the tab shows one message and the one thing to do about it (Turn on, or
++// Enter, or W). Right click (or F) on a saved network asks to forget it; Settings opens
++// the full network editor (Config.networkEditor).
+ import QtQuick
+ import QtQuick.Layouts
+ import qs.core
+@@ -18,19 +22,28 @@
+ 
+     readonly property int maxRows: 6
+     readonly property int rowH: 36
++    // The height of the "off" message: the tab keeps about the size of a short list
++    readonly property int offH: 3 * (rowH + 2)
+     readonly property var list: WifiState.networks
+     readonly property bool showList: WifiState.radioOn && list.length > 0
+     property bool showHelp: false
+     // The network the keyboard is on
+     property int cursor: 0
++    // The saved network whose "forget?" question is open
++    property string forgetSsid: ""
+ 
+     readonly property var cursorNet: cursor >= 0 && cursor < list.length ? list[cursor] : null
++    readonly property var forgetNet: forgetSsid === "" ? null : (list.find(n => n.ssid === forgetSsid) ?? null)
+ 
+     readonly property var shortcuts: [
+         Nav.rowUpDown("Choose a network"),
+         {
+             "k": ["↵"],
+-            "d": "Join it (a new one asks for its password)"
++            "d": "Join it (a new one asks for its password); with Wi-Fi off, turn it on"
++        },
++        {
++            "k": ["F"],
++            "d": "Forget a saved network"
+         },
+         {
+             "k": ["S"],
+@@ -45,6 +58,10 @@
+             "d": "Wi-Fi on or off"
+         },
+         {
++            "k": ["E"],
++            "d": "Open the network settings"
++        },
++        {
+             "k": ["Esc"],
+             "d": "Close, or give up on a password"
+         }
+@@ -53,9 +70,15 @@
+     function move(step: int): void {
+         if (list.length === 0)
+             return;
++        forgetSsid = "";
+         cursor = (cursor + step + list.length) % list.length;
+     }
+ 
++    function openSettings(): void {
++        WifiState.openSettings();
++        root.closeRequested();
++    }
++
+     function submit(): void {
+         if (pw.text !== "")
+             WifiState.joinAsked(pw.text);
+@@ -82,8 +105,18 @@
+         } else if (intent === "up" || intent === "prev") {
+             move(-1);
+         } else if (intent === "accept") {
+-            if (cursorNet)
++            if (!WifiState.radioOn) {
++                if (!WifiState.working)
++                    WifiState.toggleRadio();
++            } else if (cursorNet) {
++                forgetSsid = "";
+                 WifiState.pick(cursorNet);
++            }
++        } else if (event.key === Qt.Key_F) {
++            if (cursorNet && cursorNet.saved)
++                forgetSsid = cursorNet.ssid;
++        } else if (event.key === Qt.Key_E) {
++            openSettings();
+         } else if (event.key === Qt.Key_S) {
+             WifiState.scan();
+         } else if (event.key === Qt.Key_D) {
+@@ -160,8 +193,9 @@
+ 
+             Label {
+                 Layout.fillWidth: true
++                visible: WifiState.radioOn
+                 elide: Text.ElideRight
+-                text: WifiState.current ? WifiState.current.ssid : (WifiState.radioOn ? "No Wi-Fi connection" : "Wi-Fi is off")
++                text: WifiState.current ? WifiState.current.ssid : "No Wi-Fi connection"
+                 color: WifiState.current ? Tokens.text : Tokens.dim
+                 font.pixelSize: Tokens.fsTitle
+                 font.weight: Font.DemiBold
+@@ -171,12 +205,49 @@
+             // and the marker stands on it
+             BarRuler {
+                 Layout.fillWidth: true
++                visible: WifiState.radioOn
+                 inset: 2
+                 markX: inset + (WifiState.current ? WifiState.current.signal : 0) / 100 * (width - inset * 2)
+                 markOpacity: WifiState.current ? 1 : 0
+                 fillX: WifiState.current ? markX : -1
+             }
+ 
++            // Wi-Fi is off: one message, and the one thing to do about it
++            ColumnLayout {
++                Layout.fillWidth: true
++                Layout.preferredHeight: root.offH
++                visible: !WifiState.radioOn
++                spacing: Tokens.spaceMd
++
++                Item {
++                    Layout.fillHeight: true
++                }
++                Label {
++                    Layout.alignment: Qt.AlignHCenter
++                    text: "Wi-Fi is off"
++                    color: Tokens.dim
++                    font.pixelSize: Tokens.fsTitle
++                    font.weight: Font.DemiBold
++                }
++                Label {
++                    Layout.alignment: Qt.AlignHCenter
++                    text: "Turn it on to see the networks around you"
++                    color: Tokens.dim
++                    font.pixelSize: Tokens.fsMeta
++                }
++                Pill {
++                    Layout.alignment: Qt.AlignHCenter
++                    text: WifiState.working ? "Turning on…" : "Turn on"
++                    active: true
++                    enabled: !WifiState.working
++                    opacity: enabled ? 1 : 0.6
++                    onClicked: WifiState.toggleRadio()
++                }
++                Item {
++                    Layout.fillHeight: true
++                }
++            }
++
+             SelectList {
+                 Layout.fillWidth: true
+                 Layout.preferredHeight: Math.min(root.list.length, root.maxRows) * (root.rowH + 2)
+@@ -245,6 +316,12 @@
+                             color: Tokens.accent
+                         }
+                     }
++
++                    // Right click: forget a network you have saved
++                    TapHandler {
++                        acceptedButtons: Qt.RightButton
++                        onTapped: root.forgetSsid = !row.modelData.saved || root.forgetSsid === row.modelData.ssid ? "" : row.modelData.ssid
++                    }
+                 }
+             }
+ 
+@@ -252,10 +329,10 @@
+             Label {
+                 Layout.fillWidth: true
+                 Layout.preferredHeight: 56
+-                visible: !root.showList
++                visible: WifiState.radioOn && !root.showList
+                 horizontalAlignment: Text.AlignHCenter
+                 verticalAlignment: Text.AlignVCenter
+-                text: !WifiState.radioOn ? "Wi-Fi is off" : (WifiState.scanning ? "Scanning…" : "No networks found")
++                text: WifiState.scanning ? "Scanning…" : "No networks found"
+                 color: Tokens.dim
+             }
+ 
+@@ -304,6 +381,35 @@
+                 }
+             }
+ 
++            // The "forget?" question for the network it was asked about
++            RowLayout {
++                Layout.fillWidth: true
++                visible: root.forgetNet !== null
++                spacing: Tokens.spaceSm
++
++                Label {
++                    Layout.fillWidth: true
++                    elide: Text.ElideRight
++                    text: root.forgetNet ? "Forget " + root.forgetNet.ssid + "?" : ""
++                    color: Tokens.dim
++                    font.pixelSize: Tokens.fsMeta
++                }
++                Pill {
++                    text: "Keep"
++                    onClicked: root.forgetSsid = ""
++                }
++                Pill {
++                    text: "Forget"
++                    critical: true
++                    enabled: !WifiState.working
++                    opacity: enabled ? 1 : 0.4
++                    onClicked: {
++                        WifiState.forget(root.forgetNet.ssid);
++                        root.forgetSsid = "";
++                    }
++                }
++            }
++
+             Label {
+                 Layout.fillWidth: true
+                 visible: WifiState.error !== ""
+@@ -319,6 +425,7 @@
+ 
+                 // Lit while a scan is out
+                 Pill {
++                    visible: WifiState.radioOn
+                     text: "Scan"
+                     active: WifiState.scanning
+                     enabled: WifiState.radioOn && !WifiState.scanning && !WifiState.working
+@@ -326,7 +433,7 @@
+                     onClicked: WifiState.scan()
+                 }
+                 Pill {
+-                    visible: WifiState.current !== null
++                    visible: WifiState.radioOn && WifiState.current !== null
+                     text: "Disconnect"
+                     enabled: !WifiState.working
+                     opacity: enabled ? 1 : 0.4
+@@ -335,6 +442,10 @@
+                 Item {
+                     Layout.fillWidth: true
+                 }
++                Pill {
++                    text: "Settings"
++                    onClicked: root.openSettings()
++                }
+             }
+         }
+     }

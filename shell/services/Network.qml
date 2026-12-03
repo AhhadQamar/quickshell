@@ -13,6 +13,8 @@ Singleton {
     property string kind: "none" // "wifi" | "ethernet" | "none"
     property int strength: 0
     property string label: ""
+    // The radio is off (or blocked): there is a wifi device, and it is unavailable
+    property bool wifiOff: false
     readonly property bool online: kind !== "none"
 
     signal cameOnline
@@ -33,6 +35,7 @@ Singleton {
         const parts = raw.split("---");
         let wifi = false;
         let eth = false;
+        let radioDown = false;
 
         const devices = (parts[0] || "").split("\n");
         for (let i = 0; i < devices.length; i++) {
@@ -42,6 +45,8 @@ Singleton {
                 wifi = true;
             if (f[0] === "ethernet" && connected)
                 eth = true;
+            if (f[0] === "wifi" && f[1] === "unavailable")
+                radioDown = true;
         }
 
         let signal = 0;
@@ -59,7 +64,8 @@ Singleton {
 
         kind = eth ? "ethernet" : (wifi ? "wifi" : "none");
         strength = signal;
-        label = eth ? "Ethernet" : (wifi ? name : "Offline");
+        wifiOff = !eth && !wifi && radioDown;
+        label = eth ? "Ethernet" : (wifi ? name : (wifiOff ? "Wi-Fi off" : "Offline"));
     }
 
     Process {

@@ -6,6 +6,10 @@
 // The state and every action live in services/WifiState (it talks to nmcli). The tab
 // reads the list when it opens and after every action; Scan looks again. Shortcuts
 // are not printed on the tab; the "?" chip shows them (see ShortcutSheet).
+//
+// With Wi-Fi off the tab shows one message and the one thing to do about it (Turn on, or
+// Enter, or W). Right click (or F) on a saved network asks to forget it; Settings opens
+// the full network editor (Config.networkEditor).
 import QtQuick
 import QtQuick.Layouts
 import qs.core
@@ -18,19 +22,28 @@ Surface {
 
     readonly property int maxRows: 6
     readonly property int rowH: 36
+    // The height of the "off" message: the tab keeps about the size of a short list
+    readonly property int offH: 3 * (rowH + 2)
     readonly property var list: WifiState.networks
     readonly property bool showList: WifiState.radioOn && list.length > 0
     property bool showHelp: false
     // The network the keyboard is on
     property int cursor: 0
+    // The saved network whose "forget?" question is open
+    property string forgetSsid: ""
 
     readonly property var cursorNet: cursor >= 0 && cursor < list.length ? list[cursor] : null
+    readonly property var forgetNet: forgetSsid === "" ? null : (list.find(n => n.ssid === forgetSsid) ?? null)
 
     readonly property var shortcuts: [
         Nav.rowUpDown("Choose a network"),
         {
             "k": ["↵"],
-            "d": "Join it (a new one asks for its password)"
+            "d": "Join it (a new one asks for its password); with Wi-Fi off, turn it on"
+        },
+        {
+            "k": ["F"],
+            "d": "Forget a saved network"
         },
         {
             "k": ["S"],
@@ -45,6 +58,10 @@ Surface {
             "d": "Wi-Fi on or off"
         },
         {
+            "k": ["E"],
+            "d": "Open the network settings"
+        },
+        {
             "k": ["Esc"],
             "d": "Close, or give up on a password"
         }
@@ -53,7 +70,13 @@ Surface {
     function move(step: int): void {
         if (list.length === 0)
             return;
+        forgetSsid = "";
         cursor = (cursor + step + list.length) % list.length;
+    }
+
+    function openSettings(): void {
+        WifiState.openSettings();
+        root.closeRequested();
     }
 
     function submit(): void {
@@ -82,8 +105,18 @@ Surface {
         } else if (intent === "up" || intent === "prev") {
             move(-1);
         } else if (intent === "accept") {
-            if (cursorNet)
+            if (!WifiState.radioOn) {
+                if (!WifiState.working)
+                    WifiState.toggleRadio();
+            } else if (cursorNet) {
+                forgetSsid = "";
                 WifiState.pick(cursorNet);
+            }
+        } else if (event.key === Qt.Key_F) {
+            if (cursorNet && cursorNet.saved)
+                forgetSsid = cursorNet.ssid;
+        } else if (event.key === Qt.Key_E) {
+            openSettings();
         } else if (event.key === Qt.Key_S) {
             WifiState.scan();
         } else if (event.key === Qt.Key_D) {
@@ -160,8 +193,9 @@ Surface {
 
             Label {
                 Layout.fillWidth: true
+                visible: WifiState.radioOn
                 elide: Text.ElideRight
-                text: WifiState.current ? WifiState.current.ssid : (WifiState.radioOn ? "No Wi-Fi connection" : "Wi-Fi is off")
+                text: WifiState.current ? WifiState.current.ssid : "No Wi-Fi connection"
                 color: WifiState.current ? Tokens.text : Tokens.dim
                 font.pixelSize: Tokens.fsTitle
                 font.weight: Font.DemiBold
@@ -171,10 +205,47 @@ Surface {
             // and the marker stands on it
             BarRuler {
                 Layout.fillWidth: true
+                visible: WifiState.radioOn
                 inset: 2
                 markX: inset + (WifiState.current ? WifiState.current.signal : 0) / 100 * (width - inset * 2)
                 markOpacity: WifiState.current ? 1 : 0
                 fillX: WifiState.current ? markX : -1
+            }
+
+            // Wi-Fi is off: one message, and the one thing to do about it
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.offH
+                visible: !WifiState.radioOn
+                spacing: Tokens.spaceMd
+
+                Item {
+                    Layout.fillHeight: true
+                }
+                Label {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "Wi-Fi is off"
+                    color: Tokens.dim
+                    font.pixelSize: Tokens.fsTitle
+                    font.weight: Font.DemiBold
+                }
+                Label {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "Turn it on to see the networks around you"
+                    color: Tokens.dim
+                    font.pixelSize: Tokens.fsMeta
+                }
+                Pill {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: WifiState.working ? "Turning on…" : "Turn on"
+                    active: true
+                    enabled: !WifiState.working
+                    opacity: enabled ? 1 : 0.6
+                    onClicked: WifiState.toggleRadio()
+                }
+                Item {
+                    Layout.fillHeight: true
+                }
             }
 
             SelectList {
@@ -245,6 +316,12 @@ Surface {
                             color: Tokens.accent
                         }
                     }
+
+                    // Right click: forget a network you have saved
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: root.forgetSsid = !row.modelData.saved || root.forgetSsid === row.modelData.ssid ? "" : row.modelData.ssid
+                    }
                 }
             }
 
@@ -252,10 +329,10 @@ Surface {
             Label {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 56
-                visible: !root.showList
+                visible: WifiState.radioOn && !root.showList
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
-                text: !WifiState.radioOn ? "Wi-Fi is off" : (WifiState.scanning ? "Scanning…" : "No networks found")
+                text: WifiState.scanning ? "Scanning…" : "No networks found"
                 color: Tokens.dim
             }
 
@@ -304,6 +381,35 @@ Surface {
                 }
             }
 
+            // The "forget?" question for the network it was asked about
+            RowLayout {
+                Layout.fillWidth: true
+                visible: root.forgetNet !== null
+                spacing: Tokens.spaceSm
+
+                Label {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: root.forgetNet ? "Forget " + root.forgetNet.ssid + "?" : ""
+                    color: Tokens.dim
+                    font.pixelSize: Tokens.fsMeta
+                }
+                Pill {
+                    text: "Keep"
+                    onClicked: root.forgetSsid = ""
+                }
+                Pill {
+                    text: "Forget"
+                    critical: true
+                    enabled: !WifiState.working
+                    opacity: enabled ? 1 : 0.4
+                    onClicked: {
+                        WifiState.forget(root.forgetNet.ssid);
+                        root.forgetSsid = "";
+                    }
+                }
+            }
+
             Label {
                 Layout.fillWidth: true
                 visible: WifiState.error !== ""
@@ -319,6 +425,7 @@ Surface {
 
                 // Lit while a scan is out
                 Pill {
+                    visible: WifiState.radioOn
                     text: "Scan"
                     active: WifiState.scanning
                     enabled: WifiState.radioOn && !WifiState.scanning && !WifiState.working
@@ -326,7 +433,7 @@ Surface {
                     onClicked: WifiState.scan()
                 }
                 Pill {
-                    visible: WifiState.current !== null
+                    visible: WifiState.radioOn && WifiState.current !== null
                     text: "Disconnect"
                     enabled: !WifiState.working
                     opacity: enabled ? 1 : 0.4
@@ -334,6 +441,10 @@ Surface {
                 }
                 Item {
                     Layout.fillWidth: true
+                }
+                Pill {
+                    text: "Settings"
+                    onClicked: root.openSettings()
                 }
             }
         }

@@ -37,6 +37,8 @@ Singleton {
     readonly property var current: networks.find(n => n.inUse) ?? null
     readonly property bool working: pending !== "" || actProc.running
     readonly property string status: {
+        if (actProc.running && actProc.kind === "radio")
+            return radioOn ? "Turning off…" : "Turning on…";
         if (pending !== "")
             return "Connecting…";
         if (actProc.running && actProc.kind === "disconnect")
@@ -178,7 +180,23 @@ Singleton {
     }
 
     function toggleRadio(): void {
+        error = "";
+        errorFor = "";
         run("radio", ["radio", "wifi", radioOn ? "off" : "on"]);
+    }
+
+    // Forget a saved network (its profile and password)
+    function forget(ssid: string): void {
+        if (ssid === "")
+            return;
+        error = "";
+        errorFor = "";
+        run("forget", ["connection", "delete", "id", ssid]);
+    }
+
+    // The full editor (saved networks, static addresses, hidden networks ...)
+    function openSettings(): void {
+        Quickshell.execDetached(Config.networkEditor);
     }
 
     // A click on a row: a saved or open network just joins; a new locked one asks
@@ -213,10 +231,16 @@ Singleton {
                 if (actProc.fresh)
                     Quickshell.execDetached(["nmcli", "connection", "delete", "id", ssid]);
             }
-        } else if (actProc.kind === "radio" && code === 0) {
-            radioOn = !radioOn;
-            if (radioOn)
-                scan();
+        } else if (actProc.kind === "radio") {
+            if (code === 0) {
+                radioOn = !radioOn;
+                if (radioOn)
+                    scan();
+            } else {
+                error = msg.replace(/^Error:\s*/, "").split("\n")[0] || "Could not switch Wi-Fi";
+            }
+        } else if (actProc.kind === "forget" && code !== 0) {
+            error = msg.replace(/^Error:\s*/, "").split("\n")[0] || "Could not forget it";
         }
         refresh();
         Network.refresh();

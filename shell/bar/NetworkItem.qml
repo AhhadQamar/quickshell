@@ -1,7 +1,8 @@
 // Network: hover for the speeds, double tap to keep them showing. It is also the
 // downloads' place in the bar: while they run the label says how many and a ring
 // fills with how far they have got. Drop links, text with links or a .torrent
-// file on it to download them; a right click opens the downloads.
+// file on it to download them. Left click opens the Wi-Fi tab, right click turns the
+// radio on or off, middle click opens the downloads.
 import QtQuick
 import qs.core
 import qs.components
