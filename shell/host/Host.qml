@@ -199,10 +199,13 @@ Variants {
 
             ClippingRectangle {
                 id: stageHit
-                x: neck.x0
+                // Whole pixels: a stage centred on the window, or a tab under a bar item, falls
+                // on a half pixel as often as not, and everything inside is then resampled
+                // (soft text, blurry icons)
+                x: Math.round(neck.x0)
                 y: Tokens.barH
-                width: win.curW
-                height: Math.max(0, win.panelH)
+                width: Math.round(win.curW)
+                height: Math.max(0, Math.round(win.panelH))
                 color: "transparent"
                 topLeftRadius: 0
                 topRightRadius: 0

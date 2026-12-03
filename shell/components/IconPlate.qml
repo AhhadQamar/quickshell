@@ -2,7 +2,6 @@
 // The glow stays inside `glowReach` pixels of the plate, so nothing needs clipping.
 import QtQuick
 import QtQuick.Shapes
-import Quickshell.Widgets
 import qs.core
 
 Item {
@@ -70,9 +69,9 @@ Item {
         border.color: Tokens.outlineHi
     }
 
-    IconImage {
+    AppIcon {
         anchors.centerIn: parent
-        implicitSize: root.plate - 16
+        size: root.plate - 16
         source: root.source
     }
 }

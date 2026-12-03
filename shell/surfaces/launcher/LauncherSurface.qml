@@ -15,7 +15,6 @@
 // them (see ShortcutSheet).
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Widgets
 import qs.core
 import qs.components
 import qs.services
@@ -236,8 +235,8 @@ Surface {
                             anchors.rightMargin: Tokens.spaceMd
                             spacing: Tokens.spaceLg
 
-                            IconImage {
-                                implicitSize: 26
+                            AppIcon {
+                                size: 26
                                 source: Apps.iconFor(row.modelData)
                             }
                             // The names not under the highlight sit a little back
@@ -284,17 +283,13 @@ Surface {
                 }
 
                 // The one line that divides the panes
-                Rectangle {
+                FadeRule {
                     id: divider
 
                     anchors.left: results.right
                     anchors.leftMargin: Tokens.spaceXl
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    anchors.topMargin: Tokens.spaceXs
-                    anchors.bottomMargin: Tokens.spaceXs
-                    width: 1
-                    color: Tokens.outline
                     visible: !root.calc
                     opacity: root.cardIn
                 }
@@ -353,6 +348,7 @@ Surface {
                                         elide: Text.ElideRight
                                         font.pixelSize: Tokens.fsHero
                                         font.weight: Font.DemiBold
+                                        font.letterSpacing: -0.2
                                     }
                                     Label {
                                         Layout.fillWidth: true
@@ -365,9 +361,15 @@ Surface {
                                 }
                             }
                             Label {
+                                id: descr
+
                                 Layout.fillWidth: true
                                 visible: text !== ""
                                 text: root.current ? (root.current.comment || "") : ""
+                                // A whole number of pixels: a fractional line height puts
+                                // everything below it on a fractional row
+                                lineHeight: Math.round(font.pixelSize * 1.35)
+                                lineHeightMode: Text.FixedHeight
                                 wrapMode: Text.WordWrap
                                 maximumLineCount: 3
                                 elide: Text.ElideRight
@@ -376,6 +378,8 @@ Surface {
                             }
                             // What kind of app it is
                             Flow {
+                                id: tags
+
                                 Layout.fillWidth: true
                                 spacing: Tokens.spaceSm
 
@@ -393,35 +397,13 @@ Surface {
                                 Layout.fillHeight: true
                             }
 
-                            // What the app offers besides starting: quiet text, lit under the pointer
-                            ColumnLayout {
+                            // What the app offers besides starting
+                            ActionList {
+                                id: acts
+
                                 Layout.fillWidth: true
-                                spacing: Tokens.spaceSm
-
-                                Repeater {
-                                    model: Apps.actionsOf(root.current)
-
-                                    Label {
-                                        id: act
-
-                                        required property var modelData
-
-                                        Layout.fillWidth: true
-                                        text: "›  " + modelData.name
-                                        elide: Text.ElideRight
-                                        color: hover.hovered ? Tokens.text : Tokens.dim
-                                        font.pixelSize: Tokens.fsMeta
-
-                                        HoverHandler {
-                                            id: hover
-
-                                            cursorShape: Qt.PointingHandCursor
-                                        }
-                                        TapHandler {
-                                            onTapped: Apps.launchAction(act.modelData)
-                                        }
-                                    }
-                                }
+                                model: Apps.actionsOf(root.current)
+                                onTriggered: action => Apps.launchAction(action)
                             }
                         }
 
@@ -472,6 +454,19 @@ Surface {
                             to: 1
                             duration: Tokens.popMs
                             easing.type: Tokens.easePop
+                        }
+                        // The description, the tags and the actions follow the icon and title
+                        LateFade {
+                            target: descr
+                            delay: 60
+                        }
+                        LateFade {
+                            target: tags
+                            delay: 90
+                        }
+                        LateFade {
+                            target: acts
+                            delay: 120
                         }
                     }
                 }
