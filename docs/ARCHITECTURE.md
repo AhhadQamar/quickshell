@@ -55,7 +55,11 @@ Every panel is made from the same parts, so they look and move alike:
   `markX` for "where" (the launcher: how far the search narrowed the list, and which row you are on).
 - `WashHighlight` is the glide for a `SelectList` (`highlight: WashHighlight {}`): a wash of the accent fading to the
   right, with a needle on the left edge. `Tag` is a small quiet pill (an app's category). `AnswerBlock` is a small kicker, the
-  question, and a large answer. `IconPlate` is a big icon on a glass plate with a glow of the accent behind it.
+  question, and a large answer. `IconPlate` is a big icon on a glass plate with a glow of the accent behind it; it can
+  show a drawn `glyph` or a `letter` instead, and `tint` recolours the glow (`WashHighlight` has `tint` and `strength` too).
+- `NoteBody` is what a notification says (plate, app and age, summary, body, and the buttons put inside it); the centre and
+  the toasts share it. `ToastCard` is one toast: `NoteBody` over a ruler that burns down as the clock, a red wash when
+  critical. Both take plain strings, so they can be used (and tested) without the notification server.
 - `ShortcutSheet` lies over the content and cross-fades, so the panel never changes size when it opens.
 - `GlyphSlot` holds a drawn picture and colours it. Prefer a `*Glyph` to a font `Icon`.
 - Size: a panel's height follows its content, but stays still while you type (the launcher always

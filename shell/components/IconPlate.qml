@@ -10,6 +10,10 @@ Item {
     property string source: ""
     // A drawn picture (a Component, one of the *Glyph files), coloured with the accent
     property Component glyph: null
+    // The glow's colour (a critical notification glows red)
+    property color tint: Tokens.accent
+    // Shown on the plate when there is no picture, or it will not load
+    property string letter: ""
     property int plate: 64
     property int glowReach: 14
     readonly property int span: plate + glowReach * 2
@@ -34,11 +38,11 @@ Item {
 
                 GradientStop {
                     position: 0.55
-                    color: Tokens.glow
+                    color: Qt.alpha(root.tint, 0.30)
                 }
                 GradientStop {
                     position: 1
-                    color: Qt.alpha(Tokens.accent, 0)
+                    color: Qt.alpha(root.tint, 0)
                 }
             }
             startX: 0
@@ -72,6 +76,8 @@ Item {
     }
 
     AppIcon {
+        id: pic
+
         anchors.centerIn: parent
         visible: root.glyph === null
         size: root.plate - 16
@@ -84,5 +90,14 @@ Item {
         glyph: root.glyph
         size: Math.round(root.plate * 0.46)
         tone: Tokens.accent
+    }
+
+    Label {
+        anchors.centerIn: parent
+        visible: root.glyph === null && root.letter !== "" && !pic.ready
+        text: root.letter
+        color: root.tint
+        font.pixelSize: Math.round(root.plate * 0.4)
+        font.weight: Font.DemiBold
     }
 }

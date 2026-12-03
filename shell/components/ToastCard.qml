@@ -1,0 +1,96 @@
+// One notification toast: the card body, and under it the bar's ruler as the clock: its
+// ticks burn down while the toast waits (held while the pointer is over it), and it goes
+// by itself when they are gone. One with no time (`ms` 0, a critical one) stays until it is
+// clicked, and carries a red wash and needle. The card slides in from the right.
+import QtQuick
+import QtQuick.Layouts
+import qs.core
+
+Rectangle {
+    id: root
+
+    property string icon: ""
+    property string letter: ""
+    property string app: ""
+    property string age: "now"
+    property string summary: ""
+    property string body: ""
+    property bool critical: false
+    // How long it stays, in ms; 0 = until it is clicked
+    property int ms: 0
+
+    // 0..1: the entrance, and the share of the time that is left
+    property real appear: 0
+    property real remain: 1
+
+    signal expired
+    signal clicked
+
+    implicitHeight: col.implicitHeight + 24
+    radius: Tokens.barR
+    color: Tokens.surface
+    border.width: 1
+    border.color: critical ? Tokens.critical : Tokens.outline
+    opacity: appear
+    transform: Translate {
+        x: (1 - root.appear) * 28
+    }
+
+    NumberAnimation on appear {
+        from: 0
+        to: 1
+        duration: Tokens.moveMs
+        easing.type: Tokens.easeMove
+    }
+    NumberAnimation on remain {
+        running: root.ms > 0
+        paused: area.containsMouse
+        from: 1
+        to: 0
+        duration: Math.max(1, root.ms)
+        onFinished: root.expired()
+    }
+
+    WashHighlight {
+        anchors.fill: parent
+        anchors.margins: 1
+        visible: root.critical
+        tint: Tokens.critical
+    }
+
+    ColumnLayout {
+        id: col
+
+        anchors.fill: parent
+        anchors.margins: 12
+        spacing: Tokens.spaceMd
+
+        NoteBody {
+            Layout.fillWidth: true
+            icon: root.icon
+            letter: root.letter
+            app: root.app
+            age: root.age
+            summary: root.summary
+            body: root.body
+            critical: root.critical
+        }
+        BarRuler {
+            Layout.fillWidth: true
+            visible: root.ms > 0
+            flat: true
+            inset: 0
+            markOpacity: 0
+            fillX: root.remain * width
+        }
+    }
+
+    MouseArea {
+        id: area
+
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
+    }
+}

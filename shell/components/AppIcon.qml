@@ -10,11 +10,15 @@ Item {
     property string source: ""
     // The size it is drawn at, in logical pixels
     property int size: 24
+    // True once the picture has loaded (false for no source, or one that failed)
+    readonly property bool ready: img.status === Image.Ready
 
     implicitWidth: size
     implicitHeight: size
 
     Image {
+        id: img
+
         anchors.fill: parent
         source: root.source
         sourceSize: Qt.size(root.size * 3, root.size * 3)

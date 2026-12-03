@@ -5,6 +5,13 @@ import QtQuick
 import qs.core
 
 Item {
+    id: root
+
+    // The colour of the wash and the needle (a critical notification is red)
+    property color tint: Tokens.accent
+    // How strong the wash is at its left edge
+    property real strength: 0.16
+
     Rectangle {
         anchors.fill: parent
         radius: Tokens.rowR
@@ -13,11 +20,11 @@ Item {
 
             GradientStop {
                 position: 0
-                color: Tokens.wash
+                color: Qt.alpha(root.tint, root.strength)
             }
             GradientStop {
                 position: 1
-                color: Qt.alpha(Tokens.accent, 0)
+                color: Qt.alpha(root.tint, 0)
             }
         }
     }
@@ -27,6 +34,6 @@ Item {
         width: 2
         height: parent.height * 0.5
         radius: 1
-        color: Tokens.accent
+        color: root.tint
     }
 }
