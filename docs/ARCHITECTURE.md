@@ -104,3 +104,15 @@ helpers as inline components (`component Name: Type { ... }`) in the surface's o
   `surfaces/volume/` is the first one, `surfaces/tray/` the second (the bar's "+N" disc), then
   `surfaces/bluetooth/` and `surfaces/network/` (their state and actions live in
   `services/BluetoothState` and `services/WifiState`, the surface only draws them).
+
+## The music player
+
+Ported in phases from the old `MusicPlayer` (see `docs/IPC.md` for what is still pending).
+
+- `services/Music` is the link to the one resident mpv (JSON IPC socket, started detached, so music survives a
+  shell reload and the old shell's mpv is reused). It mirrors playback and holds the transport commands.
+- `services/MusicLibrary` reads `~/Music` through `music/scan.sh` and groups it into albums;
+  `services/MusicQueue` hands lists to mpv, edits the queue and resumes the last session;
+  `services/MusicSleep` is the fading sleep timer. Services read one way only: Queue and Sleep read Music, never the reverse.
+- `components/NowPlaying`, `MusicRow`, `TabPill` and `MusicSheet` are plain-value pieces; `surfaces/music/` composes them.
+- Phase 2: YouTube search, downloads, likes and playlists (`music/search.py`, `dl.sh`, `lists.py`); phase 3: lyrics and the bar's lyric line.

@@ -19,6 +19,7 @@ ShellRoot {
     SurfaceIpc { target: "launcher" }
     NotificationsIpc {}
     WallpaperIpc {}
+    MusicIpc {}
     SurfaceIpc {
         target: "powermenu"
         surface: "power"

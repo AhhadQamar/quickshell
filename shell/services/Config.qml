@@ -34,6 +34,8 @@ Singleton {
     // (nm-connection-editor, from networkmanagerapplet), otherwise nmtui in the terminal
     // (it comes with NetworkManager itself). Replace the whole list to use something else.
     readonly property var networkEditor: ["sh", "-c", "command -v nm-connection-editor >/dev/null 2>&1 && exec nm-connection-editor; exec " + terminal + " -e nmtui"]
+    readonly property string musicDir: home + "/Music"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/quickshell"
     readonly property string wallpaperDir: home + "/Pictures/Wallpapers"
     readonly property string screenshotDir: home + "/Pictures/Screenshots"
     readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/quickshell"

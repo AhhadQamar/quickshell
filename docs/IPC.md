@@ -16,7 +16,7 @@ the same targets so the binds do not change. Status in the new shell:
 | `capture` | toggle | pending (standalone) |
 | `pkgsearch` | toggle open close search | pending |
 | `sysupd` | toggle open close check preview apply test boot cancel | pending |
-| `music` | toggle open close media playpause next prev stop rescan download resume like shuffleall sleep lyrics | pending (the bar's media chip already reads the old shell's mpv: see `services/Music.qml`) |
+| `music` | toggle open close media playpause next prev stop rescan download resume like shuffleall sleep lyrics | toggle open close media playpause next prev stop rescan resume shuffleall sleep are done (surface `music`: albums, tracks, queue). `download`, `like`, `lyrics` are pending (phase 2) |
 | `focus` | toggle | pending (the state is in `services/Clocks.qml`; the bar's countdown chip already shows it) |
 | `screenshot` | toggle open show showTo close | pending (standalone) |
 
