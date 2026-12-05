@@ -105,4 +105,31 @@ Singleton {
         const h = Math.floor(m / 60);
         return h < 24 ? h + "h" : Math.floor(h / 24) + "d";
     }
+
+    // A list of notifications grouped by app, apps in the order of their newest: for each app
+    // a { header: true, key, appName, count } row, then its notifications
+    function groupByApp(list) {
+        const order = [];
+        // No prototype: an app called "constructor" must not collide with Object's members
+        const by = Object.create(null);
+        for (const n of list) {
+            if (by[n.appName] === undefined) {
+                by[n.appName] = [];
+                order.push(n.appName);
+            }
+            by[n.appName].push(n);
+        }
+        const out = [];
+        for (const name of order) {
+            out.push({
+                "header": true,
+                "key": "h:" + name,
+                "appName": name,
+                "count": by[name].length
+            });
+            for (const n of by[name])
+                out.push(n);
+        }
+        return out;
+    }
 }

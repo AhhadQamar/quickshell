@@ -1,7 +1,9 @@
 // The notification centre: the log, newest first and grouped by app, with a button to
-// clear it and one for do not disturb. A notification can be dismissed, its buttons
-// pressed, and a code or a link in it copied or opened; an app's whole group can be
-// cleared at once. Opening it marks everything read (the server does that).
+// clear it and one for do not disturb. One notification is chosen (arrow keys, or the
+// pointer moving over it): Delete or X dismisses it (with Shift, its app's whole group),
+// Enter does its main action, Y copies the code in it, O opens its link, Z snoozes it for
+// an hour. Each card also has a close button, and a middle click dismisses it. Opening
+// the centre marks everything read (the server does that).
 //
 // The ruler under the header lights the share of the log that is new, and its needle
 // follows the scroll. The panel is as tall as its notifications (up to a limit) and a
@@ -22,36 +24,47 @@ Surface {
     // Snoozed entries stay out of the list until they wake
     readonly property var entries: NotificationServer.history.filter(n => !(n.snoozeUntil > 0))
     // What the list shows: for each app a header row, then its notifications
-    readonly property var rows: {
-        const order = [];
-        const by = Object.create(null);
-        for (const n of entries) {
-            if (by[n.appName] === undefined) {
-                by[n.appName] = [];
-                order.push(n.appName);
-            }
-            by[n.appName].push(n);
-        }
-        const out = [];
-        for (const name of order) {
-            out.push({
-                "header": true,
-                "key": "h:" + name,
-                "appName": name,
-                "count": by[name].length
-            });
-            for (const n of by[name])
-                out.push(n);
-        }
-        return out;
+    readonly property var rows: NotificationText.groupByApp(entries)
+    // The chosen notification, by its key (so it stays on the same one when others go),
+    // and the ones that are folding away: { key: "dismiss" | "snooze" }
+    property string cursorKey: ""
+    property var leaving: ({})
+    readonly property int cursor: {
+        const i = rows.findIndex(r => r.key === cursorKey);
+        return i >= 0 ? i : rows.findIndex(r => r.header !== true);
     }
+    readonly property var cursorEntry: cursor >= 0 && cursor < rows.length && rows[cursor].header !== true ? rows[cursor] : null
     readonly property int freshCount: entries.filter(n => n.time > NotificationServer.newSince).length
     property bool showHelp: false
     // Ticks once a minute so "5m" stays right
     property date now: new Date()
 
     readonly property var shortcuts: [
-        Nav.rowUpDown("Scroll"),
+        Nav.rowUpDown("Choose a notification"),
+        {
+            "k": ["Del"],
+            "d": "Dismiss it (also X)"
+        },
+        {
+            "k": ["Shift", "Del"],
+            "d": "Dismiss its whole app (also X)"
+        },
+        {
+            "k": ["↵"],
+            "d": "Its main action, or open its link"
+        },
+        {
+            "k": ["Y"],
+            "d": "Copy the code in it"
+        },
+        {
+            "k": ["O"],
+            "d": "Open the link in it"
+        },
+        {
+            "k": ["Z"],
+            "d": "Snooze it for an hour"
+        },
         {
             "k": ["D"],
             "d": "Do not disturb on / off"
@@ -69,7 +82,49 @@ Surface {
     title: "Notifications"
     modal: true
     preferredWidth: Tokens.stageW
-    preferredHeight: Math.min(520, Math.max(240, Tokens.panelPad * 2 + Tokens.headerH + ruler.implicitHeight + Tokens.spaceMd + Tokens.spaceLg + list.contentHeight))
+    preferredHeight: Math.min(520, Math.max(showHelp ? 400 : 240, Tokens.panelPad * 2 + Tokens.headerH + ruler.implicitHeight + Tokens.spaceMd + Tokens.spaceLg + list.contentHeight))
+
+    // Move to the next notification (not a group header, not one already folding away)
+    function step(dir: int): void {
+        for (let i = cursor + dir; i >= 0 && i < rows.length; i += dir) {
+            if (rows[i].header !== true && !leaving[rows[i].key]) {
+                cursorKey = rows[i].key;
+                return;
+            }
+        }
+    }
+
+    // Fold these away, then dismiss (or snooze) them; the cursor goes to the next one
+    // that stays, else the one before
+    function leave(list, mode: string): void {
+        if (list.length === 0)
+            return;
+        const skip = {};
+        for (const e of list)
+            skip[e.key] = true;
+        const ok = r => r.header !== true && !skip[r.key] && !leaving[r.key];
+        let next = rows.slice(cursor + 1).find(ok) ?? rows.slice(0, Math.max(0, cursor)).reverse().find(ok);
+        const m = Object.assign({}, leaving);
+        for (const e of list)
+            m[e.key] = mode;
+        leaving = m;
+        cursorKey = next ? next.key : "";
+    }
+
+    // What Enter does, and a click on a card that has a default action: run the main action
+    // (the app's "default", else its first), else open its link; the notification is done with
+    function primary(e): void {
+        if (!e)
+            return;
+        const act = e.actions.find(a => a.id === "default") ?? e.actions[0];
+        if (act && e.ref)
+            NotificationServer.invokeAction(e, act.id);
+        else if (NotificationText.linkOf(e) !== "")
+            Quickshell.execDetached(["xdg-open", NotificationText.linkOf(e)]);
+        else
+            return;
+        leave([e], "dismiss");
+    }
 
     // The server keeps the unread count and silences toasts while the centre is open
     Component.onCompleted: NotificationServer.openCenter()
@@ -80,14 +135,26 @@ Surface {
 
     Keys.onPressed: event => {
         const intent = Nav.read(event, false);
+        const e = cursorEntry;
+        const shift = event.modifiers & Qt.ShiftModifier;
         if (intent === "help")
             showHelp = !showHelp;
         else if (showHelp || !Nav.plain(event))
             return;
         else if (intent === "down" || intent === "next")
-            list.flick(0, -900);
+            step(1);
         else if (intent === "up" || intent === "prev")
-            list.flick(0, 900);
+            step(-1);
+        else if (intent === "accept")
+            primary(e);
+        else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace || event.key === Qt.Key_X)
+            leave(shift && e ? entries.filter(n => n.appName === e.appName) : (e ? [e] : []), "dismiss");
+        else if (event.key === Qt.Key_Y && e && NotificationText.codeOf(e) !== "")
+            Quickshell.execDetached(["wl-copy", NotificationText.codeOf(e)]);
+        else if (event.key === Qt.Key_O && e && NotificationText.linkOf(e) !== "")
+            Quickshell.execDetached(["xdg-open", NotificationText.linkOf(e)]);
+        else if (event.key === Qt.Key_Z)
+            leave(e ? [e] : [], "snooze");
         else if (event.key === Qt.Key_D)
             NotificationServer.toggleDnd();
         else if (event.key === Qt.Key_C)
@@ -189,6 +256,20 @@ Surface {
                 spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
                 model: root.rows
+                // The chosen notification: a soft outline that glides from card to card
+                currentIndex: root.cursor
+                highlightFollowsCurrentItem: true
+                highlightMoveDuration: Tokens.moveMs
+                highlightResizeDuration: 0
+                highlightRangeMode: ListView.ApplyRange
+                preferredHighlightBegin: 0
+                preferredHighlightEnd: height
+                highlight: Rectangle {
+                    radius: Tokens.rowR
+                    color: Tokens.hoverFill
+                    border.width: 1
+                    border.color: Tokens.outlineHi
+                }
 
                 Behavior on opacity {
                     NumberAnimation {
@@ -220,45 +301,23 @@ Surface {
                         Item {
                             height: cell.index > 0 ? 36 : 26
 
-                            RowLayout {
+                            GroupHeader {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
                                 anchors.leftMargin: Tokens.spaceMd
                                 anchors.rightMargin: Tokens.spaceMd
                                 anchors.bottomMargin: 2
-                                spacing: Tokens.spaceMd
-
-                                Caption {
-                                    text: cell.modelData.appName
-                                    color: Tokens.text
-                                }
-                                Caption {
-                                    text: cell.modelData.count
-                                }
-                                Item {
-                                    Layout.fillWidth: true
-                                }
-                                Label {
-                                    text: "Clear"
-                                    color: clearHover.hovered ? Tokens.text : Tokens.dim
-                                    font.pixelSize: Tokens.fsChip
-
-                                    HoverHandler {
-                                        id: clearHover
-
-                                        cursorShape: Qt.PointingHandCursor
-                                    }
-                                    TapHandler {
-                                        onTapped: NotificationServer.clearApp(cell.modelData.appName)
-                                    }
-                                }
+                                title: cell.modelData.appName
+                                count: cell.modelData.count
+                                onActed: root.leave(root.entries.filter(n => n.appName === cell.modelData.appName), "dismiss")
                             }
                         }
                     }
 
-                    // One notification: new ones carry the accent wash, critical ones a red one;
-                    // the close button takes the place of the age while the pointer is over it
+                    // One notification: new ones carry the accent wash, critical ones a red one.
+                    // The pointer moving over it chooses it; the close button is always there, faint
+                    // until the card is chosen
                     Component {
                         id: card
 
@@ -269,8 +328,10 @@ Surface {
                             readonly property string code: NotificationText.codeOf(e)
                             readonly property string link: NotificationText.linkOf(e)
                             readonly property bool fresh: e.time > NotificationServer.newSince
-                            // Set when it is dismissed: it fades and folds away, then is removed
-                            property bool leaving: false
+                            readonly property bool chosen: cell.index === root.cursor
+                            // Set when it is dismissed or snoozed: it fades and folds away, then goes
+                            readonly property string leaveMode: root.leaving[e.key] ?? ""
+                            readonly property bool leaving: leaveMode !== ""
                             // This card's own entrance, a little later for each one
                             readonly property real appear: Math.max(0, Math.min(1, (root.reveal - 0.22 - Math.min(cell.index, 8) * 0.04) / 0.3))
 
@@ -279,6 +340,10 @@ Surface {
                             clip: true
                             transform: Translate {
                                 y: (1 - note.appear) * 8
+                            }
+                            onLeavingChanged: {
+                                if (leaving)
+                                    gone.start();
                             }
 
                             Behavior on height {
@@ -301,20 +366,14 @@ Surface {
                                 id: gone
 
                                 interval: Tokens.moveMs
-                                onTriggered: NotificationServer.dismissEntries([note.e])
-                            }
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: Tokens.rowR
-                                color: hov.hovered ? Tokens.hoverFill : "transparent"
-
-                                Behavior on color {
-                                    ColorAnimation {
-                                        duration: Tokens.fadeMs
-                                    }
+                                onTriggered: {
+                                    if (note.leaveMode === "snooze")
+                                        NotificationServer.snooze([note.e], 60);
+                                    else
+                                        NotificationServer.dismissEntries([note.e]);
                                 }
                             }
+
                             WashHighlight {
                                 anchors.fill: parent
                                 visible: note.fresh || note.e.critical
@@ -322,9 +381,28 @@ Surface {
                                 strength: note.e.critical ? 0.16 : 0.09
                             }
 
-                            // Not a MouseArea: the close button would take the hover from it
+                            // Handlers, not a MouseArea: the buttons on the card keep their own clicks.
+                            // Only the pointer really moving chooses the card, so a list that changes
+                            // under a resting pointer cannot steal the choice from the keys.
                             HoverHandler {
                                 id: hov
+
+                                onPointChanged: {
+                                    if (hovered)
+                                        root.cursorKey = note.e.key;
+                                }
+                            }
+                            // A click does its default action, when the app gave one; a middle click dismisses
+                            TapHandler {
+                                acceptedButtons: Qt.LeftButton
+                                onTapped: {
+                                    if (note.e.actions.some(a => a.id === "default"))
+                                        root.primary(note.e);
+                                }
+                            }
+                            TapHandler {
+                                acceptedButtons: Qt.MiddleButton
+                                onTapped: root.leave([note.e], "dismiss")
                             }
 
                             NoteBody {
@@ -335,38 +413,23 @@ Surface {
                                 anchors.top: parent.top
                                 anchors.margins: 10
                                 anchors.leftMargin: 12
+                                anchors.rightMargin: 38
                                 icon: NotificationText.iconSource(note.e)
                                 letter: NotificationText.initial(note.e.appName)
-                                age: hov.hovered ? "" : NotificationText.ago(note.e.time, root.now)
+                                age: NotificationText.ago(note.e.time, root.now)
                                 summary: note.e.summary
                                 body: note.e.body
                                 critical: note.e.critical
                                 hasExtra: note.e.actions.length > 0 || note.code !== "" || note.link !== ""
 
-                                Flow {
+                                NoteActions {
                                     Layout.fillWidth: true
-                                    spacing: Tokens.spaceSm
-
-                                    Repeater {
-                                        model: note.e.ref ? note.e.actions : []
-
-                                        delegate: Pill {
-                                            required property var modelData
-
-                                            text: modelData.text
-                                            onClicked: NotificationServer.invokeAction(note.e, modelData.id)
-                                        }
-                                    }
-                                    Pill {
-                                        visible: note.code !== ""
-                                        text: "Copy " + note.code
-                                        onClicked: Quickshell.execDetached(["wl-copy", note.code])
-                                    }
-                                    Pill {
-                                        visible: note.link !== ""
-                                        text: "Open link"
-                                        onClicked: Quickshell.execDetached(["xdg-open", note.link])
-                                    }
+                                    actions: note.e.ref ? note.e.actions : []
+                                    code: note.code
+                                    link: note.link
+                                    onInvoked: id => NotificationServer.invokeAction(note.e, id)
+                                    onCopyCode: Quickshell.execDetached(["wl-copy", note.code])
+                                    onOpenLink: Quickshell.execDetached(["xdg-open", note.link])
                                 }
                             }
 
@@ -375,12 +438,8 @@ Surface {
                                 anchors.top: parent.top
                                 anchors.margins: 10
                                 size: 22
-                                opacity: hov.hovered ? 1 : 0
-                                visible: opacity > 0.01
-                                onClicked: {
-                                    note.leaving = true;
-                                    gone.start();
-                                }
+                                opacity: note.chosen || hov.hovered ? 1 : 0.45
+                                onClicked: root.leave([note.e], "dismiss")
 
                                 Behavior on opacity {
                                     NumberAnimation {

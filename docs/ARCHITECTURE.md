@@ -59,7 +59,10 @@ Every panel is made from the same parts, so they look and move alike:
   show a drawn `glyph` or a `letter` instead, and `tint` recolours the glow (`WashHighlight` has `tint` and `strength` too).
 - `NoteBody` is what a notification says (plate, app and age, summary, body, and the buttons put inside it); the centre and
   the toasts share it. `ToastCard` is one toast: `NoteBody` over a ruler that burns down as the clock, a red wash when
-  critical. Both take plain strings, so they can be used (and tested) without the notification server.
+  critical. Both take plain strings, so they can be used (and tested) without the notification server. `NoteActions` is the
+  row of buttons under a notification, `GroupHeader` the line that opens a group in a list (name, count, a "Clear" button).
+  The centre chooses one notification (by its key, so the choice stays put when others go): Delete/X dismisses it, Shift
+  its whole app, Enter its main action, Y/O copy its code / open its link, Z snoozes it.
 - `ShortcutSheet` lies over the content and cross-fades, so the panel never changes size when it opens.
 - `GlyphSlot` holds a drawn picture and colours it. Prefer a `*Glyph` to a font `Icon`.
 - Size: a panel's height follows its content, but stays still while you type (the launcher always
