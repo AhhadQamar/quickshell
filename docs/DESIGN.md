@@ -102,5 +102,7 @@ One rule for the whole shell. Nothing is an exception.
 - While the shortcut sheet is up, no key but `?` and Esc does anything.
 - A panel with a search field (launcher, wallpaper, downloads) passes `typing = true`:
   letters are text there, so it navigates with the arrows, Tab and Enter only.
+  The launcher also reads `?` as "show or hide the sheet" while its field is empty (a lone `?` is
+  no search), and as text once there is something typed.
 - Panel-specific letters (S scan, D disconnect, P power, M mute, C clear ...) are checked
   after the shared keys and only without a modifier.

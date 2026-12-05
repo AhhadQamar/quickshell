@@ -48,6 +48,44 @@ Singleton {
         };
     })
 
+    // How many windows each app has open right now (desktop entry id -> count), read from
+    // the windows the bar already tracks. It changes when a window opens or closes, not
+    // with what is typed.
+    readonly property var running: {
+        const out = ({});
+        const all = WindowTracker.snapshot.windows;
+        for (const ws in all) {
+            for (const w of all[ws]) {
+                const e = WindowTracker.entryFor(w.cls);
+                if (e)
+                    out[e.id] = (out[e.id] || 0) + 1;
+            }
+        }
+        return out;
+    }
+
+    // Where a search that found no app can go instead
+    readonly property string searchUrl: "https://duckduckgo.com/?q="
+
+    // What the launcher lists: the apps found. When nothing matches, one row that searches the
+    // web for what was typed, so what Enter will do is on screen before it is pressed.
+    readonly property var rows: {
+        const q = query.trim();
+        if (results.length > 0 || q === "" || calcResult !== "" || apps.length === 0)
+            return results;
+        return [
+            {
+                "web": true,
+                "name": "Search the web for “" + q + "”",
+                "id": "web-search"
+            }
+        ];
+    }
+
+    function runningOf(entry): int {
+        return entry ? (running[entry.id] || 0) : 0;
+    }
+
     readonly property string calcResult: {
         const v = Calc.evaluate(query);
         return isNaN(v) ? "" : Calc.format(v);
@@ -205,6 +243,14 @@ Singleton {
         return out;
     }
 
+    // A row's name as StyledText: an app's with the matched letters picked out, the web
+    // row's as it is (what was typed may hold "<" or "&", so it is escaped)
+    function markupOf(entry, color: string): string {
+        if (entry.web)
+            return entry.name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return highlight(entry.name, color);
+    }
+
     // The extra things a desktop entry offers ("New private window"...), at most three
     function actionsOf(entry): var {
         const a = entry ? entry.actions : null;
@@ -221,6 +267,11 @@ Singleton {
     function launch(entry): void {
         if (!entry)
             return;
+        // The web row (a click on it)
+        if (entry.web) {
+            activate(null, false);
+            return;
+        }
         const c = Object.assign({}, counts);
         c[entry.id] = (c[entry.id] || 0) + 1;
         counts = c;
@@ -233,13 +284,23 @@ Singleton {
     }
 
     // Enter: copy a calculator answer, or start the app
-    function activate(entry): void {
+    // Enter. A sum is copied, an app is started. With no app to start, the text typed is
+    // searched on the web, or (`asCommand`, Shift+Enter) run as a command.
+    function activate(entry, asCommand): void {
+        const text = query.trim();
         if (calcResult !== "") {
             Quickshell.execDetached(["wl-copy", calcResult]);
-            SurfaceState.close();
-        } else {
+        } else if (entry && !entry.web) {
             launch(entry);
+            return;
+        } else if (text === "") {
+            return;
+        } else if (asCommand) {
+            Quickshell.execDetached(["sh", "-c", text]);
+        } else {
+            Quickshell.execDetached(["xdg-open", searchUrl + encodeURIComponent(text)]);
         }
+        SurfaceState.close();
     }
 
     FileView {

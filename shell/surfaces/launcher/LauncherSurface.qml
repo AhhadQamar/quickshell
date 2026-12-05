@@ -28,12 +28,14 @@ Surface {
     readonly property int listW: 320
     readonly property int cardW: 264
     readonly property int bodyH: maxRows * (rowH + 2)
-    readonly property var list: Apps.results
+    readonly property var list: Apps.rows
     readonly property bool calc: Apps.calcResult !== ""
     property bool showHelp: false
     // The app the keyboard is on
     property int cursor: 0
 
+    // The chosen row is the "search the web" one
+    readonly property bool isWeb: current !== null && current.web === true
     readonly property var current: list.length > 0 && cursor >= 0 && cursor < list.length ? list[cursor] : null
     // The share of all apps that match the search (1 = no search), and where the needle
     // stands on the ruler above the field
@@ -49,7 +51,11 @@ Surface {
         },
         {
             "k": ["↵"],
-            "d": "Start it, or copy a sum's answer"
+            "d": "Start it, copy a sum's answer, or search the web"
+        },
+        {
+            "k": ["⇧", "↵"],
+            "d": "With no app found: run what you typed"
         },
         {
             "k": ["Tab"],
@@ -64,8 +70,12 @@ Surface {
             "d": "A page at a time"
         },
         {
+            "k": ["?"],
+            "d": "On an empty search: this sheet"
+        },
+        {
             "k": ["Esc"],
-            "d": "Clear the search, then close"
+            "d": "Close this sheet, clear the search, then close"
         }
     ]
 
@@ -81,7 +91,7 @@ Surface {
         cursor = (cursor + step + list.length) % list.length;
     }
 
-    // The line under the name: what kind of app it is
+    // The line under the name: what kind of app it is, and whether it is open
     function metaOf(entry): string {
         if (!entry)
             return "";
@@ -90,6 +100,9 @@ Surface {
             parts.push(entry.genericName);
         if (entry.runInTerminal)
             parts.push("Runs in a terminal");
+        const open = Apps.runningOf(entry);
+        if (open > 0)
+            parts.push(open === 1 ? "Running" : open + " windows open");
         return parts.join("  ·  ");
     }
 
@@ -156,7 +169,13 @@ Surface {
                 onKeyPressed: event => {
                     const intent = Nav.read(event, true);
                     const alt = event.modifiers & Qt.AltModifier;
-                    if (alt && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+                    if (event.text === "?" && (search.text === "" || root.showHelp)) {
+                        root.showHelp = !root.showHelp;
+                        event.accepted = true;
+                    } else if (root.showHelp && event.key !== Qt.Key_Escape) {
+                        // The sheet is up: only "?" and Esc do anything
+                        event.accepted = true;
+                    } else if (alt && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
                         root.launchNth(event.key - Qt.Key_1);
                         event.accepted = true;
                     } else if (intent === "down" || intent === "next") {
@@ -169,10 +188,12 @@ Surface {
                         root.page(event.key === Qt.Key_PageDown ? 1 : -1);
                         event.accepted = true;
                     } else if (intent === "accept") {
-                        Apps.activate(root.list[root.cursor]);
+                        Apps.activate(root.list[root.cursor], event.modifiers & Qt.ShiftModifier);
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Escape) {
-                        if (search.text !== "")
+                        if (root.showHelp)
+                            root.showHelp = false;
+                        else if (search.text !== "")
                             search.text = "";
                         else
                             root.closeRequested();
@@ -222,50 +243,14 @@ Surface {
 
                     highlight: WashHighlight {}
 
-                    delegate: PanelRow {
-                        id: row
-
+                    delegate: AppRow {
                         required property var modelData
 
+                        icon: Apps.iconFor(modelData)
+                        web: modelData.web === true
+                        markup: Apps.markupOf(modelData, String(Tokens.accent))
+                        running: Apps.runningOf(modelData) > 0
                         onClicked: Apps.launch(modelData)
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: Tokens.spaceLg
-                            anchors.rightMargin: Tokens.spaceMd
-                            spacing: Tokens.spaceLg
-
-                            AppIcon {
-                                size: 26
-                                source: Apps.iconFor(row.modelData)
-                            }
-                            // The names not under the highlight sit a little back
-                            Label {
-                                Layout.fillWidth: true
-                                textFormat: Text.StyledText
-                                text: Apps.highlight(row.modelData.name, String(Tokens.accent))
-                                elide: Text.ElideRight
-                                color: row.current ? Tokens.text : Qt.alpha(Tokens.text, 0.8)
-
-                                Behavior on color {
-                                    ColorAnimation {
-                                        duration: Tokens.fadeMs
-                                    }
-                                }
-                            }
-                            // The key that starts this row; Enter on the chosen one
-                            KeyCap {
-                                visible: row.index < 9
-                                label: row.current ? "↵" : "⌥" + (row.index + 1)
-                                opacity: row.current ? 1 : 0.4
-
-                                Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: Tokens.fadeMs
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
 
@@ -322,7 +307,7 @@ Surface {
                             anchors.top: parent.top
                             anchors.bottom: hint.top
                             anchors.bottomMargin: Tokens.spaceLg
-                            visible: root.current !== null && !root.calc
+                            visible: root.current !== null && !root.calc && !root.isWeb
                             spacing: Tokens.spaceLg
 
                             RowLayout {
@@ -413,18 +398,30 @@ Surface {
 
                             anchors.left: parent.left
                             anchors.bottom: parent.bottom
-                            visible: root.current !== null
+                            visible: root.current !== null && !root.isWeb
                             text: root.current && root.current.runInTerminal ? "↵  Open in a terminal" : "↵  Open"
                         }
 
-                        // Nothing to show
+                        // No apps at all: the desktop entries did not load. Say so, rather than
+                        // blaming the search.
                         Label {
                             anchors.centerIn: parent
-                            visible: root.current === null
-                            // With no apps at all (the desktop entries did not load) say so,
-                            // rather than blaming the search
-                            text: Apps.apps.length === 0 ? "No apps found" : "Nothing matches"
+                            visible: root.current === null && Apps.apps.length === 0
+                            text: "No apps found"
                             color: Tokens.dim
+                        }
+
+                        // The search found no app: the row above searches the web. Say what Enter
+                        // does, and what Shift+Enter does instead.
+                        FallbackBlock {
+                            anchors.fill: parent
+                            visible: root.isWeb
+                            kicker: "No app found"
+                            question: Apps.query.trim()
+                            primary: "↵  Search the web in your browser"
+                            secondary: "⇧↵  Run it as a command instead"
+                            onPrimaryClicked: Apps.activate(null, false)
+                            onSecondaryClicked: Apps.activate(null, true)
                         }
                     }
 
