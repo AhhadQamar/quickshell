@@ -47,6 +47,20 @@ IpcHandler {
         MusicQueue.resume();
     }
 
+    // Heart or un-heart the song that plays
+    function like(): void {
+        const e = MusicLists.playingEntry();
+        if (e !== null)
+            MusicLists.toggleLike(e);
+    }
+
+    // Download the song that plays, when it is a stream
+    function download(): void {
+        const e = MusicLists.playingEntry();
+        if (e !== null && Music.isRemote(e.path) && !MusicDownloads.downloaded(e.path))
+            MusicDownloads.download(e.path, "track", e.title);
+    }
+
     // Shuffle everything in the library
     function shuffleall(): void {
         const all = MusicLibrary.tracks.slice();

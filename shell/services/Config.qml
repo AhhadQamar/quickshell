@@ -35,6 +35,9 @@ Singleton {
     // (it comes with NetworkManager itself). Replace the whole list to use something else.
     readonly property var networkEditor: ["sh", "-c", "command -v nm-connection-editor >/dev/null 2>&1 && exec nm-connection-editor; exec " + terminal + " -e nmtui"]
     readonly property string musicDir: home + "/Music"
+    // Online music search: results asked for at a time, and the most it will ask for
+    readonly property int musicSearchPage: 30
+    readonly property int musicSearchMax: 200
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/quickshell"
     readonly property string wallpaperDir: home + "/Pictures/Wallpapers"
     readonly property string screenshotDir: home + "/Pictures/Screenshots"

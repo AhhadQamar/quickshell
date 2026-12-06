@@ -1,5 +1,5 @@
 // The music surface's shortcut sheet: two columns of keys, drawn by ShortcutSheet. It has to
-// fit over the five rows of the list, so each column holds nine rows at most.
+// fit over the six rows of the list, so each column holds twelve rows at most.
 import QtQuick
 import qs.core
 
@@ -8,16 +8,16 @@ Row {
 
     ShortcutSheet {
         width: 250
-        spacing: Tokens.spaceXs
+        spacing: 2
         shortcuts: [
-            Nav.rowUpDown("Move"),
+Nav.rowUpDown("Move"),
             {
                 "k": ["←", "→"],
                 "d": "Change list (search empty)"
             },
             {
-                "k": ["Ctrl", "1–3"],
-                "d": "Albums, tracks, queue"
+                "k": ["Ctrl", "1–5"],
+                "d": "Albums … Playlists"
             },
             {
                 "k": ["↵"],
@@ -32,6 +32,14 @@ Row {
                 "d": "Play next"
             },
             {
+                "k": ["Ctrl", "↵"],
+                "d": "Open album, playlist"
+            },
+            {
+                "k": ["Esc"],
+                "d": "Back, clear, close"
+            },
+            {
                 "k": ["Space"],
                 "d": "Play or pause (search empty)"
             },
@@ -42,13 +50,17 @@ Row {
             {
                 "k": ["Shift", "←→"],
                 "d": "Back, forward 10 seconds"
+            },
+            {
+                "k": ["Alt", "↑↓"],
+                "d": "Move in the queue"
             }
         ]
     }
 
     ShortcutSheet {
         width: 250
-        spacing: Tokens.spaceXs
+        spacing: 2
         shortcuts: [
             {
                 "k": ["Shift", "↑↓"],
@@ -75,16 +87,28 @@ Row {
                 "d": "Go to the song that plays"
             },
             {
+                "k": ["Ctrl", "L"],
+                "d": "Like (♥ Liked Songs)"
+            },
+            {
+                "k": ["Ctrl", "A"],
+                "d": "Add to a playlist"
+            },
+            {
+                "k": ["Ctrl", "D"],
+                "d": "Download (+Shift: whole album)"
+            },
+            {
+                "k": ["Ctrl", "T"],
+                "d": "Online: Songs, Albums, …"
+            },
+            {
                 "k": ["Del"],
-                "d": "Remove (Ctrl+Z puts it back)"
+                "d": "Remove (Ctrl+Z undoes)"
             },
             {
-                "k": ["Alt", "↑↓"],
-                "d": "Move in the queue"
-            },
-            {
-                "k": ["Esc"],
-                "d": "Clear the search, then close"
+                "k": ["Ctrl", "Space"],
+                "d": "Play or pause, always"
             }
         ]
     }
