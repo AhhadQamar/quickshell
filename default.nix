@@ -59,8 +59,9 @@ in {
         qsMusicPy
         deno
       ])
-      # The new design is set in Inter; add the font only when it is used.
-      ++ lib.optionals (cfg.variant == "new") [pkgs.inter];
+      # The new design is set in Inter, and its package search builds its index with jq
+      # (shell/nixsearch/index.sh); add them only when the new shell is used.
+      ++ lib.optionals (cfg.variant == "new") [pkgs.inter pkgs.jq];
 
     xdg.configFile."quickshell" =
       if cfg.liveReload

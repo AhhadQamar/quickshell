@@ -41,5 +41,12 @@ Singleton {
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/quickshell"
     readonly property string wallpaperDir: home + "/Pictures/Wallpapers"
     readonly property string screenshotDir: home + "/Pictures/Screenshots"
+    // Package search (services/Pkgs.qml): your flake, the same variable `nh` uses, and the
+    // file `Add to home.nix` edits
+    readonly property string flakeDir: {
+        const e = Quickshell.env("SYS_FLAKE") || Quickshell.env("NH_FLAKE");
+        return e && e.length > 0 ? e : home + "/nixos";
+    }
+    readonly property string homeFile: flakeDir + "/hosts/licht/home.nix"
     readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/quickshell"
 }

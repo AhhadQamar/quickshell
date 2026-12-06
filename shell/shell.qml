@@ -18,6 +18,12 @@ ShellRoot {
     // Add one line here per surface as it is migrated.
     SurfaceIpc { target: "downloads" }
     SurfaceIpc { target: "launcher" }
+    // The old package search bind: the launcher, started on "pkg "
+    SurfaceIpc {
+        target: "pkgsearch"
+        surface: "launcher"
+        seed: "pkg "
+    }
     NotificationsIpc {}
     WallpaperIpc {}
     MusicIpc {}

@@ -1,7 +1,8 @@
 // A row of an app list (give it to a SelectList as the delegate): the icon, the name as
 // rich text (so the letters a search matched can be picked out), a dot when the app has
 // windows open, and the key that starts it: Enter on the chosen row, Alt+1..9 on the first
-// nine. With `web` set it is the "search the web" row: a drawn globe takes the icon's place.
+// nine. `kind` says what the row is: "app", "web" (a drawn globe takes the icon's place)
+// or "pkg" (a package from nixpkgs: a cube, and `detail`, its version, after the name).
 import QtQuick
 import QtQuick.Layouts
 import qs.core
@@ -11,8 +12,9 @@ PanelRow {
 
     property string icon: ""
     property string markup: ""
+    property string detail: ""
+    property string kind: "app"
     property bool running: false
-    property bool web: false
 
     Component {
         id: globe
@@ -27,18 +29,25 @@ PanelRow {
         spacing: Tokens.spaceLg
 
         AppIcon {
-            visible: !root.web
+            visible: root.kind === "app"
             size: 26
             source: root.icon
         }
-        // 22 and two margins of 2: the same 26 pixels as the icon
+        // The two that are not an app: 22 and two margins of 2 take the icon's 26 pixels
         GlyphSlot {
             Layout.leftMargin: 2
             Layout.rightMargin: 2
-            visible: root.web
+            visible: root.kind === "web"
             glyph: globe
             size: 22
             tone: Tokens.accent
+        }
+        Icon {
+            Layout.preferredWidth: 26
+            visible: root.kind === "pkg"
+            text: Icons.pkg
+            tint: root.current ? Tokens.accent : Tokens.dim
+            font.pixelSize: 20
         }
         // The names not under the highlight sit a little back
         Label {
@@ -53,6 +62,14 @@ PanelRow {
                     duration: Tokens.fadeMs
                 }
             }
+        }
+        Label {
+            Layout.maximumWidth: 90
+            visible: root.detail !== ""
+            text: root.detail
+            elide: Text.ElideRight
+            color: Tokens.dim
+            font.pixelSize: Tokens.fsChip
         }
         // Windows open. The dot keeps its room in every row, so names do not change width.
         Rectangle {

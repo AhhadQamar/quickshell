@@ -5,12 +5,15 @@ import Quickshell.Io
 
 // Installed apps for the launcher: the index, the ranking of a query, how often each
 // app was started (the tie-break), and starting one. A sum typed as the query is
-// answered by Calc. No visuals.
+// answered by Calc. A query that starts with "pkg " (or "nix ") searches the nixpkgs
+// index instead (services/Pkgs), and so does one that no app matches. No visuals.
 
 Singleton {
     id: root
 
     property string query: ""
+    // Text the launcher starts with the next time it opens (the pkgsearch bind sets "pkg ")
+    property string seed: ""
     property var counts: ({})
 
     // Debug: how many desktop entries the launcher can see (0 = DesktopEntries is empty)
@@ -64,22 +67,124 @@ Singleton {
         return out;
     }
 
+    // The text the launcher starts with, once: it asks when it opens
+    function takeSeed(): string {
+        const s = seed;
+        seed = "";
+        return s;
+    }
+
+    // A line of the package card was chosen: do it, and close the launcher when it is done
+    function actOnCard(action): void {
+        if (Pkgs.act(action.id))
+            SurfaceState.close();
+    }
+
     // Where a search that found no app can go instead
     readonly property string searchUrl: "https://duckduckgo.com/?q="
 
-    // What the launcher lists: the apps found. When nothing matches, one row that searches the
-    // web for what was typed, so what Enter will do is on screen before it is pressed.
+    // Does the query ask for packages ("pkg ripgrep"), and what is it without that word.
+    // `needle` is also what a row's name is highlighted by.
+    readonly property bool pkgMode: /^(pkg|nix)\s/i.test(query)
+    readonly property string needle: pkgMode ? query.replace(/^(pkg|nix)\s+/i, "").trim() : query.trim()
+
+    // What is looked up in the package index: after "pkg ", the rest; otherwise, when no app
+    // matches, what was typed (it may be a package you do not have yet)
+    readonly property string pkgWanted: pkgMode ? needle : (results.length === 0 && calcResult === "" && needle.length >= 2 ? needle : "")
+    onPkgWantedChanged: Pkgs.setQuery(pkgWanted)
+
+    readonly property var pkgRows: Pkgs.results.map(r => ({
+                "pkg": true,
+                "name": r.attr,
+                "attr": r.attr,
+                "version": r.version,
+                "desc": r.desc,
+                "id": "pkg:" + r.attr
+            }))
+
+    // What the launcher lists. Apps; with "pkg ", packages (or the one row that builds the
+    // index); and when no app matches, the packages that do (the best few) and then a row
+    // that searches the web. What Enter will do is always on screen before it is pressed.
     readonly property var rows: {
         const q = query.trim();
+        if (pkgMode) {
+            if (Pkgs.ready && needle !== "")
+                return pkgRows;
+            return [
+                {
+                    "index": true,
+                    "name": Pkgs.building ? "Building the package index…" : (Pkgs.ready ? "Rebuild the package index" : "Build the package index"),
+                    "id": "pkg-index"
+                }
+            ];
+        }
         if (results.length > 0 || q === "" || calcResult !== "" || apps.length === 0)
             return results;
-        return [
-            {
-                "web": true,
-                "name": "Search the web for “" + q + "”",
-                "id": "web-search"
-            }
-        ];
+        const web = {
+            "web": true,
+            "name": "Search the web for “" + q + "”",
+            "id": "web-search"
+        };
+        return (Pkgs.ready && Pkgs.resultsFor === pkgWanted ? pkgRows.slice(0, 6) : []).concat([web]);
+    }
+
+    // How much of the app list a search leaves (1 = all of it, or not a search of apps): the
+    // lit part of the ruler above the field
+    readonly property real share: query.trim() === "" || calcResult !== "" || pkgMode ? 1 : Math.max(0.05, results.length / Math.max(1, apps.length))
+
+    // "12 packages"; a search of them stops at 80, so a full list says so
+    function packagesText(n: int): string {
+        return n >= 80 ? "80+ packages" : n + (n === 1 ? " package" : " packages");
+    }
+
+    // The count beside the field
+    readonly property string countText: {
+        if (calcResult !== "")
+            return "";
+        if (query.trim() === "")
+            return apps.length + " apps";
+        // After "pkg ": the packages found (nothing to count while the index row is up)
+        if (pkgMode)
+            return Pkgs.ready && needle !== "" ? packagesText(pkgRows.length) : "";
+        // No app matches: the packages offered instead
+        const offered = rows.filter(r => r.pkg).length;
+        if (results.length === 0 && offered > 0)
+            return packagesText(offered);
+        return results.length + " / " + apps.length;
+    }
+
+    // Why the list is empty, when it is ("" = it is not, or nothing to say)
+    readonly property string emptyNote: {
+        if (rows.length > 0)
+            return "";
+        if (pkgMode)
+            return Pkgs.searching ? "Searching…" : "No package matches";
+        return apps.length === 0 ? "No apps found" : "";
+    }
+
+    // What a row is: "app", "web" or "pkg" (the package ones, and the one that builds the index)
+    function kindOf(entry): string {
+        return entry.web ? "web" : ((entry.pkg || entry.index) ? "pkg" : "app");
+    }
+
+    // The dim word after a row's name: a package's version
+    function detailOf(entry): string {
+        return entry.pkg ? (entry.version || "") : "";
+    }
+
+    // The line under an app's name: what kind of app it is, and whether it is open
+    function metaOf(entry): string {
+        if (!entry)
+            return "";
+        const parts = [];
+        if (entry.genericName)
+            parts.push(entry.genericName);
+        if (entry.runInTerminal)
+            parts.push("Runs in a terminal");
+        const open = runningOf(entry);
+        if (open > 0)
+            parts.push(open === 1 ? "Running" : open + " windows open");
+        return parts.join("  ·  ");
     }
 
     function runningOf(entry): int {
@@ -160,7 +265,7 @@ Singleton {
     function highlight(name: string, color: string): string {
         const text = name ?? "";
         const hit = new Array(text.length).fill(false);
-        const q = query.toLowerCase().trim();
+        const q = needle.toLowerCase();
         if (q !== "" && calcResult === "") {
             const t = text.toLowerCase();
             for (const w of q.split(/\s+/)) {
@@ -246,7 +351,7 @@ Singleton {
     // A row's name as StyledText: an app's with the matched letters picked out, the web
     // row's as it is (what was typed may hold "<" or "&", so it is escaped)
     function markupOf(entry, color: string): string {
-        if (entry.web)
+        if (entry.web || entry.index)
             return entry.name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         return highlight(entry.name, color);
     }
@@ -267,9 +372,13 @@ Singleton {
     function launch(entry): void {
         if (!entry)
             return;
-        // The web row (a click on it)
+        // The rows that are not apps (a click on one, or Alt+number)
         if (entry.web) {
             activate(null, false);
+            return;
+        }
+        if (entry.pkg || entry.index) {
+            activate(entry, false, false);
             return;
         }
         const c = Object.assign({}, counts);
@@ -284,18 +393,34 @@ Singleton {
     }
 
     // Enter: copy a calculator answer, or start the app
-    // Enter. A sum is copied, an app is started. With no app to start, the text typed is
-    // searched on the web, or (`asCommand`, Shift+Enter) run as a command.
-    function activate(entry, asCommand): void {
+    // Enter. A sum is copied, an app is started. A package is tried in a shell (Ctrl: its
+    // program is run; Shift: its name is copied). With no app to start, what was typed is
+    // searched on the web, or (Shift) run as a command.
+    function activate(entry, shift, ctrl): void {
         const text = query.trim();
         if (calcResult !== "") {
             Quickshell.execDetached(["wl-copy", calcResult]);
+        } else if (entry && entry.index) {
+            Pkgs.buildIndex();
+            return;
+        } else if (entry && entry.pkg) {
+            if (shift) {
+                Pkgs.copy(entry.attr);
+                return;
+            }
+            // Running needs the package's details (they say what its program is)
+            if (ctrl && !(Pkgs.selected === entry.attr && Pkgs.info.mainProgram))
+                return;
+            if (ctrl)
+                Pkgs.tryRun(entry.attr);
+            else
+                Pkgs.tryShell(entry.attr);
         } else if (entry && !entry.web) {
             launch(entry);
             return;
         } else if (text === "") {
             return;
-        } else if (asCommand) {
+        } else if (shift) {
             Quickshell.execDetached(["sh", "-c", text]);
         } else {
             Quickshell.execDetached(["xdg-open", searchUrl + encodeURIComponent(text)]);

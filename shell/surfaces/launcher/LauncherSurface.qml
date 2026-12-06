@@ -34,13 +34,11 @@ Surface {
     // The app the keyboard is on
     property int cursor: 0
 
-    // The chosen row is the "search the web" one
+    // The chosen row is the "search the web" one, a package (or the index row), or an app
     readonly property bool isWeb: current !== null && current.web === true
+    readonly property bool isPkg: current !== null && (current.pkg === true || current.index === true)
+    readonly property bool isApp: current !== null && !isWeb && !isPkg
     readonly property var current: list.length > 0 && cursor >= 0 && cursor < list.length ? list[cursor] : null
-    // The share of all apps that match the search (1 = no search), and where the needle
-    // stands on the ruler above the field
-    readonly property real share: Apps.query.trim() === "" || calc ? 1 : Math.max(0.05, list.length / Math.max(1, Apps.apps.length))
-    readonly property string countText: calc ? "" : (Apps.query.trim() === "" ? Apps.apps.length + " apps" : list.length + " / " + Apps.apps.length)
     // The card arrives a little after the panel has opened
     readonly property real cardIn: Math.max(0, Math.min(1, (reveal - 0.3) / 0.4))
 
@@ -51,11 +49,11 @@ Surface {
         },
         {
             "k": ["↵"],
-            "d": "Start it, copy a sum's answer, or search the web"
+            "d": "Start it, copy a sum, search the web, try a package"
         },
         {
             "k": ["⇧", "↵"],
-            "d": "With no app found: run what you typed"
+            "d": "Run what you typed, or copy a package's name"
         },
         {
             "k": ["Tab"],
@@ -91,21 +89,6 @@ Surface {
         cursor = (cursor + step + list.length) % list.length;
     }
 
-    // The line under the name: what kind of app it is, and whether it is open
-    function metaOf(entry): string {
-        if (!entry)
-            return "";
-        const parts = [];
-        if (entry.genericName)
-            parts.push(entry.genericName);
-        if (entry.runInTerminal)
-            parts.push("Runs in a terminal");
-        const open = Apps.runningOf(entry);
-        if (open > 0)
-            parts.push(open === 1 ? "Running" : open + " windows open");
-        return parts.join("  ·  ");
-    }
-
     // A page (as many rows as show at once) up or down; it stops at the ends
     function page(dir: int): void {
         if (list.length === 0)
@@ -121,11 +104,18 @@ Surface {
 
     onListChanged: cursor = 0
     // A new app (or a sum) on the card: it slides and fades in, the icon pops
-    onCurrentChanged: swap.restart()
+    onCurrentChanged: {
+        swap.restart();
+        Pkgs.select(current && current.pkg ? current.attr : "");
+    }
     onCalcChanged: swap.restart()
 
-    Component.onCompleted: Apps.query = ""
-    // Opening on a stale query would be confusing: every open starts empty
+    // Every open starts empty (a stale query would be confusing), or with the text the bind
+    // asked for ("pkg ")
+    Component.onCompleted: {
+        Apps.query = "";
+        search.text = Apps.takeSeed();
+    }
     Component.onDestruction: Apps.query = ""
 
     ColumnLayout {
@@ -141,8 +131,8 @@ Surface {
             Layout.bottomMargin: Tokens.spaceMd
             flat: true
             inset: 0
-            fillX: root.share < 1 ? width * root.share : -1
-            markX: root.list.length > 0 && !root.calc ? width * root.share * (root.cursor + 0.5) / root.list.length : 0
+            fillX: Apps.share < 1 ? width * Apps.share : -1
+            markX: root.list.length > 0 && !root.calc ? width * Apps.share * (root.cursor + 0.5) / root.list.length : 0
             markOpacity: root.list.length > 0 && !root.calc ? 1 : 0
 
             Behavior on fillX {
@@ -162,13 +152,14 @@ Surface {
 
                 Layout.fillWidth: true
                 led: true
-                trailing: root.countText
-                placeholder: "Search apps, or type a sum"
+                trailing: Apps.countText
+                placeholder: "Search apps, type a sum, or “pkg” and a package"
                 onTextChanged: Apps.query = text
 
                 onKeyPressed: event => {
                     const intent = Nav.read(event, true);
                     const alt = event.modifiers & Qt.AltModifier;
+                    const ctrl = event.modifiers & Qt.ControlModifier;
                     if (event.text === "?" && (search.text === "" || root.showHelp)) {
                         root.showHelp = !root.showHelp;
                         event.accepted = true;
@@ -187,8 +178,12 @@ Surface {
                     } else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
                         root.page(event.key === Qt.Key_PageDown ? 1 : -1);
                         event.accepted = true;
+                    } else if (ctrl && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                        // On a package: run its program (nix run)
+                        Apps.activate(root.list[root.cursor], false, true);
+                        event.accepted = true;
                     } else if (intent === "accept") {
-                        Apps.activate(root.list[root.cursor], event.modifiers & Qt.ShiftModifier);
+                        Apps.activate(root.list[root.cursor], event.modifiers & Qt.ShiftModifier, false);
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Escape) {
                         if (root.showHelp)
@@ -247,7 +242,8 @@ Surface {
                         required property var modelData
 
                         icon: Apps.iconFor(modelData)
-                        web: modelData.web === true
+                        kind: Apps.kindOf(modelData)
+                        detail: Apps.detailOf(modelData)
                         markup: Apps.markupOf(modelData, String(Tokens.accent))
                         running: Apps.runningOf(modelData) > 0
                         onClicked: Apps.launch(modelData)
@@ -307,7 +303,7 @@ Surface {
                             anchors.top: parent.top
                             anchors.bottom: hint.top
                             anchors.bottomMargin: Tokens.spaceLg
-                            visible: root.current !== null && !root.calc && !root.isWeb
+                            visible: root.isApp && !root.calc
                             spacing: Tokens.spaceLg
 
                             RowLayout {
@@ -338,7 +334,7 @@ Surface {
                                     Label {
                                         Layout.fillWidth: true
                                         visible: text !== ""
-                                        text: root.metaOf(root.current)
+                                        text: Apps.metaOf(root.current)
                                         elide: Text.ElideRight
                                         color: Tokens.dim
                                         font.pixelSize: Tokens.fsChip
@@ -398,17 +394,25 @@ Surface {
 
                             anchors.left: parent.left
                             anchors.bottom: parent.bottom
-                            visible: root.current !== null && !root.isWeb
+                            visible: root.isApp
                             text: root.current && root.current.runInTerminal ? "↵  Open in a terminal" : "↵  Open"
                         }
 
-                        // No apps at all: the desktop entries did not load. Say so, rather than
-                        // blaming the search.
+                        // Why the list is empty: no apps at all (the desktop entries did not load,
+                        // which is not the search's fault), or no package matched
                         Label {
                             anchors.centerIn: parent
-                            visible: root.current === null && Apps.apps.length === 0
-                            text: "No apps found"
+                            visible: root.current === null && Apps.emptyNote !== ""
+                            text: Apps.emptyNote
                             color: Tokens.dim
+                        }
+
+                        // A package, or the package index
+                        PackageBlock {
+                            anchors.fill: parent
+                            visible: root.isPkg
+                            card: Pkgs.card
+                            onTriggered: action => Apps.actOnCard(action)
                         }
 
                         // The search found no app: the row above searches the web. Say what Enter
