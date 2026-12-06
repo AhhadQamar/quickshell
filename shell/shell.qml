@@ -20,6 +20,7 @@ ShellRoot {
     NotificationsIpc {}
     WallpaperIpc {}
     MusicIpc {}
+    ClipboardIpc {}
     SurfaceIpc {
         target: "powermenu"
         surface: "power"

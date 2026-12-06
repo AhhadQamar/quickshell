@@ -11,7 +11,7 @@ Singleton {
 
     // Add a name here when you add surfaces/<name>/<Name>Surface.qml
     // (tools/arch-lint.py checks the two stay in step).
-    readonly property var available: ["downloads", "volume", "tray", "launcher", "power", "notifications", "wallpaper", "bluetooth", "network", "music"]
+    readonly property var available: ["downloads", "volume", "tray", "launcher", "power", "notifications", "wallpaper", "bluetooth", "network", "music", "clipboard"]
 
     property string current: ""
     property string screenName: ""

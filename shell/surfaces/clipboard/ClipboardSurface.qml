@@ -1,0 +1,448 @@
+// The clipboard: everything you copied, newest first. Type to search, Enter copies, Shift+Enter
+// copies and pastes it into the window you came from.
+//
+// Above the search field the bar's ruler (laid flat) shows how far the search narrowed the
+// history, its needle the entry the cursor is on. The filters (all, text, links, images,
+// pinned) sit under the field. On the left the history, each entry with a plate that says
+// what it is (a thumbnail for an image, a swatch for a colour); on the right the entry in
+// full, and what can be done with it. What is plainly a secret is dots until you ask.
+//
+// The history, the pins and private mode are in ClipboardState; what is done with an entry is
+// ClipboardActions. This file is only what is on screen: the filter, the search, the cursor,
+// which entries are ticked, and the keys. Shortcuts are not printed here; the "?" chip shows them.
+import QtQuick
+import QtQuick.Layouts
+import qs.core
+import qs.components
+import qs.services
+import qs.host
+
+Surface {
+    id: root
+
+    readonly property var filters: [
+        {
+            "id": "all",
+            "label": "All"
+        },
+        {
+            "id": "text",
+            "label": "Text"
+        },
+        {
+            "id": "link",
+            "label": "Links"
+        },
+        {
+            "id": "image",
+            "label": "Images"
+        },
+        {
+            "id": "pinned",
+            "label": "Pinned"
+        }
+    ]
+    readonly property var shortcuts: [
+        {
+            "k": ["↑", "↓"],
+            "d": "Move (also Tab)"
+        },
+        {
+            "k": ["←", "→"],
+            "d": "Change the filter (empty search)"
+        },
+        {
+            "k": ["↵"],
+            "d": "Copy, or join the ticked ones"
+        },
+        {
+            "k": ["Shift", "↵"],
+            "d": "Copy it and paste it"
+        },
+        {
+            "k": ["Ctrl", "Space"],
+            "d": "Tick a row (Ctrl+Shift+A: all)"
+        },
+        {
+            "k": ["Del"],
+            "d": "Remove (also Ctrl+D)"
+        },
+        {
+            "k": ["Ctrl", "P"],
+            "d": "Pin or unpin"
+        },
+        {
+            "k": ["Alt", "1–4"],
+            "d": "The buttons under the entry"
+        },
+        {
+            "k": ["Ctrl", "O"],
+            "d": "Open it (Ctrl+S saves an image)"
+        },
+        {
+            "k": ["Ctrl", "E"],
+            "d": "Show a hidden secret"
+        },
+        {
+            "k": ["Ctrl", "I"],
+            "d": "Private mode"
+        }
+    ]
+
+    property string filter: "all"
+    property string cursorId: ""
+    property var ticked: ({})
+    property bool showHelp: false
+    property bool revealed: false
+    property bool wipeArmed: false
+
+    // The history as shown: the filter, then the search (best match first)
+    readonly property var shown: {
+        const base = filter === "pinned" ? ClipboardState.pinEntries : ClipboardState.entries;
+        const q = search.text.trim();
+        const out = [];
+        for (let i = 0; i < base.length; i++) {
+            const e = base[i];
+            if ((filter === "text" && (e.kind === "image" || e.kind === "link")) || (filter === "link" && e.kind !== "link") || (filter === "image" && e.kind !== "image"))
+                continue;
+            // What a secret says is not searched: it is hidden
+            const s = q === "" ? 0 : Fuzzy.score((e.kind === "secret" ? "" : e.preview) + " " + e.app + " " + ClipText.kindLabels[e.kind], q);
+            if (s >= 0)
+                out.push({
+                    "e": e,
+                    "s": s,
+                    "i": i
+                });
+        }
+        if (q !== "")
+            out.sort((a, b) => b.s - a.s || a.i - b.i);
+        return out.map(x => x.e);
+    }
+    readonly property int cursor: Math.max(0, shown.findIndex(e => e.id === cursorId))
+    readonly property var cur: shown.length > 0 ? shown[cursor] : null
+    readonly property int tickedCount: Object.keys(ticked).length
+    readonly property int total: ClipboardState.counts[filter]
+    readonly property real share: search.text.trim() === "" ? 1 : Math.max(0.05, shown.length / Math.max(1, total))
+    readonly property string fullText: cur && !cur.binary ? (ClipboardState.textOf(cur) || cur.preview) : ""
+    readonly property string curMeta: {
+        if (!cur)
+            return "";
+        const parts = [ClipText.kindLabels[cur.kind]];
+        if (cur.kind === "image")
+            parts.push(cur.imgDims, cur.imgSize);
+        else if (cur.kind === "text" && ClipboardState.textOf(cur) !== "")
+            parts.push(fullText.split("\n").length > 1 ? fullText.split("\n").length + " lines" : fullText.length + " characters");
+        if (cur.app !== "" && cur.app !== "Pinned")
+            parts.push("from " + cur.app);
+        if (cur.t > 0)
+            parts.push(ClipText.ago(cur.t));
+        return parts.filter(p => p !== "").join("  ·  ");
+    }
+    readonly property var curActions: ClipText.actionsFor(cur)
+
+    kind: "stage"
+    modal: true
+    preferredWidth: 720
+    preferredHeight: Tokens.panelPad * 2 + ruler.implicitHeight + Tokens.spaceMd + Tokens.searchH + Tokens.spaceMd + 24 + Tokens.spaceLg + bodyH
+    readonly property int bodyH: 300
+    focusItem: search.field
+
+    function pick(i: int): void {
+        if (shown.length > 0)
+            cursorId = shown[Math.max(0, Math.min(shown.length - 1, i))].id;
+    }
+
+    function stepFilter(dir: int): void {
+        const i = filters.findIndex(f => f.id === filter);
+        filter = filters[(i + dir + filters.length) % filters.length].id;
+        cursorId = "";
+    }
+
+    function tick(e): void {
+        const t = Object.assign({}, ticked);
+        if (t[e.id])
+            delete t[e.id];
+        else
+            t[e.id] = true;
+        ticked = t;
+    }
+
+    // Enter: the ticked ones joined, else the entry under the cursor
+    function copyCurrent(paste: bool): void {
+        if (tickedCount > 0)
+            ClipboardActions.copyMany(shown.filter(e => ticked[e.id]));
+        else
+            ClipboardActions.copyEntry(cur, paste);
+    }
+
+    // Delete: the ticked ones, else the entry under the cursor; the cursor stays about where it was
+    function remove(): void {
+        const gone = tickedCount > 0 ? shown.filter(e => ticked[e.id]) : (cur ? [cur] : []);
+        if (gone.length === 0)
+            return;
+        const keep = shown.filter(e => !gone.includes(e));
+        const at = Math.min(cursor, keep.length - 1);
+        ClipboardState.deleteEntries(gone);
+        ticked = {};
+        cursorId = at >= 0 ? keep[at].id : "";
+    }
+
+    function keyed(event): void {
+        const intent = Nav.read(event, true);
+        const ctrl = event.modifiers & Qt.ControlModifier;
+        const alt = event.modifiers & Qt.AltModifier;
+        const k = event.key;
+        if (showHelp) {
+            if (k === Qt.Key_Escape)
+                showHelp = false;
+        } else if (k === Qt.Key_Escape) {
+            if (tickedCount > 0)
+                ticked = {};
+            else if (wipeArmed)
+                wipeArmed = false;
+            else if (search.text !== "")
+                search.text = "";
+            else
+                closeRequested();
+        } else if (intent === "down" || intent === "next") {
+            pick(cursor + 1);
+        } else if (intent === "up" || intent === "prev") {
+            pick(cursor - 1);
+        } else if (k === Qt.Key_PageDown || k === Qt.Key_PageUp) {
+            pick(cursor + (k === Qt.Key_PageDown ? 6 : -6));
+        } else if ((intent === "left" || intent === "right") && search.text === "") {
+            stepFilter(intent === "right" ? 1 : -1);
+        } else if (intent === "accept") {
+            copyCurrent(event.modifiers & Qt.ShiftModifier);
+        } else if (k === Qt.Key_Delete && search.text === "") {
+            remove();
+        } else if (ctrl && k === Qt.Key_D) {
+            remove();
+        } else if (ctrl && k === Qt.Key_P) {
+            ClipboardActions.togglePin(cur);
+        } else if (ctrl && k === Qt.Key_Space && cur) {
+            tick(cur);
+        } else if (ctrl && k === Qt.Key_A && (event.modifiers & Qt.ShiftModifier)) {
+            ticked = Object.fromEntries(shown.map(e => [e.id, true]));
+        } else if (ctrl && k === Qt.Key_E) {
+            revealed = !revealed;
+        } else if (ctrl && k === Qt.Key_O) {
+            ClipboardActions.runAction("open", cur);
+        } else if (ctrl && k === Qt.Key_S && cur && cur.kind === "image") {
+            ClipboardActions.runAction("save", cur);
+        } else if (ctrl && k === Qt.Key_I) {
+            ClipboardState.setPaused(!ClipboardState.paused);
+        } else if (alt && k >= Qt.Key_1 && k <= Qt.Key_4 && curActions[k - Qt.Key_1]) {
+            ClipboardActions.runAction(curActions[k - Qt.Key_1].id, cur);
+        } else {
+            return;
+        }
+        event.accepted = true;
+    }
+
+    onCurChanged: {
+        revealed = false;
+        ClipboardState.ensureText(cur);
+        ClipboardState.ensureImage(cur);
+    }
+    onShownChanged: {
+        if (cursorId === "" && shown.length > 0)
+            cursorId = shown[0].id;
+    }
+
+    Timer {
+        interval: 3000
+        running: root.wipeArmed
+        onTriggered: root.wipeArmed = false
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: Tokens.panelPad
+        spacing: 0
+
+        // How far the search narrowed the history, and where the cursor is in it
+        BarRuler {
+            id: ruler
+
+            Layout.fillWidth: true
+            Layout.bottomMargin: Tokens.spaceMd
+            flat: true
+            inset: 0
+            fillX: root.share < 1 ? width * root.share : -1
+            markX: root.shown.length > 0 ? width * root.share * (root.cursor + 0.5) / root.shown.length : 0
+            markOpacity: root.shown.length > 0 ? 1 : 0
+
+            Behavior on fillX {
+                NumberAnimation {
+                    duration: Tokens.moveMs
+                    easing.type: Tokens.easeMove
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Tokens.spaceLg
+
+            SearchPill {
+                id: search
+
+                Layout.fillWidth: true
+                led: true
+                placeholder: ClipboardState.paused ? "Private: new copies are not kept" : "Search what you copied"
+                trailing: root.shown.length + " / " + root.total
+                onKeyPressed: event => root.keyed(event)
+            }
+            Chip {
+                size: 26
+                text: "?"
+                active: root.showHelp
+                onClicked: root.showHelp = !root.showHelp
+            }
+        }
+
+        // The filters, and the two switches at the right end
+        FilterBar {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spaceMd
+            filters: root.filters
+            current: root.filter
+            counts: ClipboardState.counts
+            paused: ClipboardState.paused
+            armed: root.wipeArmed
+            onPicked: id => {
+                root.filter = id;
+                root.cursorId = "";
+            }
+            onPauseToggled: ClipboardState.setPaused(!ClipboardState.paused)
+            onClearPressed: {
+                if (root.wipeArmed)
+                    ClipboardState.wipe();
+                root.wipeArmed = !root.wipeArmed;
+            }
+        }
+
+        // The two panes, and the shortcut sheet over them
+        Item {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spaceLg
+            Layout.preferredHeight: root.bodyH
+
+            Item {
+                anchors.fill: parent
+                opacity: root.showHelp ? 0 : 1
+                visible: opacity > 0.01
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.fadeMs
+                    }
+                }
+
+                SelectList {
+                    id: history
+
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: 316
+                    rowHeight: 42
+                    model: root.shown
+                    cursor: root.cursor
+                    reveal: root.reveal
+                    empty: ClipboardState.loaded ? (search.text !== "" ? "Nothing matches" : (root.filter === "pinned" ? "Nothing pinned" : "Nothing copied yet")) : "Loading…"
+                    onHoverIndex: index => root.pick(index)
+                    highlight: WashHighlight {}
+
+                    delegate: PanelRow {
+                        id: row
+
+                        required property var modelData
+
+                        onClicked: ClipboardActions.copyEntry(modelData, false)
+
+                        ClipRow {
+                            kind: row.modelData.kind
+                            lit: row.current
+                            thumb: ClipboardState.thumbUrl(row.modelData)
+                            swatch: row.modelData.preview.trim()
+                            text: row.modelData.kind === "secret" ? "••••••••••" : (row.modelData.kind === "image" ? "Image  " + row.modelData.imgDims : ClipText.oneLine(row.modelData.preview))
+                            ticked: root.ticked[row.modelData.id] === true
+                            pinned: row.modelData.pinned
+                            age: ClipText.ago(row.modelData.t)
+                        }
+                    }
+                }
+
+                FadeRule {
+                    anchors.left: history.right
+                    anchors.leftMargin: Tokens.spaceXl
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                }
+
+                // The entry in full, and what can be done with it
+                ColumnLayout {
+                    anchors.left: history.right
+                    anchors.leftMargin: Tokens.spaceXl * 2
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    spacing: Tokens.spaceMd
+                    visible: root.cur !== null
+
+                    EntryPreview {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        kind: root.cur ? root.cur.kind : "text"
+                        text: root.fullText
+                        image: ClipboardState.thumbUrl(root.cur)
+                        revealed: root.revealed
+                        notations: root.cur && root.cur.kind === "color" ? [ClipText.colorAs("rgb", root.fullText), ClipText.colorAs("hsl", root.fullText)] : []
+                    }
+                    Caption {
+                        Layout.fillWidth: true
+                        text: root.curMeta
+                        elide: Text.ElideRight
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: Tokens.spaceSm
+                        visible: root.curActions.length > 0
+
+                        Repeater {
+                            model: root.curActions
+
+                            delegate: Pill {
+                                required property var modelData
+
+                                text: modelData.label
+                                onClicked: ClipboardActions.runAction(modelData.id, root.cur)
+                            }
+                        }
+                    }
+                    Caption {
+                        Layout.fillWidth: true
+                        text: ClipboardState.note !== "" ? ClipboardState.note : (root.tickedCount > 0 ? "↵  Join " + root.tickedCount + " into one" : "↵  Copy      ⇧↵  Paste")
+                        color: ClipboardState.note !== "" && ClipboardState.noteIsError ? Tokens.critical : (ClipboardState.note !== "" ? Tokens.accent : Tokens.dim)
+                    }
+                }
+            }
+
+            ShortcutSheet {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                opacity: root.showHelp ? 1 : 0
+                visible: opacity > 0.01
+                shortcuts: root.shortcuts
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.fadeMs
+                    }
+                }
+            }
+        }
+    }
+}
