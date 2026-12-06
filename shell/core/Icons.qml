@@ -132,6 +132,11 @@ Singleton {
     readonly property string suspend: String.fromCodePoint(0xF04B2)
     readonly property string reboot: String.fromCodePoint(0xF0709)
 
+    // on-screen display: brightness, microphone live, microphone muted (md-brightness-6, md-microphone, md-microphone-off)
+    readonly property string brightness: String.fromCodePoint(0xF00DF)
+    readonly property string mic: String.fromCodePoint(0xF036C)
+    readonly property string micOff: String.fromCodePoint(0xF036D)
+
     // ---- Adding an icon -------------------------------------------------
     // 1. Find the glyph on https://pictogrammers.com/library/mdi/ (or the
     //    Nerd Fonts cheat sheet, search "md-") and copy its codepoint,

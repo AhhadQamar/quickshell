@@ -15,7 +15,9 @@ Item {
     property string icon: ""
     property string text: ""
     property int size: Tokens.chip
-    readonly property color tone: active ? Tokens.accent : Tokens.dim
+    // The colour of an active chip (the OSD turns it red past 100%)
+    property color tint: Tokens.accent
+    readonly property color tone: active ? tint : Tokens.dim
 
     signal clicked
 
@@ -26,9 +28,9 @@ Item {
         anchors.fill: parent
         radius: width / 2
         opacity: root.dimmed ? 0.6 : 1
-        color: root.active ? Tokens.accentFill : Tokens.fill
+        color: root.active ? Qt.alpha(root.tint, Tokens.tintAlpha) : Tokens.fill
         border.width: 1
-        border.color: root.active ? Tokens.accent : (area.containsMouse ? Tokens.outlineHi : Tokens.outline)
+        border.color: root.active ? root.tint : (area.containsMouse ? Tokens.outlineHi : Tokens.outline)
 
         Loader {
             id: picture
@@ -66,7 +68,7 @@ Item {
         width: 12
         height: 2
         radius: 1
-        color: Tokens.accent
+        color: root.tint
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height + 2
     }

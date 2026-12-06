@@ -9,6 +9,7 @@ import qs.services
 ShellRoot {
     Host {}
     Toasts {}
+    Osd {}
 
     // Fake states and a status dump for development: see host/DevIpc.qml
     DevIpc {}

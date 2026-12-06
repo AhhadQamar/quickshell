@@ -14,9 +14,17 @@ Singleton {
     // Every audio output; the one in use is Pipewire.defaultAudioSink
     readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream)
 
+    // The default microphone: only its mute switch is used (the OSD announces it)
+    readonly property var source: Pipewire.defaultAudioSource
+    readonly property bool micMuted: source?.audio?.muted ?? false
+
     // Pipewire objects only report volume and mute while something tracks them.
     PwObjectTracker {
         objects: [root.sink]
+    }
+
+    PwObjectTracker {
+        objects: [root.source]
     }
 
     // Applications playing sound, one stream each. Every node is tracked, because

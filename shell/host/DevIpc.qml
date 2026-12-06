@@ -9,6 +9,7 @@
 //   qs -p shell ipc call dev dnd true        the bell shows its slash
 //   qs -p shell ipc call dev update available | busy | failed | reboot | none
 //   qs -p shell ipc call dev downloads 3 0.4 the network disc counts and fills its ring
+//   qs -p shell ipc call dev osd <volume|brightness|mic|caps|num|dnd>   show the on-screen display now
 //   qs -p shell ipc call dev status          what every service reports right now
 import Quickshell
 import Quickshell.Io
@@ -39,6 +40,10 @@ IpcHandler {
     function downloads(count: int, progress: real): void {
         DownloadStatus.active = count;
         DownloadStatus.progress = progress;
+    }
+
+    function osd(kind: string): void {
+        OsdState.show(kind);
     }
 
     function status(): string {

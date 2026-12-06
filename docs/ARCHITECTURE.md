@@ -117,3 +117,15 @@ Ported in phases from the old `MusicPlayer` (see `docs/IPC.md` for what is still
 - `components/NowPlaying`, `MusicRow`, `TabPill` and `MusicSheet` are plain-value pieces; `surfaces/music/` composes them.
 - Phase 2 (done): `services/MusicNet` (YouTube Music search through `music/search.py`), `MusicLists` (m3u8 playlists and Liked Songs through `lists.py`) and `MusicDownloads` (yt-dlp through `dl.sh`, one at a time). The surface is split into `MusicBrowser` (the rows) and `MusicActions` (what keys do), both in `services/` because Quickshell cannot resolve sibling files in a nested folder, and `MusicSurface` (layout and keys).
 - Phase 3: lyrics and the bar's lyric line.
+
+## The on-screen display
+
+A pill low in the middle of the focused screen, shown for a moment when the volume, brightness, microphone mute,
+Caps Lock, Num Lock or do not disturb changes. It has no IPC and no bind: it watches the values.
+
+- `services/OsdState` decides what to show and when (`show(kind)`, the hide timers, the quiet rules: nothing for the
+  first moments after start, for a change that only follows a new default device, for do not disturb while the centre is
+  open, or for volume and brightness while the volume tab is open). `services/LockKeys` reads the keyboard LEDs.
+- `components/OsdPill` is the picture (chip, title and device, segmented meter, reading) and takes plain values.
+- `standalone/Osd.qml` is the click-through window; it moves the meter and runs the entrance.
+- Try it without touching the real controls: `QS_DEV=1 qs -p shell`, then `qs -p shell ipc call dev osd caps`.
