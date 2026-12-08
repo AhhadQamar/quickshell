@@ -16,7 +16,7 @@ import Quickshell.Io
 Singleton {
     id: dl
 
-    readonly property int historyLength: 64
+    readonly property int historyLength: 80
     readonly property bool isOpen: SurfaceState.current === "downloads"
     readonly property string rpcKeys: "gid,status,totalLength,completedLength,uploadLength,downloadSpeed,uploadSpeed,connections,numSeeders,seeder,infoHash,dir,errorCode,errorMessage,followedBy,verifiedLength,verifyIntegrityPending,files,bittorrent"
 

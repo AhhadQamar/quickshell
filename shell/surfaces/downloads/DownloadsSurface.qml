@@ -30,8 +30,8 @@ Surface {
         return items.filter(i => q === "" || i.name.toLowerCase().indexOf(q) >= 0);
     }
     readonly property int running: Downloads.running
-    readonly property int rowH: 52
-    readonly property int maxRows: 5
+    readonly property int rowH: 58
+    readonly property int maxRows: 6
     property bool showHelp: false
     property int cursor: 0
 
@@ -157,7 +157,7 @@ Surface {
     focusItem: search.field
     title: "Downloads"
     modal: false
-    preferredWidth: Tokens.stageW
+    preferredWidth: Tokens.stageW + 120
     // As tall as the list is long (up to five rows), counted on all downloads so the
     // panel keeps its size while you filter
     preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + Tokens.spaceLg + 18 + Tokens.spaceMd + 14 + Tokens.spaceLg + Math.max(2, Math.min(items.length, maxRows)) * (rowH + 2)
