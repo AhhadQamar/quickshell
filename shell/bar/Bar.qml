@@ -34,15 +34,11 @@ Item {
     Row {
         id: leftGroup
 
-        x: 12
+        x: 0
         height: parent.height
 
-        Item {
-            width: clock.width
-            height: parent.height
-
-            Ruler { y: 3; width: parent.width; from: 0.1; to: 0.9; marker: 0.6 }
-            ClockPill { id: clock; y: 15 }
+        ClockPill {
+            id: clock
         }
 
         ClockChip {

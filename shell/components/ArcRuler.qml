@@ -9,15 +9,19 @@ import qs.core
 Item {
     id: root
 
-    // Where the marker stands, 0..1 along the ruler
+    // Where the marker stands, 0..1 along the ruler; below 0 there is no marker
     property real mark: 0
     property color tint: Tokens.accent
     // false makes the marker snap (the stopwatch wraps round every minute and must not glide back)
     property bool glide: true
+    // One tick per step. `lit` tints the ticks behind the marker (progress); `weekly` makes the
+    // long ticks every seventh (a month) instead of every fifth.
+    property int count: 41
+    property bool lit: true
+    property bool weekly: false
 
-    readonly property int count: 41
     readonly property real inset: 10
-    readonly property real step: (width - inset * 2) / (count - 1)
+    readonly property real step: count > 1 ? (width - inset * 2) / (count - 1) : 0
 
     // The radius the ruler rests at and the dome it arrives as
     readonly property real arcR: 520
@@ -28,7 +32,7 @@ Item {
     readonly property real arcNow: 1 / (1 / arcR + (1 / domeR - 1 / arcR) * fan)
 
     // Where the marker is along the ruler, in pixels
-    property real markX: xOf(clamp(mark, 0, 1) * (count - 1))
+    property real markX: mark >= 0 ? xOf(clamp(mark, 0, 1) * (count - 1)) : width / 2
 
     function clamp(v: real, a: real, b: real): real {
         return Math.max(a, Math.min(b, v));
@@ -73,7 +77,7 @@ Item {
         }
     }
     Behavior on markX {
-        enabled: root.glide
+        enabled: root.glide && root.mark >= 0
 
         NumberAnimation {
             duration: Tokens.moveMs
@@ -91,10 +95,10 @@ Item {
 
             readonly property real tx: root.xOf(index)
             readonly property real a: (tx - root.width / 2) / root.arcNow
-            readonly property bool major: index % 5 === 0
-            readonly property real near: Math.max(0, 1 - Math.abs(tx - root.markX) / 34)
+            readonly property bool major: root.weekly ? ((index + 1) % 7 === 0 || index === 0) : index % 5 === 0
+            readonly property real near: root.mark >= 0 ? Math.max(0, 1 - Math.abs(tx - root.markX) / 34) : 0
             // Behind the marker: time already gone by
-            readonly property bool lit: tx <= root.markX
+            readonly property bool gone: root.lit && root.mark >= 0 && tx <= root.markX
             // Swing in from the middle outwards
             readonly property real arrive: root.clamp(root.intro * 2 - 0.3 - Math.abs(tx - root.width / 2) / Math.max(1, root.width) * 0.6, 0, 1)
 
@@ -107,12 +111,13 @@ Item {
             transformOrigin: Item.Top
             rotation: a * 180 / Math.PI
             opacity: arrive
-            color: Qt.tint(root.spectral(Tokens.text, tx / Math.max(1, root.width), major ? 0.5 : 0.3), Qt.alpha(root.tint, Math.max(0.8 * near, lit ? 0.5 : 0)))
+            color: Qt.tint(root.spectral(Tokens.text, tx / Math.max(1, root.width), major ? 0.5 : 0.3), Qt.alpha(root.tint, Math.max(0.8 * near, gone ? 0.5 : 0)))
         }
     }
 
     // The marker
     Rectangle {
+        visible: root.mark >= 0
         readonly property real a: (root.markX - root.width / 2) / root.arcNow
 
         x: root.markX - 1

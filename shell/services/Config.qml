@@ -22,7 +22,7 @@ Singleton {
     readonly property bool focusSilencesNotifications: true
     readonly property int timerDefaultMin: 10
     // The lengths offered as chips in the clock's timer view
-    readonly property var timerPresetsMin: [1, 5, 10, 25, 45]
+    readonly property var timerPresetsMin: [1, 3, 5, 10, 15, 20, 25, 30, 45, 60, 90]
     // Played when a timer, a Pomodoro phase or an alarm ends (empty = silent)
     readonly property var clockSound: ["bash", "-c", "IFS=:; for d in $XDG_DATA_DIRS /run/current-system/sw/share; do f=\"$d/sounds/freedesktop/stereo/alarm-clock-elapsed.oga\"; [ -f \"$f\" ] && exec pw-play \"$f\"; done"]
     // false = this shell only mirrors the clock state and never rings or moves it

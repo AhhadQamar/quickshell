@@ -33,41 +33,40 @@ Singleton {
         return (((a.min - (t.getHours() * 60 + t.getMinutes())) % 1440) + 1440) % 1440;
     }
 
-    function timeText(min: int): string {
-        return Qt.formatTime(new Date(2000, 0, 1, Math.floor(min / 60), min % 60), Config.clock12h ? "h:mm AP" : "HH:mm");
+    function clockText(min: int, withAp: bool): string {
+        return Qt.formatTime(new Date(2000, 0, 1, Math.floor(min / 60), min % 60), Config.clock12h ? (withAp ? "h:mm AP" : "h:mm") : "HH:mm");
     }
 
+    function timeText(min: int): string {
+        return clockText(min, true);
+    }
+
+    // Alarm indexes in time order
+    readonly property var alarmOrder: {
+        const order = Alarms.alarms.map((a, i) => i);
+        order.sort((a, b) => Alarms.alarms[a].min - Alarms.alarms[b].min);
+        return order;
+    }
     readonly property int alarmIndex: {
-        const list = Alarms.alarms;
-        if (selAlarm >= 0 && selAlarm < list.length)
+        if (selAlarm >= 0 && selAlarm < Alarms.alarms.length)
             return selAlarm;
-        // Else the next one to ring; else the earliest in the day
-        let best = -1;
-        let wait = 99999;
-        for (let i = 0; i < list.length; i++) {
-            if (list[i].on && untilMin(list[i]) < wait) {
-                best = i;
-                wait = untilMin(list[i]);
-            }
-        }
-        if (best >= 0)
-            return best;
-        for (let i = 0; i < list.length; i++) {
-            if (best < 0 || list[i].min < list[best].min)
-                best = i;
-        }
-        return best;
+        return alarmOrder.length > 0 ? alarmOrder[0] : -1;
     }
     readonly property var alarm: alarmIndex >= 0 ? Alarms.alarms[alarmIndex] : null
 
     // ---- What the view shows -------------------------------------------------
-    readonly property real ring: view === 0 ? (Clocks.tmrTotal > 0 ? Clocks.tmrLeft / Clocks.tmrTotal : 0) : (view === 1 ? (Clocks.pomTotal > 0 ? Clocks.pomLeft / Clocks.pomTotal : 0) : (view === 2 ? (Clocks.swElapsed % 60000) / 60000 : (alarm && alarm.on ? Math.min(1, untilMin(alarm) / 720) : 0)))
+    readonly property real ring: view === 0 ? (Clocks.tmrTotal > 0 ? Clocks.tmrLeft / Clocks.tmrTotal : 0) : (view === 1 ? (Clocks.pomTotal > 0 ? Clocks.pomLeft / Clocks.pomTotal : 0) : (view === 2 ? (Clocks.swElapsed % 60000) / 60000 : (alarm ? untilMin(alarm) / 1440 : 0)))
     // Where the ruler's marker stands (0..1): the share of the countdown gone by, the second
     // of the minute on the stopwatch, the time of day of the alarm
     readonly property real mark: view === 0 ? (Clocks.tmrTotal > 0 ? 1 - Clocks.tmrLeft / Clocks.tmrTotal : 0) : (view === 1 ? (Clocks.pomTotal > 0 ? 1 - Clocks.pomLeft / Clocks.pomTotal : 0) : (view === 2 ? (Clocks.swElapsed % 60000) / 60000 : (alarm ? alarm.min / 1440 : 0.5)))
-    readonly property string readout: view === 0 ? ClockFormat.fmt(Clocks.tmrLeft) : (view === 1 ? ClockFormat.fmt(Clocks.pomLeft) : (view === 2 ? ClockFormat.watch(Clocks.swElapsed) : (alarm ? timeText(alarm.min) : "--:--")))
+    readonly property string readout: view === 0 ? ClockFormat.fmt(Clocks.tmrLeft) : (view === 1 ? ClockFormat.fmt(Clocks.pomLeft) : (view === 2 ? ClockFormat.watch(Clocks.swElapsed) : (alarm ? clockText(alarm.min, false) : "--:--")))
     readonly property bool running: view === 0 ? Clocks.tmrRunning : (view === 1 ? Clocks.pomRunning : (view === 2 ? Clocks.swRunning : (alarm ? alarm.on : false)))
-    readonly property color tint: view === 1 && Clocks.pomPhase !== "focus" ? Tokens.ok : (view === 3 && !(alarm && alarm.on) ? Tokens.dim : Tokens.accent)
+    readonly property bool onBreak: view === 1 && Clocks.pomPhase !== "focus"
+    readonly property color tint: onBreak ? Tokens.ok : Tokens.accent
+    // Something is counting, so the dial breathes (an alarm only waits)
+    readonly property bool counting: (view === 0 && Clocks.tmrRunning) || (view === 1 && Clocks.pomRunning) || (view === 2 && Clocks.swRunning)
+    // An alarm that is off: the dial steps back
+    readonly property bool dimmed: view === 3 && (!alarm || !alarm.on)
     readonly property string words: {
         if (view === 0)
             return (Clocks.tmrRunning ? "Running" : (Clocks.tmrLeft < Clocks.tmrTotal ? "Paused" : "Ready")) + " · " + ClockFormat.length(Clocks.tmrTotal);
@@ -78,6 +77,74 @@ Singleton {
         if (!alarm)
             return "No alarms · press N";
         return alarm.on ? "Rings in " + ClockFormat.length(untilMin(alarm) * 60000) + (alarm.daily ? " · daily" : " · once") : "Off";
+    }
+    // The small word under the time, and the title and note under the dial
+    readonly property string sub: {
+        if (view === 0)
+            return Clocks.tmrRunning ? "running" : (Clocks.tmrLeft < Clocks.tmrTotal ? "paused" : "ready");
+        if (view === 1)
+            return Clocks.pomRunning ? "running" : (Clocks.pomLeft < Clocks.pomTotal ? "paused" : "ready");
+        if (view === 2)
+            return Clocks.swRunning ? "running" : (Clocks.swElapsed > 0 ? "stopped" : "ready");
+        if (!alarm)
+            return "no alarms";
+        return Config.clock12h ? Qt.formatTime(new Date(2000, 0, 1, Math.floor(alarm.min / 60), alarm.min % 60), "AP") : "alarm";
+    }
+    readonly property string title: {
+        if (view === 0)
+            return "Timer  ·  " + ClockFormat.length(Clocks.tmrTotal);
+        if (view === 1)
+            return phaseNames[Clocks.pomPhase] + (Clocks.pomPhase === "focus" ? "  ·  " + (Clocks.pomCount + 1) + " of " + Config.pomodoroLongEvery : "");
+        if (view === 2)
+            return "Stopwatch";
+        return alarm ? "Alarm  ·  " + (alarm.on ? "on" : "off") + "  ·  " + (alarm.daily ? "every day" : "once") : "Alarms";
+    }
+    readonly property string note: {
+        if (view === 0)
+            return Clocks.tmrRunning ? "Ends at " + Qt.formatTime(new Date(Clocks.tmrEndsAt), "h:mm AP") : "Space starts it";
+        if (view === 1)
+            return "Next: " + phaseNames[Clocks.pomNext()].toLowerCase() + "  ·  " + Clocks.pomToday + (Clocks.pomToday === 1 ? " session" : " sessions") + " today";
+        if (view === 2) {
+            const l = Clocks.laps;
+            const n = l.length;
+            return n + (n === 1 ? " lap" : " laps") + (n > 0 ? "  ·  last " + ClockFormat.watch(l[n - 1] - (n > 1 ? l[n - 2] : 0)) : "");
+        }
+        if (!alarm)
+            return "Add one with +";
+        return alarm.on ? "Rings in " + ClockFormat.length(untilMin(alarm) * 60000) : "Space turns it on";
+    }
+    // The main button's label
+    readonly property string mainLabel: {
+        if (view === 0)
+            return Clocks.tmrRunning ? "Pause" : (Clocks.tmrLeft < Clocks.tmrTotal ? "Resume" : "Start");
+        if (view === 1)
+            return Clocks.pomRunning ? "Pause" : (Clocks.pomLeft < Clocks.pomTotal ? "Resume" : "Start");
+        if (view === 2)
+            return Clocks.swRunning ? "Stop" : "Start";
+        if (!alarm)
+            return Alarms.alarms.length >= 8 ? "" : "Add alarm";
+        return alarm.on ? "Turn off" : "Turn on";
+    }
+    // The timer's chips: the presets and the current length, in order
+    readonly property var timerMins: {
+        const mins = [];
+        for (const m of Config.timerPresetsMin) {
+            if (mins.indexOf(m) < 0)
+                mins.push(m);
+        }
+        const now = Math.round(Clocks.tmrTotal / 60000);
+        if (mins.indexOf(now) < 0)
+            mins.push(now);
+        mins.sort((a, b) => a - b);
+        return mins;
+    }
+    // The Pomodoro chip the cycle is on right now
+    readonly property int pomIndex: {
+        if (Clocks.pomPhase === "focus")
+            return 2 * Clocks.pomCount;
+        if (Clocks.pomPhase === "long")
+            return cycle - 1;
+        return Math.max(1, 2 * Clocks.pomCount - 1);
     }
     readonly property string detail: view === 1 ? "Today: " + Clocks.pomToday + (Clocks.pomToday === 1 ? " session" : " sessions") : ""
 
@@ -205,16 +272,36 @@ Singleton {
         }
     }
 
+    // Move one chip along (timer lengths, Pomodoro phases, alarms)
     function stepChip(dir: int): void {
-        const n = chips.length;
-        if (n === 0)
-            return;
-        let cur = 0;
-        for (let i = 0; i < n; i++) {
-            if (chips[i].state === "on")
-                cur = i;
+        if (view === 0) {
+            if (Clocks.tmrRunning)
+                return;
+            const at = timerMins.indexOf(Math.round(Clocks.tmrTotal / 60000));
+            const next = timerMins[Math.max(0, Math.min(timerMins.length - 1, at + dir))];
+            if (next !== undefined)
+                pickTimer(next);
+        } else if (view === 1) {
+            switchPhase(Math.max(0, Math.min(cycle - 1, pomIndex + dir)));
+        } else if (view === 3) {
+            const at = alarmOrder.indexOf(alarmIndex);
+            if (at >= 0)
+                selAlarm = alarmOrder[Math.max(0, Math.min(alarmOrder.length - 1, at + dir))];
         }
-        pickChip((cur + dir + n) % n);
+    }
+
+    function pickTimer(min: int): void {
+        const was = Clocks.tmrRunning;
+        Clocks.tmrSet(min * 60000);
+        if (was)
+            Clocks.tmrStart();
+    }
+
+    // Choose a Pomodoro chip: stopped, on that phase of the cycle
+    function switchPhase(i: int): void {
+        const ph = phaseOf(i);
+        Clocks.pomCount = ph === "focus" ? i / 2 : (ph === "long" ? 0 : (i + 1) / 2);
+        Clocks.pomSetPhase(ph);
     }
 
     function activate(): void {
@@ -226,6 +313,8 @@ Singleton {
             Clocks.swToggle();
         else if (alarmIndex >= 0)
             Alarms.toggle(alarmIndex);
+        else
+            addAlarm();
     }
 
     function reset(): void {
@@ -238,9 +327,10 @@ Singleton {
     }
 
     function adjust(dir: int, big: bool): void {
-        if (view === 0)
-            Clocks.tmrAdjust(dir * (big ? 5 : 1) * 60000);
-        else if (view === 3 && alarm)
+        if (view === 0) {
+            if (!Clocks.tmrRunning)
+                Clocks.tmrAdjust(dir * (big ? 5 : 1) * 60000);
+        } else if (view === 3 && alarm)
             Alarms.setMinute(alarmIndex, alarm.min + dir * (big ? 60 : 5));
     }
 

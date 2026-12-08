@@ -26,6 +26,10 @@ Singleton {
     readonly property int rowH: 44
     readonly property int rowR: 12
     readonly property int searchH: 30
+    // Text buttons (components/TextButton)
+    readonly property int buttonH: 32
+    readonly property int buttonCompact: 28
+    readonly property int buttonPad: 32
 
     // colour: every role follows the wallpaper palette (core/Wal.qml)
     readonly property color surface: Qt.alpha(Wal.background, 0.92)
@@ -69,6 +73,9 @@ Singleton {
     readonly property int fsDisplay: 34
     // The time inside the clock's ring: big, but it must fit a stopwatch with hours
     readonly property int fsReadout: 28
+    readonly property int fsReadoutSm: 20
+    // Titles in a card, and the time on the bar's clock
+    readonly property int fsLg: 14
 
     // spacing and corner scale
     readonly property int spaceXs: 4
@@ -78,6 +85,7 @@ Singleton {
     readonly property int spaceXl: 16
     readonly property int radiusXs: 4
     readonly property color hoverFill: Qt.alpha(Wal.foreground, 0.09)
+    readonly property color strongFill: Qt.alpha(Wal.foreground, 0.14)
     readonly property color well: Qt.alpha(Wal.foreground, 0.05)
     readonly property real tintAlpha: 0.14
     readonly property real selectedAlpha: 0.20

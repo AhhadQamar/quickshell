@@ -1,14 +1,17 @@
-// The calendar: a month that hangs under the clock. Click the clock to open it.
-//   - Arrows (or the chevrons) change month; "Today" brings you back.
-//   - Always six rows, so the tab never changes height between months. The days either
-//     side of the month are dim; click one to go there.
-//   - One frame glides from day to day. Under the days a ruler runs the length of the
-//     month with its marker on the chosen day, and the footer reads that day out:
-//     which week it is in and how far away it is ("In 4 days", "Yesterday").
+// The calendar: a month that hangs under the clock. Click the date to open it.
+//   - Arrows (or the wheel) change month, sliding the way you are going; click the month name,
+//     or the "Today" chip that appears when you are away from the current month, to come back.
+//   - Always six rows, so the card never changes height between months. The days either side of
+//     the month are dim; click one to go there.
+//   - Hover a day: one highlight glides between days, and the footer says which week it is in and
+//     how far away it is ("in 4 days", "Yesterday"). With the pointer elsewhere it shows today.
+//   - Under the days a short curved ruler has one tick per day of the month. The accent marker
+//     stands on the day the footer talks about and glides as you hover; the ticks beside it rise.
+//     It arrives with the ruler unfurling from a tight dome into the calm arc, washed in the
+//     wallpaper's palette, and the days rising in one after another.
 //
-// Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
+// Keys: arrows move a day or a week, PgUp and PgDn a month, T or Home go back to today.
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import qs.core
 import qs.components
@@ -27,108 +30,192 @@ Surface {
     readonly property date today: clock.date
     // Months away from the current one: 0 = this month, -1 = last month
     property int offset: 0
-    property bool showHelp: false
-    // The chosen day, as a cell of the grid (0..41)
-    property int cursor: 0
-    readonly property int cellW: 43
-    readonly property int cellH: 38
+    // Which way the month last moved, for the slide: 1 = forward, -1 = back
+    property int slideDir: 1
+    // The day under the pointer, and the one the keys are on (0..41, -1 for none). lastShown
+    // remembers the last one, so the highlight can fade out where it was.
+    property int hoverIndex: -1
+    property int keyIndex: -1
+    property int lastShown: 0
+    // 0 -> 1 each time it opens: the days rise in one after another
+    property real intro: 0
+    // A slow pulse (0..1) for the ring round today
+    property real breath: 0
+
+    readonly property int shownIndex: hoverIndex >= 0 ? hoverIndex : keyIndex
     readonly property date first: new Date(today.getFullYear(), today.getMonth() + offset, 1)
-    // Weeks start on Monday: how many days of the month before show ahead of the 1st
+    // Blank cells before the 1st, with the week starting on Monday
     readonly property int lead: (first.getDay() + 6) % 7
+    // The day the footer talks about
+    readonly property date shownDate: shownIndex >= 0 ? cellDate(shownIndex) : today
     readonly property int daysInMonth: new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
-    // Always six rows
-    readonly property var cells: Array.from({
-        "length": 42
-    }, (_, i) => ({
-                "date": new Date(first.getFullYear(), first.getMonth(), 1 - lead + i)
-            }))
-    readonly property date picked: cells[cursor].date
-    readonly property bool inMonth: picked.getMonth() === first.getMonth()
+    // Which tick the marker stands on (-1 when the shown day is in another month)
+    readonly property int markDay: shownDate.getMonth() === first.getMonth() && shownDate.getFullYear() === first.getFullYear() ? shownDate.getDate() - 1 : -1
 
-    readonly property var shortcuts: [
-        {
-            "k": ["←", "→"],
-            "d": "Previous, next day"
-        },
-        {
-            "k": ["↑", "↓"],
-            "d": "Previous, next week"
-        },
-        {
-            "k": ["PgUp", "PgDn"],
-            "d": "Previous, next month"
-        },
-        {
-            "k": ["T"],
-            "d": "Back to today"
-        },
-        {
-            "k": ["Esc"],
-            "d": "Close"
-        }
-    ]
+    onShownIndexChanged: if (shownIndex >= 0)
+        lastShown = shownIndex
 
-    function sameDay(a: date, b: date): bool {
-        return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    function clamp(v: real, a: real, b: real): real {
+        return Math.max(a, Math.min(b, v));
     }
 
     function isoWeek(d: date): int {
         const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
         t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
-        const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
-        return Math.ceil(((t - yearStart) / 86400000 + 1) / 7);
+        const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+        return Math.ceil(((t - y0) / 86400000 + 1) / 7);
     }
 
+    // The date in cell i. Days before the 1st and after the end of the month come out right
+    // on their own: Date rolls them into the neighbouring month.
+    function cellDate(i: int): date {
+        return new Date(first.getFullYear(), first.getMonth(), i - lead + 1);
+    }
+
+    function sameDay(a: date, b: date): bool {
+        return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    }
+
+    // "Today", "Tomorrow", "in 4 days", "3 days ago"
     function relative(d: date): string {
-        const a = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-        const b = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-        const days = Math.round((b - a) / 86400000);
-        if (days === 0)
+        const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const n = Math.round((d - t0) / 86400000);
+        if (n === 0)
             return "Today";
-        if (days === 1)
+        if (n === 1)
             return "Tomorrow";
-        if (days === -1)
+        if (n === -1)
             return "Yesterday";
-        return days > 0 ? "In " + days + " days" : -days + " days ago";
+        return n > 0 ? "in " + n + " days" : (-n) + " days ago";
     }
 
-    // Go to a day, in whatever month it falls
-    function focusDate(d: date): void {
-        offset = (d.getFullYear() - today.getFullYear()) * 12 + d.getMonth() - today.getMonth();
-        const start = cells[0].date;
-        const a = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-        const b = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-        cursor = Math.max(0, Math.min(41, Math.round((b - a) / 86400000)));
+    function setOffset(o: int): void {
+        if (o === offset)
+            return;
+        slideDir = o > offset ? 1 : -1;
+        offset = o;
+        slide.restart();
     }
 
-    function moveDays(n: int): void {
-        const d = picked;
-        focusDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
-    }
-
-    function shiftMonth(delta: int): void {
-        const d = picked;
-        const last = new Date(d.getFullYear(), d.getMonth() + delta + 1, 0).getDate();
-        focusDate(new Date(d.getFullYear(), d.getMonth() + delta, Math.min(d.getDate(), last)));
+    function go(delta: int): void {
+        keyIndex = -1;
+        setOffset(offset + delta);
     }
 
     function goToday(): void {
-        focusDate(today);
+        keyIndex = -1;
+        setOffset(0);
+    }
+
+    // Move the keys' day by n days, into whatever month that falls
+    function moveDays(n: int): void {
+        const d = shownDate;
+        const to = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+        setOffset((to.getFullYear() - today.getFullYear()) * 12 + to.getMonth() - today.getMonth());
+        const start = cellDate(0);
+        const a = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+        keyIndex = clamp(Math.round((to - a) / 86400000), 0, 41);
+    }
+
+    function shiftMonth(delta: int): void {
+        const d = shownDate;
+        const last = new Date(d.getFullYear(), d.getMonth() + delta + 1, 0).getDate();
+        moveDays(Math.round((new Date(d.getFullYear(), d.getMonth() + delta, Math.min(d.getDate(), last)) - d) / 86400000));
     }
 
     title: "Calendar"
     kind: "tab"
     modal: true
-    preferredWidth: 336
+    preferredWidth: 276
     preferredHeight: col.implicitHeight + 28
 
-    Component.onCompleted: goToday()
+    Component.onCompleted: intro = 1
+
+    Behavior on intro {
+        NumberAnimation {
+            duration: Tokens.enterMs + Tokens.baseMs
+            easing.type: Tokens.easeMove
+        }
+    }
+
+    // Slow breath for the ring round today
+    SequentialAnimation {
+        running: true
+        loops: Animation.Infinite
+
+        NumberAnimation {
+            target: root
+            property: "breath"
+            from: 0
+            to: 1
+            duration: Tokens.ambientMs * 2
+            easing.type: Tokens.easeAmbient
+        }
+        NumberAnimation {
+            target: root
+            property: "breath"
+            from: 1
+            to: 0
+            duration: Tokens.ambientMs * 2
+            easing.type: Tokens.easeAmbient
+        }
+    }
+
+    // The month changed: the title and the days slide in from the side you are going towards
+    ParallelAnimation {
+        id: slide
+
+        NumberAnimation {
+            target: gridShift
+            property: "x"
+            from: 18 * root.slideDir
+            to: 0
+            duration: Tokens.moveMs
+            easing.type: Tokens.easeMove
+        }
+        NumberAnimation {
+            target: gridArea
+            property: "opacity"
+            from: 0.2
+            to: 1
+            duration: Tokens.moveMs
+            easing.type: Tokens.easeMove
+        }
+        NumberAnimation {
+            target: titleShift
+            property: "x"
+            from: 10 * root.slideDir
+            to: 0
+            duration: Tokens.moveMs
+            easing.type: Tokens.easeMove
+        }
+        NumberAnimation {
+            target: monthTitle
+            property: "opacity"
+            from: 0.2
+            to: 1
+            duration: Tokens.moveMs
+            easing.type: Tokens.easeMove
+        }
+    }
+
+    // The wheel turns the month, a notch at a time (a touchpad sends many small steps, so they
+    // add up to a notch first)
+    WheelHandler {
+        property real acc: 0
+
+        onWheel: event => {
+            acc += event.angleDelta.y;
+            if (Math.abs(acc) >= 120) {
+                root.go(acc < 0 ? 1 : -1);
+                acc = 0;
+            }
+        }
+    }
 
     Keys.onPressed: event => {
         const k = event.key;
-        if (event.text === "?")
-            showHelp = !showHelp;
-        else if (k === Qt.Key_Left)
+        if (k === Qt.Key_Left)
             moveDays(-1);
         else if (k === Qt.Key_Right)
             moveDays(1);
@@ -147,138 +234,273 @@ Surface {
         event.accepted = true;
     }
 
-    ColumnLayout {
+    Column {
         id: col
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.leftMargin: Tokens.spaceXl
-        anchors.rightMargin: Tokens.spaceXl
-        anchors.topMargin: Tokens.spaceLg + 2
+        x: Tokens.spaceXl
+        y: 14
+        width: parent.width - 32
         spacing: Tokens.spaceMd
 
-        PanelHeader {
-            title: Qt.formatDate(root.first, "MMMM yyyy")
-            helpOn: root.showHelp
-            onHelpToggled: root.showHelp = !root.showHelp
+        // ---- Month and arrows ------------------------------------------------
+        Item {
+            width: parent.width
+            height: 28
 
-            Pill {
-                visible: !root.sameDay(root.picked, root.today)
-                text: "Today"
-                onClicked: root.goToday()
-            }
-            Chip {
-                size: 26
-                onClicked: root.shiftMonth(-1)
+            Label {
+                id: monthTitle
 
-                glyph: Component {
-                    ChevronGlyph {
-                        dir: -1
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDate(root.first, "MMMM yyyy")
+                color: root.offset !== 0 && titleHover.hovered ? Tokens.accent : Tokens.text
+                font.pixelSize: Tokens.fsLg
+                font.bold: true
+
+                transform: Translate {
+                    id: titleShift
+                }
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Tokens.fadeMs
                     }
                 }
-            }
-            Chip {
-                size: 26
-                onClicked: root.shiftMonth(1)
 
-                glyph: Component {
-                    ChevronGlyph {
-                        dir: 1
-                    }
+                TapHandler {
+                    onTapped: root.goToday()
+                }
+                HoverHandler {
+                    id: titleHover
+
+                    cursorShape: root.offset !== 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
                 }
             }
-        }
 
-        ShortcutSheet {
-            visible: root.showHelp
-            shortcuts: root.shortcuts
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: !root.showHelp
-            spacing: Tokens.spaceMd
-
-            // Mo Tu We ...
             Row {
-                Layout.alignment: Qt.AlignHCenter
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+
+                // "Today": grows in while you are away from this month
+                PresenceChip {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Today"
+                    shown: root.offset !== 0
+                    onClicked: root.goToday()
+                }
+
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 26
+                    glyph: Icons.chevronLeft
+                    onClicked: root.go(-1)
+                }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 26
+                    glyph: Icons.chevronRight
+                    onClicked: root.go(1)
+                }
+            }
+        }
+
+        // ---- Weekdays --------------------------------------------------------
+        Row {
+            Repeater {
+                model: ["M", "T", "W", "T", "F", "S", "S"]
+
+                delegate: Label {
+                    required property string modelData
+                    required property int index
+
+                    width: 34
+                    height: 22
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: modelData
+                    color: Tokens.dim
+                    font.pixelSize: Tokens.fsChip
+                    // The weekend sits a little further back
+                    opacity: index >= 5 ? 0.6 : 1
+                }
+            }
+        }
+
+        // ---- The days --------------------------------------------------------
+        Item {
+            id: gridArea
+
+            width: 34 * 7
+            height: 32 * 6
+
+            transform: Translate {
+                id: gridShift
+            }
+
+            // One highlight for the whole grid, gliding between days
+            Rectangle {
+                id: hoverDot
+
+                x: (root.lastShown % 7) * 34 + 2
+                y: Math.floor(root.lastShown / 7) * 32 + 1
+                width: 30
+                height: 30
+                radius: 15
+                antialiasing: true
+                color: Tokens.hoverFill
+                opacity: root.shownIndex >= 0 ? 1 : 0
+
+                // Fading in from nothing, it appears in place instead of sliding over from
+                // wherever it last was
+                Behavior on x {
+                    enabled: hoverDot.opacity > 0.05
+
+                    NumberAnimation {
+                        duration: Tokens.fadeMs
+                        easing.type: Tokens.easeMove
+                    }
+                }
+                Behavior on y {
+                    enabled: hoverDot.opacity > 0.05
+
+                    NumberAnimation {
+                        duration: Tokens.fadeMs
+                        easing.type: Tokens.easeMove
+                    }
+                }
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.fadeMs
+                    }
+                }
+            }
+
+            Grid {
+                columns: 7
 
                 Repeater {
-                    model: 7
+                    model: 42
 
-                    Caption {
-                        required property int modelData
+                    delegate: Item {
+                        id: cell
 
-                        width: root.cellW
-                        horizontalAlignment: Text.AlignHCenter
-                        text: Qt.locale().dayName((modelData + 1) % 7, Locale.ShortFormat).slice(0, 2)
+                        required property int index
+
+                        readonly property date day: root.cellDate(index)
+                        readonly property bool inMonth: day.getMonth() === root.first.getMonth()
+                        readonly property bool isToday: root.sameDay(day, root.today)
+                        readonly property bool weekend: index % 7 >= 5
+                        // The days rise in one after another when it opens
+                        readonly property real inP: root.clamp(root.intro * 1.8 - 0.15 - Math.floor(index / 7) * 0.1 - (index % 7) * 0.012, 0, 1)
+
+                        width: 34
+                        height: 32
+                        opacity: inP
+                        transform: Translate {
+                            y: (1 - cell.inP) * 8
+                        }
+
+                        // Today: a glass disc ringed in the accent, which breathes
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 36
+                            height: 36
+                            radius: 18
+                            color: "transparent"
+                            antialiasing: true
+                            visible: cell.isToday
+                            border.width: 1
+                            border.color: Qt.alpha(Tokens.accent, 0.12 + 0.18 * root.breath)
+                        }
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 30
+                            height: 30
+                            radius: 15
+                            antialiasing: true
+                            visible: cell.isToday
+                            color: Qt.alpha(Tokens.accent, Tokens.tintAlpha)
+                            border.width: 1
+                            border.color: Qt.alpha(Tokens.accent, 0.9)
+                        }
+
+                        Label {
+                            anchors.centerIn: parent
+                            text: cell.day.getDate()
+                            color: cell.isToday ? Tokens.accent : (cell.inMonth ? (cell.weekend ? Qt.alpha(Tokens.text, 0.7) : Tokens.text) : Qt.alpha(Tokens.dim, 0.45))
+                            font.pixelSize: Tokens.fsMeta
+                            font.bold: cell.isToday
+                        }
+
+                        // A day from the next or previous month takes you there
+                        TapHandler {
+                            enabled: !cell.inMonth
+                            onTapped: root.go(cell.day < root.first ? -1 : 1)
+                        }
+                        HoverHandler {
+                            cursorShape: cell.inMonth ? Qt.ArrowCursor : Qt.PointingHandCursor
+                            onHoveredChanged: {
+                                if (hovered) {
+                                    root.keyIndex = -1;
+                                    root.hoverIndex = cell.index;
+                                } else if (root.hoverIndex === cell.index) {
+                                    root.hoverIndex = -1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- The ruler: one tick per day of the month -------------------------
+        ArcRuler {
+            width: parent.width
+            height: 38
+            count: root.daysInMonth
+            lit: false
+            weekly: true
+            mark: root.markDay >= 0 && root.daysInMonth > 1 ? root.markDay / (root.daysInMonth - 1) : -1
+        }
+
+        // ---- Footer: the day under the pointer, read out -----------------------
+        // The way the dial reads out its middle: the day in full, and under it the week and how
+        // far away it is. It is today's accent while it shows today.
+        Column {
+            width: parent.width
+            spacing: Tokens.spaceXs
+            opacity: root.clamp(root.intro * 2 - 0.4, 0, 1)
+
+            Label {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: Qt.formatDate(root.shownDate, "dddd d MMMM")
+                elide: Text.ElideRight
+                color: root.sameDay(root.shownDate, root.today) ? Tokens.accent : Tokens.text
+                font.pixelSize: Tokens.fsLg
+                font.bold: true
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Tokens.fadeMs
                     }
                 }
             }
 
-            SelectGrid {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: 7 * root.cellW
-                Layout.preferredHeight: 6 * root.cellH
-                interactive: false
-                cellWidth: root.cellW
-                cellHeight: root.cellH
-                model: root.cells
-                cursor: root.cursor
-                reveal: root.reveal
-                onHoverIndex: index => root.cursor = index
+            Label {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: "Week " + root.isoWeek(root.shownDate) + "  ·  " + root.relative(root.shownDate)
+                elide: Text.ElideRight
+                color: root.shownIndex >= 0 ? Qt.alpha(Tokens.text, 0.78) : Tokens.dim
+                font.pixelSize: Tokens.fsChip
+                font.letterSpacing: 1.4
+                font.capitalization: Font.AllUppercase
 
-                delegate: PanelTile {
-                    id: tile
-
-                    required property var modelData
-                    readonly property bool thisMonth: modelData.date.getMonth() === root.first.getMonth()
-                    readonly property bool isToday: root.sameDay(modelData.date, root.today)
-
-                    onClicked: root.focusDate(modelData.date)
-
-                    // Today wears a ring
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 30
-                        height: 30
-                        radius: 15
-                        color: "transparent"
-                        border.width: tile.isToday ? 1 : 0
-                        border.color: Tokens.accent
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Tokens.fadeMs
                     }
-                    Label {
-                        anchors.centerIn: parent
-                        text: tile.modelData.date.getDate()
-                        color: tile.isToday ? Tokens.accent : (tile.thisMonth ? Tokens.text : Tokens.dim)
-                        opacity: tile.thisMonth ? 1 : 0.55
-                        font.weight: tile.isToday ? Font.DemiBold : Font.Normal
-                    }
-                }
-            }
-
-            // The month as a ruler: the marker stands on the chosen day
-            Ruler {
-                Layout.fillWidth: true
-                from: 0
-                to: root.inMonth ? (root.picked.getDate() - 1) / Math.max(1, root.daysInMonth - 1) : 0
-                marker: root.inMonth ? (root.picked.getDate() - 1) / Math.max(1, root.daysInMonth - 1) : -1
-            }
-
-            // The chosen day, read out
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spaceLg
-
-                Label {
-                    Layout.fillWidth: true
-                    text: Qt.formatDate(root.picked, "dddd d MMMM")
-                    font.weight: Font.Medium
-                    elide: Text.ElideRight
-                }
-                Caption {
-                    text: "Week " + root.isoWeek(root.picked) + " · " + root.relative(root.picked)
                 }
             }
         }

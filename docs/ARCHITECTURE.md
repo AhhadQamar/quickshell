@@ -71,7 +71,9 @@ Every panel is made from the same parts, so they look and move alike:
 ## Clock
 
 `services/ClockView` is the clock tab's view-model (chosen view, readouts, actions) built from `Clocks` and
-`Alarms`; `surfaces/clock` only lays it out. `RingGauge`, `TabStrip` and `ChipStrip` are plain UI parts.
+`Alarms`; `surfaces/clock` only lays it out. The ring is `ClockRing`, the curved ruler under it `ArcRuler` (the calendar uses it too, one tick per day), and
+`GlassTabs`, `PickChip`, `TextButton` and `IconButton` are the small parts. The bar's clock capsule is `bar/ClockPill`:
+click the time for the clock, the date for the calendar, right click for the other.
 
 ## Entrance
 
