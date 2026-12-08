@@ -13,11 +13,33 @@ Rectangle {
     radius: height / 2
     color: Tokens.fill
     border.width: 1
-    border.color: Tokens.outline
+    border.color: area.containsMouse ? Tokens.outlineHi : Tokens.outline
+
+    Behavior on border.color {
+        ColorAnimation {
+            duration: Tokens.baseMs
+        }
+    }
+
+    // Where the pill's centre is in the window: the clock and calendar tabs hang under it
+    function centerX(): real {
+        return root.mapToItem(null, root.width / 2, 0).x;
+    }
 
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
+    }
+
+    // Click: the calendar. Right click: the clock (timer, Pomodoro, stopwatch, alarms).
+    MouseArea {
+        id: area
+
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: mouse => SurfaceState.toggleAt(mouse.button === Qt.RightButton ? "clock" : "calendar", root.centerX())
     }
 
     Row {

@@ -67,6 +67,8 @@ Singleton {
     readonly property int fsXl: 16
     readonly property int fsHero: 22
     readonly property int fsDisplay: 34
+    // The time inside the clock's ring: big, but it must fit a stopwatch with hours
+    readonly property int fsReadout: 28
 
     // spacing and corner scale
     readonly property int spaceXs: 4

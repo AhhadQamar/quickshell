@@ -11,12 +11,14 @@ Singleton {
 
     // Add a name here when you add surfaces/<name>/<Name>Surface.qml
     // (tools/arch-lint.py checks the two stay in step).
-    readonly property var available: ["downloads", "volume", "tray", "launcher", "power", "notifications", "wallpaper", "bluetooth", "network", "music", "clipboard"]
+    readonly property var available: ["downloads", "volume", "tray", "launcher", "power", "notifications", "wallpaper", "bluetooth", "network", "music", "clipboard", "clock", "calendar"]
 
     property string current: ""
     property string screenName: ""
     // Where a tab hangs: the x of the bar item that opened it (-1 = no preference)
     property real anchorX: -1
+    // A word for the surface that opens (the clock reads it as the view to show), then cleared
+    property string hint: ""
     readonly property bool isOpen: current !== ""
     readonly property string focusedScreen: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
 

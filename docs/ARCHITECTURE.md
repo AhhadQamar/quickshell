@@ -68,6 +68,11 @@ Every panel is made from the same parts, so they look and move alike:
 - Size: a panel's height follows its content, but stays still while you type (the launcher always
   reserves six rows, the wallpaper three rows of thumbnails).
 
+## Clock
+
+`services/ClockView` is the clock tab's view-model (chosen view, readouts, actions) built from `Clocks` and
+`Alarms`; `surfaces/clock` only lays it out. `RingGauge`, `TabStrip` and `ChipStrip` are plain UI parts.
+
 ## Entrance
 
 Every panel's contents enter one after another while the panel grows: `PanelRow` and `PanelTile`

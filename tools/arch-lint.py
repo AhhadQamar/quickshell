@@ -204,6 +204,22 @@ for path in sorted(root.rglob("*.qml")):
         if re.search(r"\bimplicit(Width|Height)\s*:", "".join(top)):
             err(path, "a Loader must not set implicitWidth/implicitHeight; wrap it in an Item and set them there")
 
+# a property, function or signal declared twice in the same file is a load error
+# ("Duplicate property name") that nothing else catches
+for path in sorted(root.rglob("*.qml")):
+    flat = strip_comments(path.read_text(encoding="utf-8"), keep_strings=False)
+    depth = 0
+    seen = {}
+    for lineno, line in enumerate(flat.splitlines(), 1):
+        if depth == 1:
+            m = (re.match(r"\s*(?:readonly\s+|required\s+|default\s+)*property\s+(?:alias\s+)?[\w.<>]+\s+(\w+)", line)
+                 or re.match(r"\s*function\s+(\w+)", line) or re.match(r"\s*signal\s+(\w+)", line))
+            if m:
+                if m.group(1) in seen:
+                    err(path, f"'{m.group(1)}' is declared twice (line {seen[m.group(1)]} and line {lineno}); QML refuses to load the file")
+                seen[m.group(1)] = lineno
+        depth += line.count("{") - line.count("}")
+
 # surface registration: SurfaceState.available <-> surfaces/<name>/<Name>Surface.qml
 state = root / "services" / "SurfaceState.qml"
 if state.exists():

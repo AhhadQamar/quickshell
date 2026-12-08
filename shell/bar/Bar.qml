@@ -48,7 +48,7 @@ Item {
         ClockChip {
             id: countdown
 
-            onClicked: SurfaceState.toggle("clock")
+            onClicked: SurfaceState.toggleAt("clock", clock.centerX())
         }
     }
 

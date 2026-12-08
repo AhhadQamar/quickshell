@@ -26,6 +26,7 @@ ShellRoot {
     }
     NotificationsIpc {}
     WallpaperIpc {}
+    ClockIpc {}
     MusicIpc {}
     ClipboardIpc {}
     SurfaceIpc {
