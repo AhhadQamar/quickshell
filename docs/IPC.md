@@ -5,7 +5,7 @@ the same targets so the binds do not change. Status in the new shell:
 
 | Target | Functions (old shell) | New shell |
 |---|---|---|
-| `downloads` | toggle open close add addx grab schedule whendone cancelaction usage pause resume | toggle, open, close (the rest in phase 2) |
+| `downloads` | toggle open close add addx grab schedule whendone cancelaction usage pause resume | toggle, open, close (add, pause, etc. still to come) |
 | `launcher` | toggle open close | done |
 | `powermenu` | toggle open close | done (surface `power`) |
 | `clipboard` | toggle open close clear pin incognito | done (`host/ClipboardIpc.qml`) |

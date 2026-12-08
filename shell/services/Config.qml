@@ -32,6 +32,39 @@ Singleton {
     // Paths and programs
     readonly property string home: Quickshell.env("HOME")
     readonly property string terminal: "kitty"
+    readonly property string fileManager: "yazi"
+    // aria2 (a user service) and the file holding its RPC secret
+    readonly property string aria2Url: "http://localhost:6800/jsonrpc"
+    readonly property string aria2SecretFile: "/run/agenix/aria2-rpc-secret"
+    // Downloads go into a folder by file type (under $HOME) unless one was chosen
+    readonly property bool downloadAutoCategory: true
+    readonly property var downloadCategories: [
+        {
+            "name": "Videos",
+            "dir": "Videos",
+            "exts": ["mp4", "mkv", "webm", "avi", "mov", "wmv", "flv", "m4v", "mpg", "mpeg", "ts"]
+        },
+        {
+            "name": "Music",
+            "dir": "Music",
+            "exts": ["mp3", "flac", "ogg", "opus", "m4a", "aac", "wav", "wma"]
+        },
+        {
+            "name": "Documents",
+            "dir": "Documents",
+            "exts": ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "epub", "djvu", "mobi"]
+        },
+        {
+            "name": "Archives",
+            "dir": "Downloads/Archives",
+            "exts": ["zip", "rar", "7z", "tar", "gz", "xz", "bz2", "zst", "tgz", "iso", "img"]
+        },
+        {
+            "name": "Programs",
+            "dir": "Downloads/Programs",
+            "exts": ["exe", "msi", "deb", "rpm", "appimage", "apk", "dmg"]
+        }
+    ]
     // What the Wi-Fi tab's Settings opens: the graphical editor if it is installed
     // (nm-connection-editor, from networkmanagerapplet), otherwise nmtui in the terminal
     // (it comes with NetworkManager itself). Replace the whole list to use something else.

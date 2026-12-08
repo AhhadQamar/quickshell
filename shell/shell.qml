@@ -1,5 +1,6 @@
 // Entry point of the new shell. Run it beside the old one:  qs -p /path/to/shell
 // Everything else lives in the folders next to this file; see docs/ARCHITECTURE.md.
+import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.host
@@ -8,6 +9,8 @@ import qs.services
 
 ShellRoot {
     Host {}
+    // Keeps watching aria2 (and the bar's network disc up to date) while the panel is closed
+    Component.onCompleted: Downloads.start()
     Toasts {}
     Osd {}
 
