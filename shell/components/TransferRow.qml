@@ -14,6 +14,8 @@ Item {
     // "running" | "paused" | "done"
     property string status: "running"
     property bool current: false
+    // Ticked for a group action
+    property bool marked: false
     // The drawn picture (a Component, one of the *Glyph files)
     property Component glyph: null
     readonly property color tone: status === "done" ? Tokens.ok : (current ? Tokens.accent : Tokens.dim)
@@ -28,9 +30,9 @@ Item {
             Layout.preferredWidth: 28
             Layout.preferredHeight: 28
             radius: 14
-            color: Tokens.fill
-            border.width: 1
-            border.color: root.current ? Tokens.accent : Tokens.outline
+            color: root.marked ? Qt.alpha(Tokens.accent, Tokens.tintAlpha) : Tokens.fill
+            border.width: root.marked ? 2 : 1
+            border.color: root.current || root.marked ? Tokens.accent : Tokens.outline
 
             GlyphSlot {
                 anchors.centerIn: parent

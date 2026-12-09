@@ -69,12 +69,14 @@ Singleton {
                 if (!st || !st.files || st.files.length === 0 || /^\[METADATA\]/.test(st.files[0].path || ""))
                     return;
                 if (st.files.length === 1) {
-                    // Nothing to choose
-                    Downloads.call("aria2.unpause", [d.gid], function () {
-                        Downloads.refresh();
-                    });
+                    // Nothing to choose; the schedule may still want it to wait
+                    if (!DownloadSchedule.holdNew)
+                        Downloads.call("aria2.unpause", [d.gid], function () {
+                            Downloads.refresh();
+                        });
                     return;
                 }
+                delete DownloadSchedule.held[d.gid];
                 awaiting[d.gid] = true;
                 const nm = Aria2.defang(Aria2.nameOf(st));
                 queue = queue.concat([
@@ -156,9 +158,12 @@ Singleton {
     function cancel(): void {
         if (wePaused) {
             delete awaiting[gid];
-            Downloads.call("aria2.unpause", [gid], function () {
-                Downloads.refresh();
-            });
+            if (DownloadSchedule.holdNew)
+                DownloadSchedule.held[gid] = true;
+            else
+                Downloads.call("aria2.unpause", [gid], function () {
+                    Downloads.refresh();
+                });
         }
         close();
     }
@@ -179,10 +184,15 @@ Singleton {
                 return;
             }
             delete awaiting[id];
-            Downloads.call("aria2.unpause", [id], function () {
-                Downloads.refresh();
-            });
-            Downloads.say(on.length === n ? "Downloading all " + n + " files" : "Downloading " + on.length + " of " + n + " files", false);
+            if (DownloadSchedule.holdNew) {
+                DownloadSchedule.held[id] = true;
+                Downloads.say("Chosen  \u00b7  waits for " + Config.downloadSchedule.start, false);
+            } else {
+                Downloads.call("aria2.unpause", [id], function () {
+                    Downloads.refresh();
+                });
+                Downloads.say(on.length === n ? "Downloading all " + n + " files" : "Downloading " + on.length + " of " + n + " files", false);
+            }
         });
         close();
     }

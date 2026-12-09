@@ -58,6 +58,7 @@ Singleton {
 
     // Called once from shell.qml so the singleton exists, and watches, from the start
     function start(): void {
+        DownloadSettings.start();
         refresh();
     }
 
@@ -118,7 +119,19 @@ Singleton {
 
     // aria2.* methods take the secret as their first parameter
     function call(method: string, params: var, cb: var): void {
-        rpc(method, ["token:" + secret].concat(params), cb);
+        const adds = method.indexOf("aria2.add") === 0;
+        rpc(method, ["token:" + secret].concat(params), adds ? function (res) {
+            if (res.result && typeof res.result === "string")
+                added(res.result);
+            if (cb)
+                cb(res);
+        } : cb);
+    }
+
+    // A download was added through the shell: it counts from zero, and waits if the schedule says so
+    function added(gid: string): void {
+        DownloadUsage.fresh[gid] = true;
+        DownloadSchedule.added(gid);
     }
 
     // Several calls in one request, run in order: [[method, params], ...]
@@ -128,7 +141,15 @@ Singleton {
         rpc("system.multicall", [calls.map(c => ({
                         "methodName": c[0],
                         "params": ["token:" + secret].concat(c[1])
-                    }))], cb);
+                    }))], function (res) {
+            const list = res.result || [];
+            calls.forEach(function (c, i) {
+                if (c[0].indexOf("aria2.add") === 0 && Array.isArray(list[i]) && typeof list[i][0] === "string")
+                    added(list[i][0]);
+            });
+            if (cb)
+                cb(res);
+        });
     }
 
     function firstError(res: var): string {
@@ -176,6 +197,8 @@ Singleton {
                 message = r[0].message === "Unauthorized" ? "aria2 rejected the RPC secret" : r[0].message;
                 return;
             }
+            if (!connected)
+                DownloadSchedule.windowLast = null;
             connected = true;
             message = "";
             const active = r[0][0] || [];
@@ -199,6 +222,10 @@ Singleton {
         const arr = active.concat(waiting, real).map(d => Aria2.toRow(d));
         aria2Rows = arr;
         DownloadTorrent.scan(waiting);
+        DownloadUsage.see(active, false);
+        DownloadUsage.see(stopped, true);
+        DownloadUsage.ready = true;
+        DownloadSchedule.checkIdle(active, waiting);
         stat = {
             "downloadSpeed": Number(st.downloadSpeed || 0),
             "uploadSpeed": Number(st.uploadSpeed || 0),
@@ -291,6 +318,7 @@ Singleton {
             return DownloadGrabs.togglePause(gid);
         // Your own pause or resume ends the torrent's wait for a choice
         delete DownloadTorrent.awaiting[gid];
+        delete DownloadSchedule.held[gid];
         const r = rowMap[gid];
         if (!r)
             return;
@@ -351,6 +379,8 @@ Singleton {
                 if (src[k] !== undefined && src[k] !== "")
                     o[k] = src[k];
             });
+            if (DownloadSchedule.holdNew)
+                o["pause"] = "true";
             call("aria2.addUri", [uris, o], function (add) {
                 if (add.error) {
                     say(add.error.message, true);

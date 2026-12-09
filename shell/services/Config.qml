@@ -48,6 +48,22 @@ Singleton {
     // the ones you want (Ctrl+T opens it again on any torrent). A torrent with a single file just
     // starts.
     readonly property bool downloadTorrentPick: true
+    // The scheduler (Ctrl+S in the panel, or `qs ipc call downloads schedule on`): downloads run
+    // inside this window and wait outside it. A window that ends before it starts runs over
+    // midnight.
+    readonly property var downloadSchedule: ({
+            "start": "02:00",
+            "stop": "07:00"
+        })
+    // Ctrl+X sweeps up what failed downloads left behind: orphaned .aria2 files and their
+    // half-written data (in the downloads folder and the type folders above), and yt-dlp's
+    // day-old partial files in these folders (relative to $HOME)
+    readonly property var downloadCleanupVideoDirs: ["Videos"]
+    // The monthly data counter always runs: it is the "this month" figure in the panel. Give it a
+    // limit in GB (0 = none) and you are told at 80% and at 100%. With downloadPauseAtCap on,
+    // everything also pauses at 100%, and carries on when the next month starts.
+    readonly property real downloadMonthlyCapGB: 0
+    readonly property bool downloadPauseAtCap: false
     // A link added with the panel open is looked at first (downloads/preview.py): its
     // name, size, where it would go and the room there, and whether it can be
     // resumed. "ask" shows that and waits for Enter; "note" shows it as a note and

@@ -7,10 +7,18 @@ import Quickshell
 Singleton {
     id: q
 
+    // aria2's global options (speed limits, how many at once), as last read
+    property var globalOpt: ({})
+
     readonly property var limitPresets: [0, 524288, 1048576, 2097152, 5242880, 10485760]
 
     function limitLabel(v: real): string {
         return v === 0 ? "Unlimited" : Aria2.bytes(v) + "/s";
+    }
+
+    // For a chip: "∞" for no limit
+    function limitShort(v: real): string {
+        return v === 0 ? "\u221e" : Aria2.bytes(v) + "/s";
     }
 
     // how: "top" | "up" | "down". Only waiting or paused aria2 downloads have a place in the queue.
@@ -42,5 +50,40 @@ Singleton {
                 Downloads.refresh();
             });
         });
+    }
+
+    function loadGlobal(): void {
+        Downloads.call("aria2.getGlobalOption", [], function (res) {
+            if (res.result)
+                globalOpt = res.result;
+        });
+    }
+
+    function setGlobal(key: string, value: string): void {
+        const o = {};
+        o[key] = String(value);
+        Downloads.call("aria2.changeGlobalOption", [o], function (res) {
+            if (res.error)
+                Downloads.say(res.error.message, true);
+            loadGlobal();
+        });
+    }
+
+    // key: max-overall-download-limit | max-overall-upload-limit
+    function cycleGlobal(key: string): void {
+        const cur = Number(globalOpt[key] || 0);
+        const next = limitPresets[(limitPresets.indexOf(cur) + 1) % limitPresets.length];
+        setGlobal(key, String(next));
+        Downloads.say((key.indexOf("upload") >= 0 ? "Upload" : "Download") + " limit: " + limitLabel(next), false);
+    }
+
+    function parallel(): int {
+        return Number(globalOpt["max-concurrent-downloads"] || 1);
+    }
+
+    function stepParallel(delta: int): void {
+        const n = Math.max(1, Math.min(16, parallel() + delta));
+        setGlobal("max-concurrent-downloads", String(n));
+        Downloads.say("At most " + n + " downloads at once", false);
     }
 }

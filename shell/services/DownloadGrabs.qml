@@ -90,21 +90,21 @@ Singleton {
         return {
             "id": "yt:" + seq,
             "url": o.url,
-            "title": o.url,
-            "state": "queued",
+            "title": o.title || o.url,
+            "state": o.state || "queued",
             "pct": 0,
             "done": 0,
             "total": 0,
             "speed": 0,
             "eta": 0,
-            "error": "",
+            "error": o.error || "",
             "path": "",
             "part": "",
             "parts": [],
             "quality": o.quality,
-            "args": o.args,
-            "audioOnly": o.audioOnly,
-            "playlist": o.playlist,
+            "args": o.args || [],
+            "audioOnly": o.audioOnly === true,
+            "playlist": o.playlist === true,
             "sawVideo": false,
             "stopReq": "",
             "archived": false
@@ -117,13 +117,17 @@ Singleton {
             return false;
         }
         const q = qualityDef();
+        const hold = DownloadSchedule.holdNew;
         grabs = grabs.concat([make({
                 "url": url,
+                "state": hold ? "paused" : "queued",
                 "quality": q.label,
                 "args": q.args,
                 "audioOnly": q.audio === true,
                 "playlist": playlist
             })]);
+        if (hold)
+            DownloadSchedule.held[grabs[grabs.length - 1].id] = true;
         pump();
         return true;
     }
@@ -178,6 +182,7 @@ Singleton {
 
     function onProgress(id: string, j: var, line: string): void {
         const g = LinkParse.parseGrab(line);
+        DownloadUsage.grab(id + g.tmp, g.done);
         const frac = g.total > 0 ? Math.min(1, g.done / g.total) : 0;
         let all = frac;
         let saw = j.sawVideo;
@@ -303,6 +308,8 @@ Singleton {
 
     function togglePause(id: string): void {
         const j = grabOf(id);
+        // Your own choice: the schedule and the cap no longer own it
+        delete DownloadSchedule.held[id];
         if (j !== null && j.state === "paused")
             resume(id);
         else

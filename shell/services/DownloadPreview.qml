@@ -42,7 +42,7 @@ Singleton {
 
     // Starts the look. Returns true when the text was taken over (the add waits for the answer).
     function maybe(text: string, dir: string): bool {
-        if (Config.downloadPreview === "off" || !Downloads.isOpen || open)
+        if (Config.downloadPreview === "off" || !Downloads.isOpen || open || DownloadTorrent.open)
             return false;
         const url = linkOf(text);
         if (url === "" || DownloadAdd.isDuplicate(url))
@@ -149,6 +149,18 @@ Singleton {
         open = true;
     }
 
+    // A question that is not about a link (the clean-up asks before it deletes)
+    function ask(what: string, head: string, line: string, facts: var, ok: string, payload: var): void {
+        kind = what;
+        title = head;
+        sub = line;
+        lines = facts;
+        yes = ok;
+        alt = "";
+        pending = payload;
+        open = true;
+    }
+
     function close(): void {
         open = false;
         lines = [];
@@ -160,7 +172,14 @@ Singleton {
         if (!open)
             return;
         const d = pending;
+        const what = kind;
         close();
+        if (what === "detail")
+            return;
+        if (what === "cleanup") {
+            DownloadCleanup.remove(d);
+            return;
+        }
         // The config has continue=true, which would treat a finished file of the same name as
         // the start of this one: Keep both turns that off so aria2 numbers the new file instead.
         // (An unfinished file is simply carried on.)

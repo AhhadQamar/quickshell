@@ -33,6 +33,8 @@ Singleton {
         }
         if (d !== "")
             o["dir"] = d;
+        if (DownloadSchedule.holdNew)
+            o["pause"] = "true";
         return o;
     }
 
@@ -75,7 +77,7 @@ Singleton {
         if (o.out && o.out !== "")
             opts["out"] = o.out;
         Downloads.call("aria2.addUri", [[o.url].concat(o.mirrors || []), opts], function (res) {
-            Downloads.say(res.error ? res.error.message : "Added 1 download", !!res.error);
+            Downloads.say(res.error ? res.error.message : "Added 1 download" + waitNote(), !!res.error);
             Downloads.refresh();
         });
         return 1;
@@ -128,13 +130,17 @@ Singleton {
         });
     }
 
+    function waitNote(): string {
+        return DownloadSchedule.holdNew ? "  \u00b7  waits for " + Config.downloadSchedule.start : "";
+    }
+
     function addedNote(n: int, dups: int, retried: int, bad: string, cut: bool, probing: int): void {
         if (bad !== "") {
             Downloads.say("Not a link or .torrent path: " + (bad.length > 40 ? bad.slice(0, 40) + "…" : bad), true);
         } else if (n > 0 && probing === n) {
             Downloads.say(probing === 1 ? "Checking the link…" : "Checking " + probing + " links…", false);
         } else if (n > 0) {
-            let msg = n === 1 ? "Added 1 download" : "Added " + n + " downloads";
+            let msg = (n === 1 ? "Added 1 download" : "Added " + n + " downloads") + waitNote();
             if (dups > 0)
                 msg += "  ·  " + dups + " already in the list";
             if (cut)
@@ -370,6 +376,8 @@ Singleton {
             // If it cannot be carried on it fails loudly rather than start a second copy
             o["continue"] = "true";
             o["auto-file-renaming"] = "false";
+            if (DownloadSchedule.holdNew)
+                o["pause"] = "true";
             Downloads.call("aria2.addUri", [[url], o], function (made) {
                 if (made.error) {
                     Downloads.say(made.error.message, true);

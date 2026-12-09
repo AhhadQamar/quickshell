@@ -123,7 +123,18 @@ Ported in phases from the old `MusicPlayer` (see `docs/IPC.md` for what is still
   `services/MusicSleep` is the fading sleep timer. Services read one way only: Queue and Sleep read Music, never the reverse.
 - `components/NowPlaying`, `MusicRow`, `TabPill` and `MusicSheet` are plain-value pieces; `surfaces/music/` composes them.
 - Phase 2 (done): `services/MusicNet` (YouTube Music search through `music/search.py`), `MusicLists` (m3u8 playlists and Liked Songs through `lists.py`) and `MusicDownloads` (yt-dlp through `dl.sh`, one at a time). The surface is split into `MusicBrowser` (the rows) and `MusicActions` (what keys do), both in `services/` because Quickshell cannot resolve sibling files in a nested folder, and `MusicSurface` (layout and keys).
+
 - Phase 3: lyrics and the bar's lyric line.
+
+## Downloads
+
+All of it talks to aria2 over JSON-RPC (`services/Downloads`) and is split by job, because a file may not exceed 400 lines:
+
+- `Downloads`: polling, rows, pause, remove, retry. `Aria2`: pure row shaping. `LinkParse`: pure parsing of what is pasted.
+- `DownloadAdd` (links, cURL, files, drops, clipboard, new link for a failed one) and `DownloadPreview` (the look before adding, and the question sheet that clean-up and details reuse).
+- `DownloadGrabs` (yt-dlp and the page-or-file probe), `DownloadTorrent` (file picker), `DownloadQueue` (queue order, speed limits, parallel count).
+- `DownloadSchedule` (schedule, pause for the cap, when-done), `DownloadUsage` (month count and cap), `DownloadSettings` (`downloads.json`), `DownloadCleanup`.
+- `DownloadActions` and `DownloadKeys`: what the panel's keys do and the help sheet. Scripts are in `shell/downloads/`. `host/DownloadsIpc.qml` has the IPC.
 
 ## The on-screen display
 

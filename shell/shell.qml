@@ -19,7 +19,7 @@ ShellRoot {
 
     // Same targets as the old shell, so the Hyprland binds keep working.
     // Add one line here per surface as it is migrated.
-    SurfaceIpc { target: "downloads" }
+    DownloadsIpc {}
     SurfaceIpc { target: "launcher" }
     // The old package search bind: the launcher, started on "pkg "
     SurfaceIpc {
