@@ -32,12 +32,63 @@ Singleton {
     // Paths and programs
     readonly property string home: Quickshell.env("HOME")
     readonly property string terminal: "kitty"
+    // Runs a Python helper with qs-music-py when it exists, else with python3
+    readonly property string pyLauncher: "p=$(command -v qs-music-py || command -v python3) || { echo '{\"ok\":false,\"error\":\"no python found\"}'; exit 0; }; exec \"$p\" \"$@\""
     readonly property string fileManager: "yazi"
     // aria2 (a user service) and the file holding its RPC secret
     readonly property string aria2Url: "http://localhost:6800/jsonrpc"
     readonly property string aria2SecretFile: "/run/agenix/aria2-rpc-secret"
     // Downloads go into a folder by file type (under $HOME) unless one was chosen
     readonly property bool downloadAutoCategory: true
+    // Add links to the downloads as soon as you copy them, if they are files
+    // (an archive, a video, a torrent, a magnet link...). Off, because copying a
+    // link to send to someone then starts a download.
+    readonly property bool downloadClipboardAdd: false
+    // Torrents and magnet links are added paused, and a list of their files opens for you to tick
+    // the ones you want (Ctrl+T opens it again on any torrent). A torrent with a single file just
+    // starts.
+    readonly property bool downloadTorrentPick: true
+    // A link added with the panel open is looked at first (downloads/preview.py): its
+    // name, size, where it would go and the room there, and whether it can be
+    // resumed. "ask" shows that and waits for Enter; "note" shows it as a note and
+    // starts at once; "off" adds without looking. (Adds from the bar and `qs ipc`
+    // are never held up.)
+    readonly property string downloadPreview: "ask"
+    // Links to these sites are video pages: they go to yt-dlp, not aria2
+    // Q in the panel steps through these. Default: whatever ~/.config/yt-dlp says.
+    readonly property var downloadVideoQualities: [
+        {
+            "label": "Default",
+            "args": []
+        },
+        {
+            "label": "Best",
+            "args": ["-f", "bv*+ba/b"]
+        },
+        {
+            "label": "1080p",
+            "args": ["-f", "bv*[height<=1080]+ba/b[height<=1080]"]
+        },
+        {
+            "label": "720p",
+            "args": ["-f", "bv*[height<=720]+ba/b[height<=720]"]
+        },
+        {
+            "label": "480p",
+            "args": ["-f", "bv*[height<=480]+ba/b[height<=480]"]
+        },
+        {
+            "label": "Audio",
+            "audio": true,
+            "args": ["-f", "ba[ext=m4a]/ba/b", "-x", "--audio-format", "m4a"]
+        }
+    ]
+    // How many videos are fetched at once
+    readonly property int downloadVideoParallel: 2
+    // A browser to take your logins from, for sites that want you signed in (age-restricted or
+    // members-only videos), e.g. "firefox". Empty: none.
+    readonly property string downloadVideoCookies: ""
+    readonly property var downloadVideoSites: ["youtube.com", "youtu.be", "vimeo.com", "twitch.tv", "dailymotion.com", "twitter.com", "x.com", "reddit.com", "tiktok.com", "facebook.com", "instagram.com", "bilibili.com", "rumble.com", "streamable.com", "odysee.com", "soundcloud.com", "bandcamp.com", "nicovideo.jp", "vk.com", "ok.ru"]
     readonly property var downloadCategories: [
         {
             "name": "Videos",

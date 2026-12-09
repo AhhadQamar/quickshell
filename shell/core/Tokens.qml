@@ -50,6 +50,8 @@ Singleton {
     readonly property color wash: Qt.alpha(Wal.accent, 0.16)
     readonly property color ok: Wal.success
     readonly property color critical: Wal.critical
+    // Something to look at, not an error (an existing file, a missing resume)
+    readonly property color warn: "#e0a84a"
     readonly property color trackLine: Qt.alpha(Wal.foreground, 0.20)
     readonly property color trackThin: Qt.alpha(Wal.foreground, 0.12)
     readonly property color rulerOn: Qt.alpha(Wal.accent, 0.55)

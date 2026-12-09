@@ -157,6 +157,8 @@ Singleton {
 
     // The one line under a row's name
     function statusLine(m: var): string {
+        if (m.statusText)
+            return m.statusText;
         switch (m.state) {
         case "failed":
             return (m.error !== "" ? m.error : "Failed") + (m.isBt ? "" : "  ·  R to retry");
@@ -191,5 +193,16 @@ Singleton {
         if (state === "paused" || state === "queued" || state === "failed" || state === "cancelled")
             return "paused";
         return "running";
+    }
+
+    // A path with the home folder written as ~
+    function tidy(path: string): string {
+        const h = Config.home;
+        return h !== "" && path.indexOf(h) === 0 ? "~" + path.slice(h.length) : path;
+    }
+
+    // Names come from the other side: keep angle brackets out of notification text
+    function defang(t: string): string {
+        return String(t).replace(/</g, "\u2039").replace(/>/g, "\u203a");
     }
 }

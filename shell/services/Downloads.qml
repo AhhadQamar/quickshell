@@ -9,14 +9,14 @@ import Quickshell.Io
 // resume, remove, retry, open). It lives outside the panel so downloads keep being watched, and
 // finished ones announced, while the panel is closed.
 //
-// This pass is aria2 only: links, magnets and mirrors-free adds. Still to come from the old
-// manager: yt-dlp video grabs, the torrent file picker, the schedule, the monthly usage cap,
-// cURL / batch patterns and the leftovers cleanup.
+// Adding lives in services/DownloadAdd, the look at a link first in DownloadPreview. Still to
+// come from the old manager: yt-dlp video grabs, the torrent file picker, the schedule, the
+// monthly usage cap and the leftovers cleanup.
 
 Singleton {
     id: dl
 
-    readonly property int historyLength: 80
+    readonly property int historyLength: 64
     readonly property bool isOpen: SurfaceState.current === "downloads"
     readonly property string rpcKeys: "gid,status,totalLength,completedLength,uploadLength,downloadSpeed,uploadSpeed,connections,numSeeders,seeder,infoHash,dir,errorCode,errorMessage,followedBy,verifiedLength,verifyIntegrityPending,files,bittorrent"
 
@@ -27,8 +27,14 @@ Singleton {
     // One-off feedback ("Added 2 downloads")
     property string note: ""
     property bool noteIsError: false
-    property var rows: []
-    property var rowMap: ({})
+    // What aria2 reports, and with the video grabs added the rows the panel lists
+    property var aria2Rows: []
+    readonly property var rows: aria2Rows.concat(DownloadGrabs.asRows)
+    readonly property var rowMap: {
+        const m = {};
+        rows.forEach(r => m[r.gid] = r);
+        return m;
+    }
     property var speedHistory: []
     property var stat: ({
             "downloadSpeed": 0,
@@ -48,7 +54,7 @@ Singleton {
 
     readonly property int running: rows.filter(r => r.state === "downloading" || r.state === "seeding" || r.state === "checking").length
     readonly property bool down: !connected && secret !== ""
-    readonly property int pollMs: isOpen || stat.numActive > 0 ? 1000 : 5000
+    readonly property int pollMs: isOpen || stat.numActive > 0 || DownloadGrabs.busy ? 1000 : 5000
 
     // Called once from shell.qml so the singleton exists, and watches, from the start
     function start(): void {
@@ -191,10 +197,8 @@ Singleton {
         // A finished magnet link leaves a "[METADATA]" stub pointing at the real download
         const real = stopped.filter(d => !(d.followedBy && d.followedBy.length > 0));
         const arr = active.concat(waiting, real).map(d => Aria2.toRow(d));
-        const map = {};
-        arr.forEach(r => map[r.gid] = r);
-        rowMap = map;
-        rows = arr;
+        aria2Rows = arr;
+        DownloadTorrent.scan(waiting);
         stat = {
             "downloadSpeed": Number(st.downloadSpeed || 0),
             "uploadSpeed": Number(st.uploadSpeed || 0),
@@ -243,10 +247,10 @@ Singleton {
 
     // The bar's disc: how many are running, waiting, how fast
     function pushStatus(): void {
-        DownloadStatus.active = stat.numActive;
-        DownloadStatus.waiting = stat.numWaiting;
-        DownloadStatus.speed = stat.downloadSpeed;
-        if (stat.numActive === 0 && stat.numWaiting === 0) {
+        DownloadStatus.active = stat.numActive + DownloadGrabs.activeCount;
+        DownloadStatus.waiting = stat.numWaiting + DownloadGrabs.waitingCount;
+        DownloadStatus.speed = stat.downloadSpeed + DownloadGrabs.speed;
+        if (DownloadStatus.active === 0 && DownloadStatus.waiting === 0) {
             burst = {};
             DownloadStatus.progress = -1;
         }
@@ -281,60 +285,12 @@ Singleton {
         DownloadStatus.progress = total > 0 ? Math.min(1, done / total) : 0;
     }
 
-    // ---- Adding ------------------------------------------------------------------
-    function isDuplicate(url: string): bool {
-        return rows.some(r => r.live && r.uris.indexOf(url) >= 0);
-    }
-
-    // Where a download goes: a folder by file type, or aria2's own default
-    function optsFor(url: string): var {
-        const o = {};
-        if (Config.downloadAutoCategory) {
-            const c = Aria2.categoryDir(url, Config.downloadCategories);
-            if (c !== "")
-                o["dir"] = Config.home + "/" + c;
-        }
-        return o;
-    }
-
-    // Links and magnets, one per line or space. Returns how many downloads it started.
-    function addText(text: string): int {
-        const calls = [];
-        let dups = 0;
-        let bad = "";
-        const seen = {};
-        text.split(/\s+/).filter(t => t.length > 0).forEach(function (t) {
-            if (!/^(magnet:|https?:|ftp:|sftp:)/i.test(t)) {
-                if (bad === "")
-                    bad = t;
-                return;
-            }
-            if (seen[t] || isDuplicate(t)) {
-                dups++;
-                return;
-            }
-            seen[t] = true;
-            calls.push(["aria2.addUri", [[t], optsFor(t)]]);
-        });
-        if (calls.length > 0)
-            batch(calls, function (res) {
-                const err = firstError(res);
-                if (err !== "")
-                    say(err, true);
-                refresh();
-            });
-        const n = calls.length;
-        if (bad !== "")
-            say("Not a link: " + (bad.length > 40 ? bad.slice(0, 40) + "…" : bad), true);
-        else if (n > 0)
-            say(n === 1 ? "Added 1 download" : "Added " + n + " downloads" + (dups > 0 ? " · " + dups + " already in the list" : ""), false);
-        else if (dups > 0)
-            say(dups === 1 ? "Already in the list" : dups + " already in the list", true);
-        return n;
-    }
-
     // ---- What the panel asks for ------------------------------------------------------
     function togglePause(gid: string): void {
+        if (DownloadGrabs.isGrab(gid))
+            return DownloadGrabs.togglePause(gid);
+        // Your own pause or resume ends the torrent's wait for a choice
+        delete DownloadTorrent.awaiting[gid];
         const r = rowMap[gid];
         if (!r)
             return;
@@ -351,6 +307,8 @@ Singleton {
     // Cancels a live download or forgets a finished one. Files are only ever deleted for an
     // unfinished download's leftovers, never for finished data.
     function remove(gid: string): void {
+        if (DownloadGrabs.isGrab(gid))
+            return DownloadGrabs.remove(gid);
         const r = rowMap[gid];
         if (!r)
             return;
@@ -367,6 +325,7 @@ Singleton {
     }
 
     function clearFinished(): void {
+        DownloadGrabs.clearFinished();
         call("aria2.purgeDownloadResult", [], function () {
             stoppedKey = "";
             refresh();
@@ -375,6 +334,8 @@ Singleton {
 
     // A failed download is added again with the same link, folder and headers
     function retry(gid: string): void {
+        if (DownloadGrabs.isGrab(gid))
+            return DownloadGrabs.retry(gid);
         const r = rowMap[gid];
         if (!r || r.state !== "failed") {
             say("Nothing to retry", true);
@@ -386,7 +347,7 @@ Singleton {
         call("aria2.getOption", [gid], function (res) {
             const src = res.result || {};
             const o = {};
-            ["dir", "header", "referer", "user-agent", "http-user", "http-passwd", "out", "checksum", "max-download-limit"].forEach(function (k) {
+            DownloadAdd.retryKeep.forEach(function (k) {
                 if (src[k] !== undefined && src[k] !== "")
                     o[k] = src[k];
             });
@@ -426,10 +387,7 @@ Singleton {
         target: DownloadStatus
 
         function onAddRequested(text: string): void {
-            const n = dl.addText(text);
-            DownloadStatus.added(n);
-            if (n === 0 && dl.note !== "")
-                dl.notify("Not added", dl.note, false);
+            DownloadAdd.addFromBar(text);
         }
     }
 
