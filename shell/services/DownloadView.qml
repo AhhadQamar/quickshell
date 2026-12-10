@@ -21,8 +21,9 @@ Singleton {
     readonly property var tabIds: ["all", "active", "queued", "failed", "done"]
     readonly property var tabNames: ["All", "Active", "Waiting", "Failed", "Done"]
     readonly property var items: Downloads.rows.map(r => describe(r))
-    // Finished ones fold into one line at the end of the All tab (until you search)
-    readonly property bool collapseDone: tab === 0 && query.trim() === ""
+    // More than three finished ones fold into one line at the end of the All tab (until you
+    // search); a few are better shown than hidden behind a line
+    readonly property bool collapseDone: tab === 0 && query.trim() === "" && items.filter(i => i.group === "done").length > 3
     readonly property int doneHidden: collapseDone ? items.filter(i => i.group === "done").length : 0
     readonly property var shown: {
         const q = query.toLowerCase().trim();

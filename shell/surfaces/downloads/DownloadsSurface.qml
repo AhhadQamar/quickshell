@@ -6,7 +6,7 @@
 //
 // Focus starts in the search field: typing filters, a pasted link plus Enter adds it. The add
 // field (Ctrl+N, or a click) takes links without the search getting in the way. Shortcuts are
-// listed by the "?" button (see ShortcutSheet).
+// listed by the "?" button or the ? key (see DlHelp).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -32,9 +32,8 @@ Surface {
     // Under the list: the video quality while writing a link, the clipboard's link otherwise
     readonly property bool extraOn: !sheetOpen && (add.field.activeFocus || add.text !== "" || DownloadAdd.clipText !== "")
     readonly property int chrome: pad * 2 + headH + barH + 1 + footH + gap * 5 + (extraOn ? extraH + gap : 0)
-    readonly property int sheetMin: showHelp ? 392 : (DownloadTorrent.open ? 296 : (DownloadPreview.open ? 250 : 0))
+    readonly property int sheetMin: showHelp ? 404 : (DownloadTorrent.open ? 296 : (DownloadPreview.open ? 250 : 0))
     readonly property int bodyH: Math.max(sheetMin, Math.min(Math.max(130, list.contentHeight + 4), Math.max(130, Tokens.maxStageH - chrome)))
-    readonly property var shortcuts: DownloadKeys.list
 
     focusItem: search.field
     title: "Downloads"
@@ -89,6 +88,11 @@ Surface {
         if (DownloadTorrent.key(event) || DownloadPreview.key(event))
             return true;
         const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+        // "?" on an empty field shows or hides the keys (in a field with text it is a character)
+        if (event.text === "?" && (add.field.activeFocus ? add.text : search.text) === "") {
+            showHelp = !showHelp;
+            return true;
+        }
         // A link typed or pasted into the search field is added with Enter
         if (isEnter && v.linkLike) {
             if (DownloadAdd.addText(search.text, "", true, null) > 0 || DownloadPreview.busy)
@@ -145,7 +149,9 @@ Surface {
             else if (intent === "up" || intent === "prev")
                 DownloadView.move(-1);
             else if (event.key === Qt.Key_Escape) {
-                if (search.text !== "")
+                if (showHelp)
+                    showHelp = false;
+                else if (search.text !== "")
                     search.text = "";
                 else
                     root.closeRequested();
@@ -372,13 +378,11 @@ Surface {
                 Behavior on opacity { NumberAnimation { duration: Tokens.fadeMs } }
             }
 
-            ShortcutSheet {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.topMargin: Tokens.spaceMd
+            DlHelp {
+                anchors.fill: parent
                 opacity: root.showHelp ? 1 : 0
                 visible: opacity > 0.01
-                shortcuts: root.shortcuts
+                groups: DownloadKeys.groups
 
                 Behavior on opacity { NumberAnimation { duration: Tokens.fadeMs } }
             }
