@@ -1,12 +1,15 @@
-// The download center, over services/Downloads (aria2).
-// A speed history, then the downloads as a list whose single highlight glides between
-// them (the chosen one shows its progress as a segmented ruler). Type to filter by name.
+// The download center, over services/Downloads (aria2) and services/DownloadView.
+// One wide card, like the old shell's: the speed big over a hill of the last minute, tabs with
+// tool buttons, the list hung off a spine (a node per download, a caption per group; the row
+// under the cursor shows a ruler and its actions), and at the bottom a field to add links
+// with and one to search with.
 //
-// Opens like the other panels: a PanelHeader (title, how many are running, the search
-// field and the "?" chip). Shortcuts are not printed here; the "?" chip shows them
-// (see ShortcutSheet), and lists only the keys that work today.
+// Focus starts in the search field: typing filters, a pasted link plus Enter adds it. The add
+// field (Ctrl+N, or a click) takes links without the search getting in the way. Shortcuts are
+// listed by the "?" button (see ShortcutSheet).
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.core
 import qs.components
 import qs.services
@@ -15,130 +18,106 @@ import qs.host
 Surface {
     id: root
 
-    // What the service reads from aria2, as the list draws it
-    readonly property var items: Downloads.rows.map(r => ({
-                "gid": r.gid,
-                "name": r.name,
-                "meta": Aria2.statusLine(r),
-                "progress": r.state === "done" || r.state === "seeding" ? 1 : r.fraction,
-                "status": Aria2.panelStatus(r.state),
-                "kind": r.kind,
-                "state": r.state,
-                "group": DownloadActions.group(r.state)
-            }))
-    readonly property var tabIds: ["all", "active", "queued", "failed", "done"]
-    readonly property var tabNames: ["All", "Active", "Waiting", "Failed", "Done"]
-    property int tab: 0
-    // Rows ticked with Ctrl+Space (gid -> true); a key then acts on all of them
-    property var ticked: ({})
-    readonly property var shown: {
-        const q = search.text.toLowerCase().trim();
-        const t = tabIds[tab];
-        return items.filter(i => (t === "all" || i.group === t) && (q === "" || i.name.toLowerCase().indexOf(q) >= 0));
-    }
-    readonly property var tabLabels: tabIds.map((t, i) => tabNames[i] + (t === "all" ? "" : " " + items.filter(r => r.group === t).length))
-    // What a key acts on: the ticked rows that still exist, else the chosen one
-    readonly property var targets: {
-        const t = items.filter(i => ticked[i.gid] === true).map(i => i.gid);
-        return t.length > 0 ? t : (chosen ? [chosen.gid] : []);
-    }
-    readonly property int running: Downloads.running
-    readonly property int rowH: 58
-    readonly property int maxRows: 6
-    // The limits, schedule and clean-up chips: out of the way until asked for (Ctrl+,)
-    property bool showTools: false
+    readonly property int pad: Tokens.panelPad
+    readonly property int gap: Tokens.spaceMd
+    readonly property int headH: 112
+    readonly property int barH: 28
+    readonly property int footH: Tokens.searchH + 2
+    readonly property int extraH: 28
     property bool showHelp: false
-    property int cursor: 0
-    // A failed download that the next link typed here replaces (Ctrl+E)
-    property string relinkGid: ""
-    readonly property bool linkLike: /^\s*(magnet:|https?:|ftp:|sftp:|curl\s|\/.+\.(torrent|metalink|meta4)\b)/i.test(search.text)
-
-    // The speed history as tick heights (3..16 px), the fastest sample being the tallest
-    readonly property var speedHistory: {
-        const h = Downloads.speedHistory;
-        const top = Math.max(1, ...h);
-        const out = h.map(v => 3 + 13 * v / top);
-        while (out.length < Downloads.historyLength)
-            out.unshift(3);
-        return out;
-    }
-    readonly property var chosen: shown[cursor] ?? null
-
+    // Open on a row (a second click or Ctrl+I): its details show under it
+    property string expandedGid: ""
+    property string tip: ""
+    readonly property bool sheetOpen: showHelp || DownloadPreview.open || DownloadTorrent.open
+    // Under the list: the video quality while writing a link, the clipboard's link otherwise
+    readonly property bool extraOn: !sheetOpen && (add.field.activeFocus || add.text !== "" || DownloadAdd.clipText !== "")
+    readonly property int chrome: pad * 2 + headH + barH + 1 + footH + gap * 5 + (extraOn ? extraH + gap : 0)
+    readonly property int sheetMin: showHelp ? 392 : (DownloadTorrent.open ? 296 : (DownloadPreview.open ? 250 : 0))
+    readonly property int bodyH: Math.max(sheetMin, Math.min(Math.max(130, list.contentHeight + 4), Math.max(130, Tokens.maxStageH - chrome)))
     readonly property var shortcuts: DownloadKeys.list
 
-    // The drawn picture for each kind of download (the row colours it)
-    Component {
-        id: downloadPic
+    focusItem: search.field
+    title: "Downloads"
+    modal: false
+    preferredWidth: 740
+    preferredHeight: chrome + bodyH
 
-        DownloadGlyph {}
-    }
-    Component {
-        id: videoPic
-
-        VideoGlyph {}
-    }
-    Component {
-        id: filePic
-
-        FileGlyph {}
-    }
-    Component {
-        id: folderPic
-
-        FolderGlyph {}
+    // Do the natural thing to a download: open it, retry it, or pause or resume it
+    function activate(c: var): void {
+        if (c.state === "done" || c.state === "seeding")
+            Downloads.open(c.gid);
+        else if (c.state === "failed")
+            Downloads.retry(c.gid);
+        else
+            Downloads.togglePause(c.gid);
     }
 
-    function pictureOf(kind: string): Component {
-        return kind === "video" ? videoPic : (kind === "file" ? filePic : (kind === "archive" ? folderPic : downloadPic));
+    // The add field's Enter: a link, or the new link of a failed download
+    function submitAdd(): void {
+        const v = DownloadView;
+        if (v.relinkGid !== "") {
+            if (DownloadAdd.relink(v.relinkGid, add.text)) {
+                add.text = "";
+                v.relinkGid = "";
+                add.flash();
+            }
+        } else if (DownloadAdd.addText(add.text, "", true, null) > 0 || DownloadPreview.busy) {
+            add.text = "";
+            add.flash();
+        }
     }
 
-    // Ctrl+letter acts on the chosen download (the search field keeps the plain letters)
+    // A click on a row: choose it; on the chosen one, open or close its details; with Ctrl, tick it
+    function rowClicked(gid: string, ctrl: bool): void {
+        const v = DownloadView;
+        const i = v.shown.findIndex(r => r.gid === gid);
+        if (i < 0)
+            return;
+        if (ctrl)
+            v.toggleTick(gid);
+        else if (v.cursor === i)
+            expandedGid = expandedGid === gid ? "" : gid;
+        else
+            v.cursor = i;
+        search.field.forceActiveFocus();
+    }
+
+    // Ctrl+letter acts on the chosen download (the fields keep the plain letters)
     function act(event): bool {
-        const c = chosen;
+        const v = DownloadView;
+        const c = v.chosen;
         if (DownloadTorrent.key(event) || DownloadPreview.key(event))
             return true;
-        // A link typed or pasted into the search field is added with Enter
         const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
-        if (isEnter && linkLike) {
-            const text = search.text;
-            if (relinkGid !== "") {
-                if (DownloadAdd.relink(relinkGid, text)) {
-                    search.text = "";
-                    relinkGid = "";
-                }
-            } else if (DownloadAdd.addText(text, "", true, null) > 0 || DownloadPreview.busy) {
+        // A link typed or pasted into the search field is added with Enter
+        if (isEnter && v.linkLike) {
+            if (DownloadAdd.addText(search.text, "", true, null) > 0 || DownloadPreview.busy)
                 search.text = "";
-            }
             return true;
         }
-        const plain = search.text === "";
         if (event.key === Qt.Key_Delete) {
-            targets.forEach(g => Downloads.remove(g));
-            ticked = {};
-        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            v.targets.forEach(g => Downloads.remove(g));
+            v.ticked = {};
+        } else if (isEnter) {
             if (!c)
                 return false;
-            if (c.state === "done" || c.state === "seeding")
-                Downloads.open(c.gid);
-            else if (c.state === "failed")
-                Downloads.retry(c.gid);
-            else
-                Downloads.togglePause(c.gid);
-        } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && plain) {
-            tab = (tab + (event.key === Qt.Key_Right ? 1 : tabIds.length - 1)) % tabIds.length;
-            cursor = 0;
+            activate(c);
+        } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && search.text === "" && !add.field.activeFocus) {
+            v.pickTab((v.tab + (event.key === Qt.Key_Right ? 1 : v.tabIds.length - 1)) % v.tabIds.length);
         } else if (event.modifiers & Qt.ControlModifier) {
             if (event.key === Qt.Key_Space && c)
-                tick(c.gid);
+                v.tick(c.gid);
             else if (event.key === Qt.Key_A)
-                tickAll();
-            else if (event.key === Qt.Key_Comma)
-                showTools = !showTools;
+                v.tickAll();
+            else if (event.key === Qt.Key_N)
+                add.field.forceActiveFocus();
+            else if (event.key === Qt.Key_I && c)
+                expandedGid = expandedGid === c.gid ? "" : c.gid;
             else if (event.key === Qt.Key_G)
                 DownloadGrabs.grabLink(search.text !== "" ? search.text : DownloadAdd.clipText);
             else if (event.key === Qt.Key_E && c)
                 startRelink(c);
-            else if (!DownloadActions.key(event, c, targets))
+            else if (!DownloadActions.key(event, c, v.targets))
                 return false;
         } else {
             return false;
@@ -146,22 +125,34 @@ Surface {
         return true;
     }
 
-    function tick(gid: string): void {
-        const t = Object.assign({}, ticked);
-        if (t[gid])
-            delete t[gid];
-        else
-            t[gid] = true;
-        ticked = t;
-        move(1);
-    }
-
-    function tickAll(): void {
-        const all = shown.length > 0 && shown.every(i => ticked[i.gid] === true);
-        const t = {};
-        if (!all)
-            shown.forEach(i => t[i.gid] = true);
-        ticked = t;
+    // Keys of the search field (isAdd false) and the add field (isAdd true)
+    function onKey(event, isAdd: bool): void {
+        const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+        if (isAdd && isEnter) {
+            submitAdd();
+        } else if (isAdd && event.key === Qt.Key_Escape) {
+            if (add.text !== "" || DownloadView.relinkGid !== "") {
+                add.text = "";
+                DownloadView.relinkGid = "";
+            } else
+                search.field.forceActiveFocus();
+        } else if (act(event)) {
+            // handled
+        } else {
+            const intent = Nav.read(event, true);
+            if (intent === "down" || intent === "next")
+                DownloadView.move(1);
+            else if (intent === "up" || intent === "prev")
+                DownloadView.move(-1);
+            else if (event.key === Qt.Key_Escape) {
+                if (search.text !== "")
+                    search.text = "";
+                else
+                    root.closeRequested();
+            } else
+                return;
+        }
+        event.accepted = true;
     }
 
     function startRelink(c: var): void {
@@ -169,165 +160,175 @@ Surface {
             Downloads.say("A new link is for a failed download: choose one first", true);
             return;
         }
-        relinkGid = c.gid;
-        search.text = DownloadAdd.clipText;
-        search.field.selectAll();
+        DownloadView.relinkGid = c.gid;
+        add.text = DownloadAdd.clipText;
+        add.field.forceActiveFocus();
+        add.field.selectAll();
     }
 
-    function move(step: int): void {
-        if (shown.length === 0)
-            return;
-        cursor = (cursor + step + shown.length) % shown.length;
+    Binding {
+        target: DownloadView
+        property: "query"
+        value: search.text
     }
 
-    onShownChanged: cursor = 0
     Component.onCompleted: {
+        DownloadView.reset();
         DownloadAdd.readClip();
         DownloadQueue.loadGlobal();
         DownloadTorrent.next();
     }
 
-    focusItem: search.field
-    title: "Downloads"
-    modal: false
-    preferredWidth: Tokens.stageW + 120
-    // As tall as the list is long (up to five rows), counted on all downloads so the
-    // panel keeps its size while you filter
-    preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + Tokens.spaceLg + 18 + Tokens.spaceMd + 24 + Tokens.spaceMd + 26 + Tokens.spaceLg + (showTools ? Tokens.spaceMd + 24 : 0) + Math.max(Math.max(2, Math.min(items.length, maxRows)) * (rowH + 2), DownloadPreview.open ? 230 : 0, DownloadTorrent.open ? 290 : 0)
+    // A click on the gaps between things takes the keys back from the add field
+    MouseArea {
+        anchors.fill: parent
+        onClicked: search.field.forceActiveFocus()
+    }
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Tokens.panelPad
-        spacing: 0
+        anchors.margins: root.pad
+        spacing: root.gap
 
-        PanelHeader {
-            title: "Downloads"
-            status: Downloads.down ? "aria2 is not running" : (Downloads.message !== "" ? Downloads.message : root.running + " active")
-            statusColor: Downloads.down || Downloads.message !== "" ? Tokens.critical : Tokens.dim
+        DlHead {
+            Layout.fillWidth: true
+            Layout.preferredHeight: root.headH
+            label: DownloadView.headLabel
+            labelBad: Downloads.down || Downloads.noteIsError
+            number: DownloadView.speedParts[0]
+            unit: DownloadView.speedParts[1]
+            speed: DownloadView.speedNow
+            history: Downloads.speedHistory
+            historyLength: Downloads.historyLength
+            leftText: DownloadView.leftText
+            statsText: DownloadView.statsText
+            downText: "\u2193 " + DownloadQueue.limitLabel(Number(DownloadQueue.globalOpt["max-overall-download-limit"] || 0))
+            upText: "\u2191 " + DownloadQueue.limitLabel(Number(DownloadQueue.globalOpt["max-overall-upload-limit"] || 0))
+            parallelText: DownloadQueue.parallel() + "\u00d7"
+            onDownLimit: DownloadQueue.cycleGlobal("max-overall-download-limit")
+            onUpLimit: DownloadQueue.cycleGlobal("max-overall-upload-limit")
+            onFewer: DownloadQueue.stepParallel(-1)
+            onMore: DownloadQueue.stepParallel(1)
+            onTipped: text => root.tip = text
+        }
+
+        DlTabs {
+            Layout.fillWidth: true
+            Layout.preferredHeight: root.barH
+            labels: DownloadView.tabLabels
+            selected: DownloadView.tab
+            note: root.tip !== "" ? root.tip : (Object.keys(DownloadView.ticked).length > 0 ? Object.keys(DownloadView.ticked).length + " ticked" : "")
+            tools: DownloadActions.tools
             helpOn: root.showHelp
+            onPicked: index => DownloadView.pickTab(index)
             onHelpToggled: root.showHelp = !root.showHelp
+            onTipped: text => root.tip = text
+        }
 
-            SearchPill {
-                id: search
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
 
-                width: 180
-                placeholder: "Search"
-                onKeyPressed: event => {
-                    if (root.act(event)) {
-                        event.accepted = true;
-                        return;
-                    }
-                    const intent = Nav.read(event, true);
-                    if (intent === "down" || intent === "next")
-                        root.move(1);
-                    else if (intent === "up" || intent === "prev")
-                        root.move(-1);
-                    else if (event.key === Qt.Key_Escape) {
-                        if (search.text !== "") {
-                            search.text = "";
-                            root.relinkGid = "";
-                        } else
-                            root.closeRequested();
-                    } else
-                        return;
-                    event.accepted = true;
+                GradientStop {
+                    position: 0
+                    color: Qt.alpha(Tokens.text, 0.02)
+                }
+                GradientStop {
+                    position: 0.15
+                    color: Qt.alpha(Tokens.text, 0.14)
+                }
+                GradientStop {
+                    position: 0.85
+                    color: Qt.alpha(Tokens.text, 0.14)
+                }
+                GradientStop {
+                    position: 1
+                    color: Qt.alpha(Tokens.text, 0.02)
                 }
             }
         }
 
-        Timeline {
-            Layout.fillWidth: true
-            Layout.topMargin: Tokens.spaceLg
-            Layout.preferredHeight: 18
-            samples: root.speedHistory
-            nowIndex: root.speedHistory.length - 1
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.topMargin: Tokens.spaceMd
-            Layout.preferredHeight: 24
-
-            Caption {
-                Layout.fillWidth: true
-                text: root.targets.length > 1 ? root.targets.length + " ticked  ·  keys act on all of them" : root.relinkGid !== "" ? "New link for " + (Downloads.rowMap[root.relinkGid]?.name ?? "") + " · Enter" : (Downloads.note !== "" ? Downloads.note : (root.linkLike ? "Enter adds it" : (DownloadStatus.progress >= 0 ? "Overall " + Math.round(DownloadStatus.progress * 100) + "%" : "Idle")))
-                color: Downloads.noteIsError ? Tokens.critical : Tokens.dim
-                elide: Text.ElideRight
-            }
-            Caption {
-                text: Aria2.rate(Downloads.stat.downloadSpeed) + " · " + root.running + " active"
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.topMargin: Tokens.spaceMd
-            Layout.preferredHeight: 26
-            spacing: Tokens.spaceMd
-
-            GlassTabs {
-                labels: root.tabLabels
-                selected: root.tab
-                onPicked: index => {
-                    root.tab = index;
-                    root.cursor = 0;
-                }
-            }
-            Item {
-                Layout.fillWidth: true
-            }
-            PickChip {
-                visible: DownloadAdd.clipText !== "" && search.text === ""
-                text: "Paste link"
-                onClicked: DownloadAdd.pasteClipboard()
-            }
-            PickChip {
-                text: "Settings"
-                selected: root.showTools
-                onClicked: root.showTools = !root.showTools
-            }
-        }
-
-        // The list and the shortcut sheet lie on top of each other and cross-fade, so the
-        // panel never changes size when the sheet opens
+        // The list, the empty state and the sheets lie on top of each other and cross-fade
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: Tokens.spaceLg
+            Layout.preferredHeight: root.bodyH
+            clip: true
 
-            SelectList {
+            ListView {
+                id: list
+
                 anchors.fill: parent
-                opacity: root.showHelp || DownloadPreview.open || DownloadTorrent.open ? 0 : 1
-                visible: opacity > 0.01
-                rowHeight: root.rowH
-                model: root.shown
-                cursor: root.cursor
-                reveal: root.reveal
-                empty: Downloads.down ? "aria2 is not running" : (search.text !== "" ? "No downloads match" : "No downloads yet")
-                onHoverIndex: index => root.cursor = index
+                anchors.rightMargin: 6
+                opacity: root.sheetOpen ? 0 : 1
+                visible: opacity > 0.01 && (count > 0 || DownloadView.doneHidden > 0)
+                clip: true
+                spacing: 2
+                boundsBehavior: Flickable.StopAtBounds
+                cacheBuffer: 300
+                currentIndex: DownloadView.cursor
+                onCurrentIndexChanged: if (currentIndex >= 0)
+                    positionViewAtIndex(currentIndex, ListView.Contain)
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Tokens.fadeMs
-                    }
+                model: ScriptModel {
+                    values: DownloadView.shown
+                    objectProp: "gid"
                 }
 
-                delegate: PanelRow {
+                Behavior on opacity { NumberAnimation { duration: Tokens.fadeMs } }
+
+                // The finished ones, folded into one line at the end of the spine
+                footer: DlFold {
+                    width: list.width
+                    count: DownloadView.doneHidden
+                    onClicked: DownloadView.pickTab(4)
+                }
+
+                delegate: DlRow {
                     id: row
 
-                    required property var modelData
-
-                    TransferRow {
-                        anchors.fill: parent
-                        name: row.modelData.name
-                        meta: row.modelData.meta
-                        progress: row.modelData.progress
-                        status: row.modelData.status
-                        current: row.current
-                        marked: root.ticked[row.modelData.gid] === true
-                        glyph: root.pictureOf(row.modelData.kind)
-                    }
+                    width: list.width
+                    current: modelData.gid === DownloadView.chosen?.gid
+                    picked: DownloadView.ticked[modelData.gid] === true
+                    expanded: root.expandedGid === modelData.gid
+                    caption: DownloadView.captionAt(index)
+                    captionN: DownloadView.captionCount(index)
+                    first: index === 0
+                    last: index === list.count - 1 && DownloadView.doneHidden === 0
+                    onClicked: ctrl => root.rowClicked(modelData.gid, ctrl)
+                    onPauseClicked: Downloads.togglePause(modelData.gid)
+                    onRetryClicked: Downloads.retry(modelData.gid)
+                    onRelinkClicked: root.startRelink(modelData)
+                    onOpenClicked: Downloads.open(modelData.gid)
+                    onFolderClicked: Downloads.reveal(modelData.gid)
+                    onCopyClicked: DownloadActions.copyLink(modelData.gid)
+                    onRemoveClicked: Downloads.remove(modelData.gid)
+                    onTipped: text => root.tip = text
                 }
+            }
+
+            // A slim scroll indicator
+            Rectangle {
+                visible: list.visible && list.visibleArea.heightRatio < 0.999
+                x: parent.width - 3
+                y: list.visibleArea.yPosition * parent.height
+                width: 3
+                height: Math.max(20, list.visibleArea.heightRatio * parent.height)
+                radius: 1.5
+                color: Tokens.strongFill
+            }
+
+            DlEmpty {
+                anchors.centerIn: parent
+                visible: !root.sheetOpen && list.count === 0 && DownloadView.doneHidden === 0
+                glyph: Downloads.down ? Icons.warning : (DownloadView.idle ? Icons.download : Icons.search)
+                bad: Downloads.down || Downloads.message !== ""
+                title: Downloads.message !== "" ? Downloads.message : (Downloads.down ? "aria2 is not running" : (DownloadView.idle ? "No downloads yet" : "Nothing matches"))
+                hint: Downloads.down || Downloads.message !== "" ? "" : (DownloadView.idle ? "Paste a link below, or drop one on this card" : "Try another tab, or clear the search")
+                button: Downloads.down ? "Start aria2" : ""
+                onPressed: Downloads.startAria()
             }
 
             ConfirmSheet {
@@ -344,11 +345,7 @@ Surface {
                 onAlternated: DownloadPreview.alternate()
                 onCancelled: DownloadPreview.close()
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Tokens.fadeMs
-                    }
-                }
+                Behavior on opacity { NumberAnimation { duration: Tokens.fadeMs } }
             }
 
             FilePickSheet {
@@ -372,16 +369,7 @@ Surface {
                 onSelectNone: DownloadTorrent.setAll("none")
                 onCancelled: DownloadTorrent.cancel()
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Tokens.fadeMs
-                    }
-                }
-            }
-
-            DropArea {
-                anchors.fill: parent
-                onDropped: drop => DownloadAdd.handleDrop(drop)
+                Behavior on opacity { NumberAnimation { duration: Tokens.fadeMs } }
             }
 
             ShortcutSheet {
@@ -392,58 +380,61 @@ Surface {
                 visible: opacity > 0.01
                 shortcuts: root.shortcuts
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Tokens.fadeMs
-                    }
-                }
+                Behavior on opacity { NumberAnimation { duration: Tokens.fadeMs } }
             }
         }
 
-        // The settings worth a glance, each one a click (or a key from the help sheet)
-        RowLayout {
-            visible: root.showTools
+        DlExtra {
+            visible: root.extraOn
             Layout.fillWidth: true
-            Layout.topMargin: root.showTools ? Tokens.spaceMd : 0
-            Layout.preferredHeight: root.showTools ? 24 : 0
+            Layout.preferredHeight: root.extraH
+            mode: DownloadView.relinkGid !== "" ? "relink" : (add.field.activeFocus || add.text !== "" ? "typing" : "clip")
+            relinkName: Downloads.rowMap[DownloadView.relinkGid]?.name ?? ""
+            qualityText: DownloadGrabs.qualityDef().label
+            clipText: DownloadAdd.clipText
+            onQualityClicked: DownloadGrabs.cycleQuality()
+            onClipClicked: DownloadAdd.pasteClipboard()
+        }
+
+        // The add field and the search
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.preferredHeight: root.footH
             spacing: Tokens.spaceMd
 
-            PickChip {
-                text: "↓ " + DownloadQueue.limitShort(Number(DownloadQueue.globalOpt["max-overall-download-limit"] || 0))
-                onClicked: DownloadQueue.cycleGlobal("max-overall-download-limit")
-            }
-            PickChip {
-                text: "↑ " + DownloadQueue.limitShort(Number(DownloadQueue.globalOpt["max-overall-upload-limit"] || 0))
-                onClicked: DownloadQueue.cycleGlobal("max-overall-upload-limit")
-            }
-            PickChip {
-                text: DownloadQueue.parallel() + " at once"
-                onClicked: DownloadQueue.stepParallel(1)
-            }
-            PickChip {
-                text: "Schedule"
-                selected: DownloadSchedule.schedOn
-                onClicked: DownloadSchedule.setSchedule(!DownloadSchedule.schedOn)
-            }
-            PickChip {
-                text: DownloadSchedule.whenDone === "none" ? "After finishing" : "After: " + DownloadSchedule.whenLabel(DownloadSchedule.whenDone)
-                selected: DownloadSchedule.whenDone !== "none"
-                onClicked: DownloadSchedule.cycleWhenDone()
-            }
-            Caption {
+            AddPill {
+                id: add
+
                 Layout.fillWidth: true
-                horizontalAlignment: Text.AlignRight
-                elide: Text.ElideLeft
-                text: DownloadUsage.text
+                Layout.preferredWidth: 3
+                Layout.fillHeight: true
+                placeholder: DownloadView.relinkGid !== "" ? "Paste the new link, or a copied cURL command" : "Paste a link, magnet or curl command"
+                onKeyPressed: event => root.onKey(event, true)
             }
-            PickChip {
-                text: "Clean up"
-                onClicked: DownloadCleanup.start()
-            }
-            PickChip {
-                text: root.running > 0 ? "Pause all" : "Resume all"
-                onClicked: DownloadSchedule.pauseAllToggle()
+            SearchPill {
+                id: search
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 2
+                Layout.fillHeight: true
+                placeholder: "Search"
+                trailing: DownloadView.query.trim() !== "" ? String(DownloadView.shown.length) : ""
+                onKeyPressed: event => root.onKey(event, false)
             }
         }
+    }
+
+    // Dropping a link, a file or text starts it
+    DropArea {
+        id: drop
+
+        anchors.fill: parent
+        onDropped: d => DownloadAdd.handleDrop(d)
+    }
+
+    DropVeil {
+        anchors.fill: parent
+        active: drop.containsDrag
+        z: 20
     }
 }

@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.core
 
 // What the panel's Ctrl+key shortcuts do to the chosen (or ticked) downloads, plus the detail
 // sheet and copying a link. The panel owns what is chosen and typed; this only acts.
@@ -18,6 +19,41 @@ Singleton {
             return "failed";
         return "done";
     }
+
+    // The tool buttons next to the tabs: picture, whether it is switched on, what hovering says,
+    // what a click does
+    readonly property var tools: [
+        {
+            "glyph": Downloads.running > 0 ? Icons.pause : Icons.play,
+            "on": false,
+            "tip": Downloads.running > 0 ? "Pause all" : "Resume all",
+            "go": () => DownloadSchedule.pauseAllToggle()
+        },
+        {
+            "glyph": Icons.trash,
+            "on": false,
+            "tip": "Clear finished",
+            "go": () => Downloads.clearFinished()
+        },
+        {
+            "glyph": Icons.calendar,
+            "on": DownloadSchedule.schedOn,
+            "tip": DownloadSchedule.schedOn ? "Schedule on: " + Config.downloadSchedule.start + " \u2013 " + Config.downloadSchedule.stop : "Schedule: only download " + Config.downloadSchedule.start + " \u2013 " + Config.downloadSchedule.stop,
+            "go": () => DownloadSchedule.setSchedule(!DownloadSchedule.schedOn)
+        },
+        {
+            "glyph": Icons.power,
+            "on": DownloadSchedule.whenDone !== "none",
+            "tip": DownloadSchedule.actionLeft > 0 ? DownloadSchedule.whenLabel(DownloadSchedule.whenDone) + " in " + DownloadSchedule.actionLeft + " s, click to cancel" : "When finished: " + DownloadSchedule.whenLabel(DownloadSchedule.whenDone),
+            "go": () => DownloadSchedule.actionLeft > 0 ? DownloadSchedule.cancelAction() : DownloadSchedule.cycleWhenDone()
+        },
+        {
+            "glyph": Icons.refresh,
+            "on": false,
+            "tip": "Clean up leftovers",
+            "go": () => DownloadCleanup.start()
+        }
+    ]
 
     // The Ctrl+key shortcuts. `c`: the chosen row (or null); `ids`: what to act on (the ticked
     // rows, else the chosen one). Returns true when the key was used.

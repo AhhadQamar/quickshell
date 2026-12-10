@@ -17,7 +17,7 @@ Singleton {
     readonly property int tabNeckR: 14
     readonly property int stageW: 560
     readonly property int stageH: 385
-    readonly property int maxStageH: 520
+    readonly property int maxStageH: 680
     readonly property int stageSlack: 40
     readonly property int chip: 24
     // The panel kit: padding round a panel, its header row, and a list row
@@ -73,6 +73,8 @@ Singleton {
     readonly property int fsXl: 16
     readonly property int fsHero: 22
     readonly property int fsDisplay: 34
+    // The big live number of a transfer panel
+    readonly property int fsHuge: 42
     // The time inside the clock's ring: big, but it must fit a stopwatch with hours
     readonly property int fsReadout: 28
     readonly property int fsReadoutSm: 20

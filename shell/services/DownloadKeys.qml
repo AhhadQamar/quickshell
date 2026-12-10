@@ -47,16 +47,16 @@ Singleton {
             "d": "Tick a download (Pause, Retry and Delete then act on all ticked)"
         },
         {
-            "k": ["Ctrl", ","],
-            "d": "Show or hide the limits, schedule and clean-up row"
-        },
-        {
             "k": ["Ctrl", "A"],
             "d": "Tick all shown"
         },
         {
             "k": ["Ctrl", "I"],
-            "d": "Details of the chosen download"
+            "d": "Show or hide the details under the chosen download"
+        },
+        {
+            "k": ["Ctrl", "N"],
+            "d": "Write a link in the add field"
         },
         {
             "k": ["Ctrl", "Y"],

@@ -186,7 +186,7 @@ Singleton {
         }
     }
 
-    // The row's status as the panel's TransferRow knows it: running | paused | done
+    // The row's status as the panel's rows used to know it: running | paused | done
     function panelStatus(state: string): string {
         if (state === "done" || state === "seeding")
             return "done";
