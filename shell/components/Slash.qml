@@ -43,7 +43,7 @@ Shape {
 
     // The gap: drawn first, so the line sits on top of it
     Stroke {
-        strokeColor: Qt.alpha(Wal.background, 0.9)
+        strokeColor: Qt.alpha(Matugen.background, 0.9)
         strokeWidth: 4
         startX: root.x0
         startY: root.y0

@@ -88,7 +88,7 @@ Glyph {
             strokeColor: root.color
             // Thinner than the other strokes: the bolt is only 3 units wide
             strokeWidth: 1
-            fillColor: Wal.background
+            fillColor: Matugen.background
 
             PathPolyline {
                 path: [Qt.point(8.4 * root.u, 5.4 * root.u), Qt.point(5.8 * root.u, 8.5 * root.u), Qt.point(7.4 * root.u, 8.5 * root.u), Qt.point(6.4 * root.u, 10.6 * root.u), Qt.point(9 * root.u, 7.4 * root.u), Qt.point(7.4 * root.u, 7.4 * root.u), Qt.point(8.4 * root.u, 5.4 * root.u)]

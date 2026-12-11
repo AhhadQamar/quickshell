@@ -455,7 +455,7 @@ Item {
             radius: 4
             color: Tokens.accent
             border.width: 1.5
-            border.color: Qt.alpha(Wal.background, 1)
+            border.color: Qt.alpha(Matugen.background, 1)
         }
     }
 

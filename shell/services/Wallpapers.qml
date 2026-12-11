@@ -5,8 +5,8 @@ import Quickshell.Io
 
 // The wallpapers in Config.wallpaperDir: a scan that also makes small thumbnails (kept in
 // the cache folder), which one is current, and applying one. Applying runs
-// `wal -i`, which rewrites the palette, so the whole shell follows the image
-// (see core/Wal.qml), then sets the image with awww and reloads Hyprland.
+// `matugen image`, which rewrites the palette, so the whole shell follows the image
+// (see core/Matugen.qml), then sets the image with awww and reloads Hyprland.
 
 Singleton {
     id: root
@@ -27,15 +27,15 @@ Singleton {
         if (!entry)
             return;
         // Paths go in as arguments, never pasted into the script, so odd file names are safe
-        Quickshell.execDetached(["bash", "-c", "wal -i \"$1\" -n; luciole-palette; ln -sf \"$1\" \"$2/.current_wallpaper\"; awww img \"$1\" --transition-type simple --transition-fps 30; hyprctl reload", "_", entry.path, Config.wallpaperDir]);
+        Quickshell.execDetached(["bash", "-c", "matugen image \"$1\" -m dark --source-color-index 0; luciole-palette; ln -sf \"$1\" \"$2/.current_wallpaper\"; awww img \"$1\" --transition-type simple --transition-fps 30; hyprctl reload", "_", entry.path, Config.wallpaperDir]);
         currentPath = entry.path;
     }
 
     Process {
         id: scanner
 
-        // Prints "full|thumb" for each image; the last line without a bar is pywal's
-        // own record of the current wallpaper, so "current" survives a restart.
+        // Prints "full|thumb" for each image; the last line without a bar is the target of
+        // the .current_wallpaper link, that is, the current wallpaper, so "current" survives a restart.
         command: ["bash", "-c", `
             mkdir -p "$2"
             shopt -s nullglob
@@ -50,7 +50,7 @@ Singleton {
                 if [ ! -s "$thumb" ]; then thumb="$full"; fi
                 echo "$full|$thumb"
             done | sort
-            cat "$HOME/.cache/wal/wal" 2>/dev/null || true
+            readlink "$1/.current_wallpaper" 2>/dev/null || true
         `, "bash", Config.wallpaperDir, root.thumbDir]
 
         stdout: StdioCollector {

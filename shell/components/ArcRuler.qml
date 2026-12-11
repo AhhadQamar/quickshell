@@ -51,7 +51,7 @@ Item {
     // `base` washed with one of the palette's colours, chosen by position f
     // across the ruler. The wash is `fan` strong, so it only shows while arriving.
     function spectral(base: color, f: real, a: real): color {
-        const ramp = [Wal.color1, Wal.color2, Wal.color3, Wal.color4, Wal.color5, Wal.color6];
+        const ramp = [Matugen.color1, Matugen.color2, Matugen.color3, Matugen.color4, Matugen.color5, Matugen.color6];
         const t = clamp(f, 0, 1) * (ramp.length - 1);
         const i = Math.min(ramp.length - 2, Math.floor(t));
         const c = Qt.tint(ramp[i], Qt.alpha(ramp[i + 1], t - i));

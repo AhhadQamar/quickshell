@@ -23,9 +23,9 @@ the right end of the bar) and the lock screen (a separate session-lock window).
 
 ## Tokens
 
-Colours are not fixed: every role is derived from the wallpaper palette (pywal's
-`colors.json`) by `core/Wal.qml`, the same roles the old `Colors.qml` used
-(accent = the most saturated of color1..6 near mid brightness). The values below
+Colours are not fixed: every role is derived from the wallpaper palette (matugen's
+`~/.cache/matugen/MatugenColors.qml`) by `core/Matugen.qml`, the same roles the old `Colors.qml` used
+(accent = Material's primary; the hue ramp color1..6 = red, green, yellow, blue, magenta, cyan). The values below
 are what the mockup showed with its sample wallpaper.
 
 | Token | Value |

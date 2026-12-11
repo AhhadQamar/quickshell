@@ -31,31 +31,31 @@ Singleton {
     readonly property int buttonCompact: 28
     readonly property int buttonPad: 32
 
-    // colour: every role follows the wallpaper palette (core/Wal.qml)
-    readonly property color surface: Qt.alpha(Wal.background, 0.92)
-    readonly property color outline: Qt.alpha(Wal.foreground, 0.11)
-    readonly property color outlineHi: Qt.alpha(Wal.foreground, 0.22)
-    readonly property color highlight: Qt.alpha(Wal.foreground, 0.20)
-    readonly property color fill: Qt.alpha(Wal.foreground, 0.05)
+    // colour: every role follows the wallpaper palette (core/Matugen.qml)
+    readonly property color surface: Qt.alpha(Matugen.background, 0.92)
+    readonly property color outline: Qt.alpha(Matugen.foreground, 0.11)
+    readonly property color outlineHi: Qt.alpha(Matugen.foreground, 0.22)
+    readonly property color highlight: Qt.alpha(Matugen.foreground, 0.20)
+    readonly property color fill: Qt.alpha(Matugen.foreground, 0.05)
     readonly property color field: Qt.rgba(0, 0, 0, 0.28)
-    readonly property color text: Wal.foreground
-    readonly property color dim: Wal.muted
-    readonly property color accent: Wal.accent
-    readonly property color onAccent: Wal.onAccent
-    readonly property color accentFill: Qt.alpha(Wal.accent, 0.14)
-    readonly property color rowFill: Qt.alpha(Wal.accent, 0.09)
+    readonly property color text: Matugen.foreground
+    readonly property color dim: Matugen.muted
+    readonly property color accent: Matugen.accent
+    readonly property color onAccent: Matugen.onAccent
+    readonly property color accentFill: Qt.alpha(Matugen.accent, 0.14)
+    readonly property color rowFill: Qt.alpha(Matugen.accent, 0.09)
     // a light: its halo, the glow behind a big icon, the wash behind a chosen row
-    readonly property color ledHalo: Qt.alpha(Wal.accent, 0.25)
-    readonly property color glow: Qt.alpha(Wal.accent, 0.30)
-    readonly property color wash: Qt.alpha(Wal.accent, 0.16)
-    readonly property color ok: Wal.success
-    readonly property color critical: Wal.critical
+    readonly property color ledHalo: Qt.alpha(Matugen.accent, 0.25)
+    readonly property color glow: Qt.alpha(Matugen.accent, 0.30)
+    readonly property color wash: Qt.alpha(Matugen.accent, 0.16)
+    readonly property color ok: Matugen.success
+    readonly property color critical: Matugen.critical
     // Something to look at, not an error (an existing file, a missing resume)
     readonly property color warn: "#e0a84a"
-    readonly property color trackLine: Qt.alpha(Wal.foreground, 0.20)
-    readonly property color trackThin: Qt.alpha(Wal.foreground, 0.12)
-    readonly property color rulerOn: Qt.alpha(Wal.accent, 0.55)
-    readonly property color rulerOff: Qt.alpha(Wal.foreground, 0.30)
+    readonly property color trackLine: Qt.alpha(Matugen.foreground, 0.20)
+    readonly property color trackThin: Qt.alpha(Matugen.foreground, 0.12)
+    readonly property color rulerOn: Qt.alpha(Matugen.accent, 0.55)
+    readonly property color rulerOff: Qt.alpha(Matugen.foreground, 0.30)
     // the record on the media chip
     readonly property color vinyl: "#0b0b10"
     readonly property color vinylLight: "#ffffff"
@@ -88,9 +88,9 @@ Singleton {
     readonly property int spaceLg: 12
     readonly property int spaceXl: 16
     readonly property int radiusXs: 4
-    readonly property color hoverFill: Qt.alpha(Wal.foreground, 0.09)
-    readonly property color strongFill: Qt.alpha(Wal.foreground, 0.14)
-    readonly property color well: Qt.alpha(Wal.foreground, 0.05)
+    readonly property color hoverFill: Qt.alpha(Matugen.foreground, 0.09)
+    readonly property color strongFill: Qt.alpha(Matugen.foreground, 0.14)
+    readonly property color well: Qt.alpha(Matugen.foreground, 0.05)
     readonly property real tintAlpha: 0.14
     readonly property real selectedAlpha: 0.20
 

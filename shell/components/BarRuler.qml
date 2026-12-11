@@ -7,7 +7,7 @@
 // 44px tall, so the ruler may sag a pixel or two and no more.
 //
 // When the bar appears the ticks swing in from the middle, washed in the
-// wallpaper palette (Wal.color1..6), and the colour drains as they land.
+// wallpaper palette (Matugen.color1..6), and the colour drains as they land.
 
 import QtQuick
 import qs.core
@@ -57,7 +57,7 @@ Item {
     // `base` washed with one of the palette's colours, chosen by position f
     // across the ruler. The wash fades out as `intro` reaches 1.
     function spectral(base, f, a) {
-        const ramp = [Wal.color1, Wal.color2, Wal.color3, Wal.color4, Wal.color5, Wal.color6];
+        const ramp = [Matugen.color1, Matugen.color2, Matugen.color3, Matugen.color4, Matugen.color5, Matugen.color6];
         const t = clamp(f, 0, 1) * (ramp.length - 1);
         const i = Math.min(ramp.length - 2, Math.floor(t));
         const c = Qt.tint(ramp[i], Qt.alpha(ramp[i + 1], t - i));

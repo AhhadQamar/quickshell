@@ -85,18 +85,20 @@ in {
       fi
     '');
 
-    # After linkGeneration, not just writeBoundary: before it, the mkdir would
-    # make ~/.config/quickshell a real folder and, with liveReload on,
-    # home-manager could not replace it with its link.
-    home.activation.linkWalColorsQml = lib.mkIf (cfg.variant == "legacy") (lib.hm.dag.entryAfter ["linkGeneration"] ''
-      mkdir -p "$HOME/.cache/wal"
-      # Seed with real QML, not an empty file: Quickshell fails to load an
-      # empty WalColors.qml before the first `wal -i`.
-      if [ ! -s "$HOME/.cache/wal/colors.qml" ]; then
+    # The colours come from matugen (`matugen image`), which writes
+    # ~/.cache/matugen/MatugenColors.qml. Seed it with a real palette so the shell
+    # starts before the first run. The legacy config imports it as a file in its own
+    # folder, so it is linked there; the new shell reads the cache file directly.
+    # After linkGeneration, not just writeBoundary: before it, the mkdir would make
+    # ~/.config/quickshell a real folder and, with liveReload on, home-manager could
+    # not replace it with its link.
+    home.activation.linkMatugenColorsQml = lib.hm.dag.entryAfter ["linkGeneration"] ''
+      mkdir -p "$HOME/.cache/matugen"
+      if [ ! -s "$HOME/.cache/matugen/MatugenColors.qml" ]; then
         ${pkgs.coreutils}/bin/install -m 644 \
-          ${./WalColors.fallback.qml} "$HOME/.cache/wal/colors.qml"
+          ${./MatugenColors.fallback.qml} "$HOME/.cache/matugen/MatugenColors.qml"
       fi
-      ln -sfn "$HOME/.cache/wal/colors.qml" "$HOME/.config/quickshell/WalColors.qml"
-    '');
+      ${lib.optionalString (cfg.variant == "legacy") ''ln -sfn "$HOME/.cache/matugen/MatugenColors.qml" "$HOME/.config/quickshell/MatugenColors.qml"''}
+    '';
   };
 }
