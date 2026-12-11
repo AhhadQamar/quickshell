@@ -103,7 +103,9 @@ Singleton {
             ids.forEach(g => Downloads.togglePause(g));
             break;
         case Qt.Key_S:
-            if (c)
+            if (shift)
+                v.cycleSort();
+            else if (c)
                 v.tick(c.gid);
             break;
         case Qt.Key_V:

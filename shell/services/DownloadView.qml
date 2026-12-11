@@ -17,6 +17,9 @@ Singleton {
     property var ticked: ({})
     // A failed download that the next link typed here replaces
     property string relinkGid: ""
+    // How the list is ordered: by what they are doing, or by name, size, progress
+    property string sortMode: "status"
+    readonly property var sortModes: ["status", "name", "size", "progress"]
 
     readonly property var tabIds: ["all", "active", "queued", "failed", "done"]
     readonly property var tabNames: ["All", "Active", "Waiting", "Failed", "Done"]
@@ -36,8 +39,9 @@ Singleton {
             "failed": 2,
             "done": 3
         };
-        // Grouped by what they are doing; within a group, the order aria2 gave
-        return items.map((r, i) => [r, i]).filter(x => (t === "all" || x[0].group === t) && !(collapseDone && x[0].group === "done") && (q === "" || x[0].name.toLowerCase().indexOf(q) >= 0)).sort((a, b) => order[a[0].group] - order[b[0].group] || a[1] - b[1]).map(x => x[0]);
+        const m = sortMode;
+        // By default grouped by what they are doing; within a group, the order aria2 gave
+        return items.map((r, i) => [r, i]).filter(x => (t === "all" || x[0].group === t) && !(collapseDone && x[0].group === "done") && (q === "" || x[0].name.toLowerCase().indexOf(q) >= 0)).sort((a, b) => (m === "name" ? a[0].name.localeCompare(b[0].name) : (m === "size" ? b[0].total - a[0].total : (m === "progress" ? b[0].fraction - a[0].fraction : order[a[0].group] - order[b[0].group]))) || a[1] - b[1]).map(x => x[0]);
     }
     readonly property var tabLabels: tabIds.map((t, i) => tabNames[i] + (t === "all" ? "" : " " + items.filter(r => r.group === t).length))
     // Counted on all downloads, so the panel keeps its size while you filter
@@ -83,7 +87,9 @@ Singleton {
             return "New link for " + (Downloads.rowMap[relinkGid]?.name ?? "");
         if (targets.length > 1)
             return targets.length + " ticked. Keys act on all of them";
-        return linkLike ? "Press Enter to add it" : "";
+        if (linkLike)
+            return "Press Enter to add it";
+        return sortMode !== "status" ? "Sorted by " + sortMode : "";
     }
     readonly property string headLabel: Downloads.down ? "aria2 is not running" : (noteLine !== "" ? noteLine : (Downloads.stat.downloadSpeed > 0 ? "downloading" : "idle"))
     readonly property string leftText: {
@@ -123,6 +129,7 @@ Singleton {
             "state": st,
             "group": DownloadActions.group(st),
             "fraction": r.fraction,
+            "total": r.total,
             "node": node,
             "barOn": st === "downloading" || st === "paused" || st === "queued" || st === "checking" || st === "merging",
             "dimBar": st === "paused" || st === "queued",
@@ -144,7 +151,7 @@ Singleton {
 
     // The caption a row opens a group with (All tab only), and how many the group has
     function captionAt(i: int): string {
-        if (tab !== 0 || i < 0 || i >= shown.length || (i > 0 && shown[i - 1].group === shown[i].group))
+        if (tab !== 0 || sortMode !== "status" || i < 0 || i >= shown.length || (i > 0 && shown[i - 1].group === shown[i].group))
             return "";
         return ({
                 "active": "downloading",
@@ -156,6 +163,11 @@ Singleton {
 
     function captionCount(i: int): int {
         return i >= 0 && i < shown.length ? shown.filter(r => r.group === shown[i].group).length : 0;
+    }
+
+    function cycleSort(): void {
+        sortMode = sortModes[(sortModes.indexOf(sortMode) + 1) % sortModes.length];
+        Downloads.say("Sorted by " + sortMode, false);
     }
 
     function isLink(text: string): bool {

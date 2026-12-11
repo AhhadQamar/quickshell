@@ -16,6 +16,20 @@ Singleton {
     property string lastAdded: ""
     // A link on the clipboard, offered by the panel (empty when there is none)
     property string clipText: ""
+    // Which of Config.downloadFolders new downloads from the panel go to
+    property int savePick: 0
+    readonly property var saveLabels: Config.downloadFolders.map(f => f.label !== "" ? f.label : "Auto")
+
+    function saveDir(): string {
+        const p = Config.downloadFolders[savePick];
+        return p && p.dir !== "" ? Config.home + "/" + p.dir : "";
+    }
+
+    // True, so a key handler can hand the key back as used
+    function cycleSave(): bool {
+        savePick = (savePick + 1) % Config.downloadFolders.length;
+        return true;
+    }
     property bool clipSeeded: false
     // .torrent / .metalink files waiting to be read
     property var fileJobs: []
@@ -253,7 +267,7 @@ Singleton {
     // Something was dropped on the bar's disc: it is told how many downloads that made, and a
     // no is also said out loud, since the panel's own note is not on screen
     function addFromBar(text: string): void {
-        const n = addText(text, "", false, null);
+        const n = addText(text, saveDir(), false, null);
         DownloadStatus.added(n);
         if (n === 0 && Downloads.note !== "")
             Downloads.notify("Not added", Downloads.note, false);
@@ -265,7 +279,7 @@ Singleton {
         if (text === "")
             Downloads.say("Nothing to download in that", true);
         else
-            addText(text, "", true, null);
+            addText(text, saveDir(), true, null);
     }
 
     function queueFile(path: string, method: string, opts: var): void {
@@ -305,7 +319,7 @@ Singleton {
             Downloads.say("No link on the clipboard", true);
             return;
         }
-        addText(clipText, "", true, null);
+        addText(clipText, saveDir(), true, null);
         clipText = "";
     }
 

@@ -87,7 +87,7 @@ Singleton {
             "items": [
                 {
                     "k": ["A"],
-                    "d": "Write a link in the add field"
+                    "d": "Write a link in the add field (Tab: change the Save to folder)"
                 },
                 {
                     "k": ["V"],
@@ -121,6 +121,10 @@ Singleton {
                 {
                     "k": ["X"],
                     "d": "Clean up leftovers"
+                },
+                {
+                    "k": ["Shift", "S"],
+                    "d": "Sort by name, size or progress"
                 }
             ]
         },

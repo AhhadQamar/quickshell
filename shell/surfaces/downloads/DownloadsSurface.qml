@@ -57,7 +57,7 @@ Surface {
             if (gid !== "")
                 DownloadAdd.relink(gid, text);
             else
-                DownloadAdd.addText(text, "", true, null);
+                DownloadAdd.addText(text, DownloadAdd.saveDir(), true, null);
             add.flash();
         }
         leaveInput();
@@ -139,7 +139,7 @@ Surface {
             leaveInput();
             event.accepted = true;
         } else if (event.key === Qt.Key_Tab)
-            event.accepted = true;
+            event.accepted = DownloadAdd.cycleSave();
     }
 
     // The search: Enter keeps the filter and goes back to the list, Esc clears it and goes back
@@ -414,6 +414,9 @@ Surface {
             mode: DownloadView.relinkGid !== "" ? "relink" : (add.field.activeFocus || add.text !== "" ? "typing" : "clip")
             relinkName: Downloads.rowMap[DownloadView.relinkGid]?.name ?? ""
             qualityText: DownloadGrabs.qualityDef().label
+            folders: DownloadAdd.saveLabels
+            folderPick: DownloadAdd.savePick
+            onFolderClicked: i => DownloadAdd.savePick = i
             clipText: DownloadAdd.clipText
             onQualityClicked: DownloadGrabs.cycleQuality()
             onClipClicked: {

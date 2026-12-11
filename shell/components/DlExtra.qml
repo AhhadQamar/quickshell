@@ -12,6 +12,11 @@ Item {
     property string qualityText: ""
     property string clipText: ""
 
+    // "Save to" choices (labels), which one is picked
+    property var folders: []
+    property int folderPick: 0
+
+    signal folderClicked(int index)
     signal qualityClicked
     signal clipClicked
 
@@ -29,6 +34,25 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Tokens.spaceMd
 
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Save to"
+            color: Tokens.dim
+            font.pixelSize: Tokens.fsChip
+        }
+        Repeater {
+            model: root.folders
+
+            delegate: TextButton {
+                required property string modelData
+                required property int index
+
+                compact: true
+                primary: root.folderPick === index
+                text: modelData
+                onClicked: root.folderClicked(index)
+            }
+        }
         TextButton {
             compact: true
             text: "Video: " + root.qualityText
@@ -36,7 +60,7 @@ Item {
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            text: "Enter adds it  ·  Esc goes back to the list"
+            text: "Tab changes folder  ·  Enter adds"
             color: Tokens.dim
             font.pixelSize: Tokens.fsChip
         }

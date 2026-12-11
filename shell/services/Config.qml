@@ -105,6 +105,26 @@ Singleton {
     // members-only videos), e.g. "firefox". Empty: none.
     readonly property string downloadVideoCookies: ""
     readonly property var downloadVideoSites: ["youtube.com", "youtu.be", "vimeo.com", "twitch.tv", "dailymotion.com", "twitter.com", "x.com", "reddit.com", "tiktok.com", "facebook.com", "instagram.com", "bilibili.com", "rumble.com", "streamable.com", "odysee.com", "soundcloud.com", "bandcamp.com", "nicovideo.jp", "vk.com", "ok.ru"]
+    // "Save to" choices in the downloads panel, relative to $HOME. The first one (empty dir)
+    // means the folder by file type, or aria2's own default.
+    readonly property var downloadFolders: [
+        {
+            "label": "",
+            "dir": ""
+        },
+        {
+            "label": "Videos",
+            "dir": "Videos"
+        },
+        {
+            "label": "Music",
+            "dir": "Music"
+        },
+        {
+            "label": "Documents",
+            "dir": "Documents"
+        }
+    ]
     readonly property var downloadCategories: [
         {
             "name": "Videos",
