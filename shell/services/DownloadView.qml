@@ -76,10 +76,9 @@ Singleton {
         return i < 0 ? [t, ""] : [t.slice(0, i), t.slice(i + 1)];
     }
     readonly property real leftBytes: Downloads.rows.reduce((a, r) => a + (r.live && r.state !== "paused" && r.total > 0 ? Math.max(0, r.total - r.done) : 0), 0)
-    // A message that should replace the quiet "idle" above the speed, or ""
+    // A state worth saying above the speed instead of the quiet "idle", or "". Events (added,
+    // already in the list, failed) are not here: the panel shows those as a toast.
     readonly property string noteLine: {
-        if (Downloads.note !== "")
-            return Downloads.note;
         if (relinkGid !== "")
             return "New link for " + (Downloads.rowMap[relinkGid]?.name ?? "");
         if (targets.length > 1)

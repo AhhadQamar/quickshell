@@ -210,7 +210,7 @@ Surface {
             Layout.fillWidth: true
             Layout.preferredHeight: root.headH
             label: root.tip !== "" ? root.tip : DownloadView.headLabel
-            labelBad: Downloads.down || Downloads.noteIsError
+            labelBad: Downloads.down
             number: DownloadView.speedParts[0]
             unit: DownloadView.speedParts[1]
             speed: DownloadView.speedNow
@@ -271,6 +271,16 @@ Surface {
             Layout.fillHeight: true
             Layout.preferredHeight: root.bodyH
             clip: true
+
+            DlToast {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                anchors.topMargin: Tokens.spaceSm
+                z: 10
+                maxWidth: parent.width - 40
+                text: Downloads.note
+                bad: Downloads.noteIsError
+            }
 
             ListView {
                 id: list
