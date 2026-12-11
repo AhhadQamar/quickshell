@@ -26,6 +26,11 @@ Variants {
         // The focus grab below only starts once the surface has settled (see grabDelay)
         property bool grabReady: false
         readonly property real panelH: curH * reveal
+        // Nothing is open, but the on-screen display is: it hangs from the bar as a small tab
+        readonly property bool osdUp: !hosting && reveal <= 0.001 && osd.reveal > 0.001
+        readonly property bool onThisScreen: SurfaceState.focusedScreen === "" ? modelData === Quickshell.screens[0] : SurfaceState.focusedScreen === modelData.name
+        readonly property real shapeW: osdUp ? osd.wantW : curW
+        readonly property real shapeH: osdUp ? osd.wantH * osd.reveal : panelH
 
         function sourceFor(name: string): url {
             return Qt.resolvedUrl("../surfaces/" + name + "/" + name.charAt(0).toUpperCase() + name.slice(1) + "Surface.qml");
@@ -155,7 +160,7 @@ Variants {
 
         mask: Region {
             Region { item: barHit }
-            Region { item: stageHit }
+            Region { item: stageMask }
             Region { item: filletL }
             Region { item: filletR }
         }
@@ -167,12 +172,12 @@ Variants {
                 id: neck
                 anchors.fill: parent
                 z: -1
-                stageW: win.curW
-                stageH: win.panelH
+                stageW: win.shapeW
+                stageH: win.shapeH
                 // A tab hangs under the item that opened it; a stage is centred
-                centerX: win.tab && SurfaceState.anchorX >= 0 ? SurfaceState.anchorX : width / 2
-                neckRadius: win.tab ? Tokens.tabNeckR : Tokens.neckR
-                cornerRadius: win.tab ? Tokens.tabR : Tokens.stageR
+                centerX: win.tab && !win.osdUp && SurfaceState.anchorX >= 0 ? SurfaceState.anchorX : width / 2
+                neckRadius: win.tab || win.osdUp ? Tokens.tabNeckR : Tokens.neckR
+                cornerRadius: win.tab || win.osdUp ? Tokens.tabR : Tokens.stageR
             }
 
             Bar {
@@ -182,18 +187,27 @@ Variants {
                 height: Tokens.barH
             }
 
+            // What takes clicks besides the bar: the open panel and its fillets. The on-screen
+            // display's tab is left out, so clicks go through it.
+            Item {
+                id: stageMask
+                x: stageHit.x
+                y: stageHit.y
+                width: win.osdUp ? 0 : stageHit.width
+                height: stageHit.height
+            }
             Item {
                 id: filletL
                 x: neck.x0 - neck.f
                 y: Tokens.barH
-                width: neck.f
+                width: win.osdUp ? 0 : neck.f
                 height: neck.f
             }
             Item {
                 id: filletR
                 x: neck.x1
                 y: Tokens.barH
-                width: neck.f
+                width: win.osdUp ? 0 : neck.f
                 height: neck.f
             }
 
@@ -204,8 +218,8 @@ Variants {
                 // (soft text, blurry icons)
                 x: Math.round(neck.x0)
                 y: Tokens.barH
-                width: Math.round(win.curW)
-                height: Math.max(0, Math.round(win.panelH))
+                width: Math.round(win.shapeW)
+                height: Math.max(0, Math.round(win.shapeH))
                 color: "transparent"
                 topLeftRadius: 0
                 topRightRadius: 0
@@ -230,6 +244,15 @@ Variants {
                         else
                             item.forceActiveFocus();
                     }
+                }
+
+                OsdDrop {
+                    id: osd
+
+                    active: win.onThisScreen && !win.hosting && win.reveal <= 0.001
+                    // Centred in the tab, which is the width of the display itself
+                    x: (parent.width - width) / 2
+                    y: (opacity - 1) * 8
                 }
 
                 // A surface that cannot load says so, instead of an empty stage.

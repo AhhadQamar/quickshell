@@ -1,4 +1,4 @@
-// What the on-screen display (standalone/Osd.qml) shows, and when. It watches the
+// What the on-screen display (host/OsdDrop.qml) shows, and when. It watches the
 // things that change without the shell being asked (volume and mute, brightness, the
 // microphone's mute switch, Caps and Num Lock, do not disturb) and calls `show(kind)`.
 // Volume and brightness are LEVELS (a meter at the value); the rest are SWITCHES (the

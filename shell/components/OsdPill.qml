@@ -1,16 +1,16 @@
-// The pill the on-screen display shows: a round chip with the picture, what is changing
+// What the on-screen display shows, drawn flat (the box around it is the bar's own outline,
+// see host/OsdDrop): a round chip with the picture, what is changing
 // (and on which device) over a segmented meter, and the reading at the right end. The
 // same pill serves a level (volume, brightness: the meter is the value, the reading a
 // number) and a switch (the meter is full when on and empty when off, the reading a word).
 // Plain values only: services/OsdState feeds it through standalone/Osd.qml.
 //
-// `appear` is the entrance (0 hidden, 1 in place): it rises a little, grows and fades in.
-// `pulse()` gives the chip a quick swell; the window calls it on every step.
+// `pulse()` gives the chip a quick swell; the host calls it on every step.
 import QtQuick
 import QtQuick.Layouts
 import qs.core
 
-Rectangle {
+Item {
     id: root
 
     // "volume", "brightness", "mic", "caps", "num" or "dnd"
@@ -28,7 +28,6 @@ Rectangle {
     property real level: 0
     // For the lock keys, which have no picture
     property string letter: ""
-    property real appear: 1
 
     readonly property color tone: dimmed ? Tokens.dim : (over ? Tokens.critical : Tokens.accent)
 
@@ -36,17 +35,8 @@ Rectangle {
         kick.restart();
     }
 
-    implicitWidth: 340
+    implicitWidth: 300
     implicitHeight: 56
-    radius: Tokens.barR
-    color: Tokens.surface
-    border.width: 1
-    border.color: Tokens.outline
-    opacity: Math.min(1, appear)
-    scale: 0.96 + 0.04 * appear
-    transform: Translate {
-        y: (1 - root.appear) * 14
-    }
 
     Component {
         id: speaker
@@ -68,13 +58,14 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.margins: Tokens.spaceLg
         spacing: Tokens.spaceLg
 
         Chip {
             id: chip
 
             Layout.alignment: Qt.AlignVCenter
+            Layout.preferredWidth: 32
+            Layout.preferredHeight: 32
             size: 32
             active: !root.dimmed
             underline: false

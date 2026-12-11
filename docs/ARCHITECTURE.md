@@ -139,12 +139,13 @@ All of it talks to aria2 over JSON-RPC (`services/Downloads`) and is split by jo
 
 ## The on-screen display
 
-A pill low in the middle of the focused screen, shown for a moment when the volume, brightness, microphone mute,
+A small tab that hangs from the middle of the bar on the focused screen (drawn with the same outline as a panel, so it reads as part of the bar), shown for a moment when the volume, brightness, microphone mute,
 Caps Lock, Num Lock or do not disturb changes. It has no IPC and no bind: it watches the values.
 
 - `services/OsdState` decides what to show and when (`show(kind)`, the hide timers, the quiet rules: nothing for the
   first moments after start, for a change that only follows a new default device, for do not disturb while the centre is
   open, or for volume and brightness while the volume tab is open). `services/LockKeys` reads the keyboard LEDs.
-- `components/OsdPill` is the picture (chip, title and device, segmented meter, reading) and takes plain values.
-- `standalone/Osd.qml` is the click-through window; it moves the meter and runs the entrance.
+- `components/OsdPill` is the picture (chip, title and device, segmented meter, reading), drawn flat, and takes plain values.
+- `host/OsdDrop.qml` sits inside the host's stage clip: it runs the entrance, moves the meter and sizes the tab. The host
+  draws the outline and leaves the tab out of its input mask, so clicks go through. A panel that opens takes over.
 - Try it without touching the real controls: `QS_DEV=1 qs -p shell`, then `qs -p shell ipc call dev osd caps`.

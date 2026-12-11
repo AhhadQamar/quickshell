@@ -12,7 +12,6 @@ ShellRoot {
     // Keeps watching aria2 (and the bar's network disc up to date) while the panel is closed
     Component.onCompleted: Downloads.start()
     Toasts {}
-    Osd {}
 
     // Fake states and a status dump for development: see host/DevIpc.qml
     DevIpc {}
