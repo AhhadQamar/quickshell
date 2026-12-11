@@ -1,12 +1,11 @@
 // The download center, over services/Downloads (aria2) and services/DownloadView.
 // One wide card, like the old shell's: the speed big over a hill of the last minute, tabs with
 // tool buttons, the list hung off a spine (a node per download, a caption per group; the row
-// under the cursor shows a ruler and its actions), and at the bottom a field to add links
-// with and one to search with.
-//
-// Focus starts in the search field: typing filters, a pasted link plus Enter adds it. The add
-// field (Ctrl+N, or a click) takes links without the search getting in the way. Shortcuts are
-// listed by the "?" button or the ? key (see DlHelp).
+// under the cursor shows a ruler and its actions). Two separate fields side by side at the
+// bottom: the add bar and a search pill. As in the old panel the list holds the keyboard:
+// plain keys act on downloads (see DownloadActions.plain), A goes to the add bar and / to the
+// search, and Enter or Esc come back to the list. Shortcuts are listed by the "?" button or
+// the ? key (see DlHelp).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -20,50 +19,48 @@ Surface {
 
     readonly property int pad: Tokens.panelPad
     readonly property int gap: Tokens.spaceMd
-    readonly property int headH: 112
+    // Tall while something moves (the graph needs room), short when everything is still
+    readonly property int headH: Downloads.running > 0 || DownloadView.speedNow > 0 ? 112 : 88
     readonly property int barH: 28
-    readonly property int footH: Tokens.searchH + 2
-    readonly property int extraH: 28
+    // The add bar grows with a long link, up to a few lines
+    readonly property int footH: Math.max(Tokens.searchH + 6, add.wantH)
     property bool showHelp: false
-    // Open on a row (a second click or Ctrl+I): its details show under it
+    // Open on a row (Enter, or a second click): its details show under it
     property string expandedGid: ""
     property string tip: ""
     readonly property bool sheetOpen: showHelp || DownloadPreview.open || DownloadTorrent.open
-    // Under the list: the video quality while writing a link, the clipboard's link otherwise
+    // The line above the fields: the copied link on offer, or the quality while a link is written
+    readonly property int extraH: 30
     readonly property bool extraOn: !sheetOpen && (add.field.activeFocus || add.text !== "" || DownloadAdd.clipText !== "")
-    readonly property int chrome: pad * 2 + headH + barH + 1 + footH + gap * 5 + (extraOn ? extraH + gap : 0)
+    readonly property int chrome: pad * 2 + headH + barH + 1 + footH + gap * 4 + (extraOn ? extraH + gap : 0)
     readonly property int sheetMin: showHelp ? 404 : (DownloadTorrent.open ? 296 : (DownloadPreview.open ? 250 : 0))
     readonly property int bodyH: Math.max(sheetMin, Math.min(Math.max(130, list.contentHeight + 4), Math.max(130, Tokens.maxStageH - chrome)))
 
-    focusItem: search.field
+    focusItem: keys
     title: "Downloads"
     modal: false
     preferredWidth: 740
     preferredHeight: chrome + bodyH
 
-    // Do the natural thing to a download: open it, retry it, or pause or resume it
-    function activate(c: var): void {
-        if (c.state === "done" || c.state === "seeding")
-            Downloads.open(c.gid);
-        else if (c.state === "failed")
-            Downloads.retry(c.gid);
-        else
-            Downloads.togglePause(c.gid);
+    // Back to the list: it has the keyboard, and A or / go to the fields
+    function leaveInput(): void {
+        DownloadView.relinkGid = "";
+        keys.forceActiveFocus();
     }
 
-    // The add field's Enter: a link, or the new link of a failed download
-    function submitAdd(): void {
-        const v = DownloadView;
-        if (v.relinkGid !== "") {
-            if (DownloadAdd.relink(v.relinkGid, add.text)) {
-                add.text = "";
-                v.relinkGid = "";
-                add.flash();
-            }
-        } else if (DownloadAdd.addText(add.text, "", true, null) > 0 || DownloadPreview.busy) {
-            add.text = "";
+    // Enter in the add bar: add the link, or make it the new link of a failed download
+    function submit(): void {
+        const text = add.text;
+        const gid = DownloadView.relinkGid;
+        add.text = "";
+        if (text.trim() !== "") {
+            if (gid !== "")
+                DownloadAdd.relink(gid, text);
+            else
+                DownloadAdd.addText(text, "", true, null);
             add.flash();
         }
+        leaveInput();
     }
 
     // A click on a row: choose it; on the chosen one, open or close its details; with Ctrl, tick it
@@ -78,92 +75,92 @@ Surface {
             expandedGid = expandedGid === gid ? "" : gid;
         else
             v.cursor = i;
-        search.field.forceActiveFocus();
+        leaveInput();
     }
 
-    // Ctrl+letter acts on the chosen download (the fields keep the plain letters)
-    function act(event): bool {
+    // A key while the list has the keyboard
+    function handleKey(event): void {
         const v = DownloadView;
+        const k = event.key;
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
         const c = v.chosen;
+        event.accepted = true;
         if (DownloadTorrent.key(event) || DownloadPreview.key(event))
-            return true;
-        const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
-        // "?" on an empty field shows or hides the keys (in a field with text it is a character)
-        if (event.text === "?" && (add.field.activeFocus ? add.text : search.text) === "") {
-            showHelp = !showHelp;
-            return true;
-        }
-        // A link typed or pasted into the search field is added with Enter
-        if (isEnter && v.linkLike) {
-            if (DownloadAdd.addText(search.text, "", true, null) > 0 || DownloadPreview.busy)
+            return;
+        if (k === Qt.Key_Escape) {
+            if (showHelp)
+                showHelp = false;
+            else if (DownloadSchedule.actionLeft > 0)
+                DownloadSchedule.cancelAction();
+            else if (Object.keys(v.ticked).length > 0)
+                v.ticked = {};
+            else if (expandedGid !== "")
+                expandedGid = "";
+            else if (search.text !== "")
                 search.text = "";
-            return true;
+            else
+                root.closeRequested();
+            return;
         }
-        if (event.key === Qt.Key_Delete) {
-            v.targets.forEach(g => Downloads.remove(g));
-            v.ticked = {};
-        } else if (isEnter) {
-            if (!c)
-                return false;
-            activate(c);
-        } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && search.text === "" && !add.field.activeFocus) {
-            v.pickTab((v.tab + (event.key === Qt.Key_Right ? 1 : v.tabIds.length - 1)) % v.tabIds.length);
-        } else if (event.modifiers & Qt.ControlModifier) {
-            if (event.key === Qt.Key_Space && c)
-                v.tick(c.gid);
-            else if (event.key === Qt.Key_A)
+        if (showHelp) {
+            showHelp = false;
+            return;
+        }
+        if (ctrl) {
+            if (k === Qt.Key_A)
                 v.tickAll();
-            else if (event.key === Qt.Key_N)
-                add.field.forceActiveFocus();
-            else if (event.key === Qt.Key_I && c)
-                expandedGid = expandedGid === c.gid ? "" : c.gid;
-            else if (event.key === Qt.Key_G)
-                DownloadGrabs.grabLink(search.text !== "" ? search.text : DownloadAdd.clipText);
-            else if (event.key === Qt.Key_E && c)
-                startRelink(c);
-            else if (!DownloadActions.key(event, c, v.targets))
-                return false;
-        } else {
-            return false;
+            else
+                event.accepted = false;
+            return;
         }
-        return true;
+        if (k === Qt.Key_A) {
+            v.relinkGid = "";
+            add.field.forceActiveFocus();
+        } else if (k === Qt.Key_Slash)
+            search.field.forceActiveFocus();
+        else if (k === Qt.Key_E)
+            startRelink(c);
+        else if (k === Qt.Key_Question || event.text === "?")
+            showHelp = true;
+        else if (k === Qt.Key_Return || k === Qt.Key_Enter) {
+            if (c)
+                expandedGid = expandedGid === c.gid ? "" : c.gid;
+        } else if (!DownloadActions.plain(event, c, v.targets))
+            event.accepted = false;
     }
 
-    // Keys of the search field (isAdd false) and the add field (isAdd true)
-    function onKey(event, isAdd: bool): void {
-        const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
-        if (isAdd && isEnter) {
-            submitAdd();
-        } else if (isAdd && event.key === Qt.Key_Escape) {
-            if (add.text !== "" || DownloadView.relinkGid !== "") {
-                add.text = "";
-                DownloadView.relinkGid = "";
-            } else
-                search.field.forceActiveFocus();
-        } else if (act(event)) {
-            // handled
-        } else {
-            const intent = Nav.read(event, true);
-            if (intent === "down" || intent === "next")
-                DownloadView.move(1);
-            else if (intent === "up" || intent === "prev")
-                DownloadView.move(-1);
-            else if (event.key === Qt.Key_Escape) {
-                if (showHelp)
-                    showHelp = false;
-                else if (search.text !== "")
-                    search.text = "";
-                else
-                    root.closeRequested();
-            } else
-                return;
-        }
+    // The add bar: Enter adds and goes back to the list, Esc clears it and goes back
+    function addKey(event): void {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            submit();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Escape) {
+            add.text = "";
+            leaveInput();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Tab)
+            event.accepted = true;
+    }
+
+    // The search: Enter keeps the filter and goes back to the list, Esc clears it and goes back
+    function searchKey(event): void {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            leaveInput();
+        } else if (event.key === Qt.Key_Escape) {
+            search.text = "";
+            leaveInput();
+        } else if (event.key === Qt.Key_Down)
+            DownloadView.move(1);
+        else if (event.key === Qt.Key_Up)
+            DownloadView.move(-1);
+        else
+            return;
         event.accepted = true;
     }
 
     function startRelink(c: var): void {
-        if (c.state !== "failed") {
-            Downloads.say("A new link is for a failed download: choose one first", true);
+        if (!c || !c.relinkable) {
+            Downloads.say("A new link is for a failed download with a link: choose one first", true);
             return;
         }
         DownloadView.relinkGid = c.gid;
@@ -177,6 +174,11 @@ Surface {
         property: "query"
         value: search.text
     }
+    Binding {
+        target: DownloadView
+        property: "draft"
+        value: add.text
+    }
 
     Component.onCompleted: {
         DownloadView.reset();
@@ -185,10 +187,18 @@ Surface {
         DownloadTorrent.next();
     }
 
-    // A click on the gaps between things takes the keys back from the add field
+    // The list holds the keyboard
+    Item {
+        id: keys
+
+        focus: true
+        Keys.onPressed: event => root.handleKey(event)
+    }
+
+    // A click on the gaps between things hands the keys back to the list
     MouseArea {
         anchors.fill: parent
-        onClicked: search.field.forceActiveFocus()
+        onClicked: root.leaveInput()
     }
 
     ColumnLayout {
@@ -199,7 +209,7 @@ Surface {
         DlHead {
             Layout.fillWidth: true
             Layout.preferredHeight: root.headH
-            label: DownloadView.headLabel
+            label: root.tip !== "" ? root.tip : DownloadView.headLabel
             labelBad: Downloads.down || Downloads.noteIsError
             number: DownloadView.speedParts[0]
             unit: DownloadView.speedParts[1]
@@ -223,7 +233,6 @@ Surface {
             Layout.preferredHeight: root.barH
             labels: DownloadView.tabLabels
             selected: DownloadView.tab
-            note: root.tip !== "" ? root.tip : (Object.keys(DownloadView.ticked).length > 0 ? Object.keys(DownloadView.ticked).length + " ticked" : "")
             tools: DownloadActions.tools
             helpOn: root.showHelp
             onPicked: index => DownloadView.pickTab(index)
@@ -397,33 +406,36 @@ Surface {
             qualityText: DownloadGrabs.qualityDef().label
             clipText: DownloadAdd.clipText
             onQualityClicked: DownloadGrabs.cycleQuality()
-            onClipClicked: DownloadAdd.pasteClipboard()
+            onClipClicked: {
+                DownloadAdd.pasteClipboard();
+                root.leaveInput();
+            }
         }
 
-        // The add field and the search
+        // The add bar and the search: two pills side by side
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: root.footH
             spacing: Tokens.spaceMd
 
-            AddPill {
+            AddBar {
                 id: add
 
                 Layout.fillWidth: true
                 Layout.preferredWidth: 3
                 Layout.fillHeight: true
                 placeholder: DownloadView.relinkGid !== "" ? "Paste the new link, or a copied cURL command" : "Paste a link, magnet or curl command"
-                onKeyPressed: event => root.onKey(event, true)
+                relink: DownloadView.relinkGid !== ""
+                onKeyPressed: event => root.addKey(event)
             }
-            SearchPill {
+            DlSearch {
                 id: search
 
                 Layout.fillWidth: true
                 Layout.preferredWidth: 2
                 Layout.fillHeight: true
-                placeholder: "Search"
-                trailing: DownloadView.query.trim() !== "" ? String(DownloadView.shown.length) : ""
-                onKeyPressed: event => root.onKey(event, false)
+                trailing: DownloadView.filterText !== "" ? DownloadView.shown.length + " found" : ""
+                onKeyPressed: event => root.searchKey(event)
             }
         }
     }

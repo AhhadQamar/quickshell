@@ -1,5 +1,5 @@
 // The tab line of the downloads panel: tabs as plain text with a hairline under the open one,
-// a note in the middle (the tooltip of whatever is under the pointer), and round tool buttons.
+// and round tool buttons.
 import QtQuick
 import qs.core
 
@@ -8,8 +8,6 @@ Item {
 
     property var labels: []
     property int selected: 0
-    // The note in the middle
-    property string note: ""
     // Buttons: {glyph, on, tip, go}
     property var tools: []
     property bool helpOn: false
@@ -106,19 +104,6 @@ Item {
                 easing.type: Tokens.easeMove
             }
         }
-    }
-
-    Label {
-        anchors.left: tabRow.right
-        anchors.leftMargin: 14
-        anchors.right: toolRow.left
-        anchors.rightMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
-        horizontalAlignment: Text.AlignRight
-        text: root.note
-        color: Tokens.dim
-        font.pixelSize: Tokens.fsChip
-        elide: Text.ElideRight
     }
 
     Row {

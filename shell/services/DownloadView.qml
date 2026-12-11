@@ -20,13 +20,15 @@ Singleton {
 
     readonly property var tabIds: ["all", "active", "queued", "failed", "done"]
     readonly property var tabNames: ["All", "Active", "Waiting", "Failed", "Done"]
+    // What filters the list: what is typed in the search
+    readonly property string filterText: query.trim()
     readonly property var items: Downloads.rows.map(r => describe(r))
     // More than three finished ones fold into one line at the end of the All tab (until you
     // search); a few are better shown than hidden behind a line
-    readonly property bool collapseDone: tab === 0 && query.trim() === "" && items.filter(i => i.group === "done").length > 3
+    readonly property bool collapseDone: tab === 0 && filterText === "" && items.filter(i => i.group === "done").length > 3
     readonly property int doneHidden: collapseDone ? items.filter(i => i.group === "done").length : 0
     readonly property var shown: {
-        const q = query.toLowerCase().trim();
+        const q = filterText.toLowerCase();
         const t = tabIds[tab];
         const order = {
             "active": 0,
@@ -46,7 +48,9 @@ Singleton {
         return t.length > 0 ? t : (chosen ? [chosen.gid] : []);
     }
     readonly property bool idle: items.length === 0
-    readonly property bool linkLike: /^\s*(magnet:|https?:|ftp:|sftp:|curl\s|\/.+\.(torrent|metalink|meta4)\b)/i.test(query)
+    // The add field's text, and whether it is something the add field takes
+    property string draft: ""
+    readonly property bool linkLike: isLink(draft)
 
     // The speed history as heights 0..1, the fastest sample being 1
     readonly property var speedHistory: {
@@ -155,7 +159,12 @@ Singleton {
         return i >= 0 && i < shown.length ? shown.filter(r => r.group === shown[i].group).length : 0;
     }
 
+    function isLink(text: string): bool {
+        return /^\s*(magnet:|https?:|ftp:|sftp:|curl\s|\/.+\.(torrent|metalink|meta4)\b)/i.test(text);
+    }
+
     function reset(): void {
+        draft = "";
         query = "";
         tab = 0;
         cursor = 0;

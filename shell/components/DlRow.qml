@@ -3,7 +3,7 @@
 // failed, a small grey dot when it is done). Beside the node: the name and what it is up to, a
 // hairline of progress along the bottom, and on the right either its speed or, under the pointer
 // or the cursor, its actions. The row under the cursor lifts into a glass card and swaps the
-// hairline for a ruler. A second click (or Ctrl+I) opens the details under it. The first row of
+// hairline for a ruler. A second click (or Enter) opens the details under it. The first row of
 // a group also carries the group's caption.
 import QtQuick
 import qs.core

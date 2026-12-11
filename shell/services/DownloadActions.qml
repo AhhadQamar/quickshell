@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import qs.core
 
-// What the panel's Ctrl+key shortcuts do to the chosen (or ticked) downloads, plus the detail
+// What the panel's plain keys do to the chosen (or ticked) downloads, plus the detail
 // sheet and copying a link. The panel owns what is chosen and typed; this only acts.
 
 Singleton {
@@ -57,47 +57,132 @@ Singleton {
 
     // The Ctrl+key shortcuts. `c`: the chosen row (or null); `ids`: what to act on (the ticked
     // rows, else the chosen one). Returns true when the key was used.
-    function key(event: var, c: var, ids: var): bool {
+    // A plain key pressed while the list has the keyboard (the way the old panel worked):
+    // choosing, tabs, and what acts on the chosen or ticked downloads. `c` is the chosen
+    // download or null, `ids` the gids a key acts on. True when the key was ours.
+    function plain(event: var, c: var, ids: var): bool {
+        const v = DownloadView;
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
-        const k = event.key;
-        if (k === Qt.Key_P && shift)
-            DownloadSchedule.pauseAllToggle();
-        else if (k === Qt.Key_P)
+        switch (event.key) {
+        case Qt.Key_Down:
+        case Qt.Key_J:
+            v.move(1);
+            break;
+        case Qt.Key_Up:
+        case Qt.Key_K:
+            v.move(-1);
+            break;
+        case Qt.Key_PageDown:
+            v.move(6);
+            break;
+        case Qt.Key_PageUp:
+            v.move(-6);
+            break;
+        case Qt.Key_Home:
+            v.cursor = 0;
+            break;
+        case Qt.Key_End:
+            v.cursor = Math.max(0, v.shown.length - 1);
+            break;
+        case Qt.Key_L:
+            if (shift)
+                DownloadQueue.cycleGlobal("max-overall-download-limit");
+            else
+                v.pickTab((v.tab + 1) % v.tabIds.length);
+            break;
+        case Qt.Key_Right:
+        case Qt.Key_Tab:
+            v.pickTab((v.tab + 1) % v.tabIds.length);
+            break;
+        case Qt.Key_Left:
+        case Qt.Key_Backtab:
+        case Qt.Key_H:
+            v.pickTab((v.tab + v.tabIds.length - 1) % v.tabIds.length);
+            break;
+        case Qt.Key_Space:
             ids.forEach(g => Downloads.togglePause(g));
-        else if (k === Qt.Key_R && shift)
-            DownloadAdd.retryAllFailed();
-        else if (k === Qt.Key_R)
-            ids.forEach(g => Downloads.retry(g));
-        else if (k === Qt.Key_T && c)
-            DownloadTorrent.openFor(c.gid);
-        else if ((k === Qt.Key_Up || k === Qt.Key_Down) && c)
-            DownloadQueue.move(c.gid, shift ? "top" : (k === Qt.Key_Up ? "up" : "down"));
-        else if (k === Qt.Key_M && c)
-            DownloadQueue.cycleLimit(c.gid);
-        else if (k === Qt.Key_L)
-            DownloadQueue.cycleGlobal(shift ? "max-overall-upload-limit" : "max-overall-download-limit");
-        else if (k === Qt.Key_Plus || k === Qt.Key_Equal)
+            break;
+        case Qt.Key_S:
+            if (c)
+                v.tick(c.gid);
+            break;
+        case Qt.Key_V:
+            DownloadAdd.pasteClipboard();
+            break;
+        case Qt.Key_G:
+            DownloadGrabs.grabLink(DownloadAdd.clipText);
+            break;
+        case Qt.Key_Delete:
+        case Qt.Key_Backspace:
+            ids.forEach(g => Downloads.remove(g));
+            v.ticked = {};
+            break;
+        case Qt.Key_R:
+            if (shift)
+                DownloadAdd.retryAllFailed();
+            else
+                ids.forEach(g => Downloads.retry(g));
+            break;
+        case Qt.Key_U:
+            if (c)
+                DownloadQueue.move(c.gid, "up");
+            break;
+        case Qt.Key_D:
+            if (c)
+                DownloadQueue.move(c.gid, "down");
+            break;
+        case Qt.Key_T:
+            if (c && shift)
+                DownloadQueue.move(c.gid, "top");
+            break;
+        case Qt.Key_M:
+            if (c)
+                DownloadQueue.cycleLimit(c.gid);
+            break;
+        case Qt.Key_Plus:
+        case Qt.Key_Equal:
             DownloadQueue.stepParallel(1);
-        else if (k === Qt.Key_Minus)
+            break;
+        case Qt.Key_Minus:
+        case Qt.Key_Underscore:
             DownloadQueue.stepParallel(-1);
-        else if (k === Qt.Key_S)
-            DownloadSchedule.setSchedule(!DownloadSchedule.schedOn);
-        else if (k === Qt.Key_W)
-            DownloadSchedule.cycleWhenDone();
-        else if (k === Qt.Key_X)
-            DownloadCleanup.start();
-        else if (k === Qt.Key_Q)
-            DownloadGrabs.cycleQuality();
-        else if (k === Qt.Key_O && c)
-            Downloads.reveal(c.gid);
-        else if (k === Qt.Key_D)
+            break;
+        case Qt.Key_O:
+            if (c)
+                Downloads.open(c.gid);
+            break;
+        case Qt.Key_F:
+            if (c)
+                Downloads.reveal(c.gid);
+            break;
+        case Qt.Key_Y:
+            if (c)
+                copyLink(c.gid);
+            break;
+        case Qt.Key_P:
+            if (shift)
+                DownloadSchedule.pauseAllToggle();
+            else if (c)
+                DownloadTorrent.openFor(c.gid);
+            break;
+        case Qt.Key_C:
             Downloads.clearFinished();
-        else if (k === Qt.Key_I && c)
-            detail(c.gid);
-        else if (k === Qt.Key_Y && c)
-            copyLink(c.gid);
-        else
+            break;
+        case Qt.Key_Z:
+            DownloadSchedule.setSchedule(!DownloadSchedule.schedOn);
+            break;
+        case Qt.Key_W:
+            DownloadSchedule.cycleWhenDone();
+            break;
+        case Qt.Key_Q:
+            DownloadGrabs.cycleQuality();
+            break;
+        case Qt.Key_X:
+            DownloadCleanup.start();
+            break;
+        default:
             return false;
+        }
         return true;
     }
 

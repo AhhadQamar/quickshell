@@ -36,7 +36,7 @@ ListView Loader Math MouseArea MultiEffect NumberAnimation Number Object PanelWi
 PathAngleArc PathArc PathCubic PathLine PathMove PathPolyline PathQuad LinearGradient PauseAnimation ScriptModel PathSvg Pipewire Process PropertyAnimation
 PwObjectTracker Qt QtObject Quickshell Rectangle Region Repeater Rotation Row RowLayout Scope
 SequentialAnimation RadialGradient Shape ShapePath ShellRoot Singleton StdioCollector String SystemClock SystemTray
-TapHandler Text TextInput TextMetrics Timer Translate UPower UPowerDeviceState Variants WheelHandler
+TapHandler Text TextEdit TextInput TextMetrics Timer Translate UPower UPowerDeviceState Variants WheelHandler
 WlrLayershell Mpris Grid QsMenuAnchor RotationAnimator Socket SplitParser
 """.split())
 

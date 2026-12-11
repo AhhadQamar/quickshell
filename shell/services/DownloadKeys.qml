@@ -3,7 +3,8 @@ import QtQuick
 import Quickshell
 
 // The keys of the downloads panel, as the "?" sheet lists them: groups, each with its keys
-// and what they do (kept short: the sheet has two columns).
+// and what they do (kept short: the sheet has two columns). They work while the list has the
+// keyboard, as in the old panel; A and / go to the fields, and Enter or Esc come back.
 
 Singleton {
     readonly property var groups: [
@@ -19,7 +20,7 @@ Singleton {
                     "d": "Switch tab"
                 },
                 {
-                    "k": ["Ctrl", "Space"],
+                    "k": ["S"],
                     "d": "Tick one (keys then act on all ticked)"
                 },
                 {
@@ -27,12 +28,16 @@ Singleton {
                     "d": "Tick all shown"
                 },
                 {
-                    "k": ["Ctrl", "I"],
+                    "k": ["Enter"],
                     "d": "Show or hide its details"
                 },
                 {
+                    "k": ["/"],
+                    "d": "Search"
+                },
+                {
                     "k": ["Esc"],
-                    "d": "Clear the search, then close"
+                    "d": "Back out: untick, clear, close"
                 }
             ]
         },
@@ -40,36 +45,36 @@ Singleton {
             "title": "Act on it",
             "items": [
                 {
-                    "k": ["Enter"],
-                    "d": "Open, retry, pause or resume"
-                },
-                {
-                    "k": ["Ctrl", "P"],
+                    "k": ["Space"],
                     "d": "Pause or resume"
                 },
                 {
-                    "k": ["Ctrl", "R"],
+                    "k": ["R"],
                     "d": "Retry a failed one"
                 },
                 {
-                    "k": ["Ctrl", "E"],
+                    "k": ["E"],
                     "d": "New link for a failed one"
                 },
                 {
-                    "k": ["Ctrl", "O"],
+                    "k": ["O"],
+                    "d": "Open the file"
+                },
+                {
+                    "k": ["F"],
                     "d": "Show in the file manager"
                 },
                 {
-                    "k": ["Ctrl", "Y"],
+                    "k": ["Y"],
                     "d": "Copy its link"
                 },
                 {
-                    "k": ["Ctrl", "T"],
+                    "k": ["P"],
                     "d": "Choose the files of a torrent"
                 },
                 {
-                    "k": ["Ctrl", "↑", "↓"],
-                    "d": "Move in the queue (Shift: to the top)"
+                    "k": ["U", "D"],
+                    "d": "Move in the queue (Shift T: to the top)"
                 },
                 {
                     "k": ["Del"],
@@ -81,15 +86,19 @@ Singleton {
             "title": "Add",
             "items": [
                 {
-                    "k": ["Ctrl", "N"],
+                    "k": ["A"],
                     "d": "Write a link in the add field"
                 },
                 {
-                    "k": ["Ctrl", "G"],
-                    "d": "Grab the video behind a link"
+                    "k": ["V"],
+                    "d": "Add the copied link"
                 },
                 {
-                    "k": ["Ctrl", "Q"],
+                    "k": ["G"],
+                    "d": "Grab the video behind the copied link"
+                },
+                {
+                    "k": ["Q"],
                     "d": "Video quality for new grabs"
                 }
             ]
@@ -98,19 +107,19 @@ Singleton {
             "title": "Everything at once",
             "items": [
                 {
-                    "k": ["Ctrl", "Shift", "P"],
+                    "k": ["Shift", "P"],
                     "d": "Pause or resume all"
                 },
                 {
-                    "k": ["Ctrl", "Shift", "R"],
+                    "k": ["Shift", "R"],
                     "d": "Retry every failed one"
                 },
                 {
-                    "k": ["Ctrl", "D"],
+                    "k": ["C"],
                     "d": "Clear the finished ones"
                 },
                 {
-                    "k": ["Ctrl", "X"],
+                    "k": ["X"],
                     "d": "Clean up leftovers"
                 }
             ]
@@ -119,23 +128,23 @@ Singleton {
             "title": "Limits and schedule",
             "items": [
                 {
-                    "k": ["Ctrl", "M"],
+                    "k": ["M"],
                     "d": "Speed limit for this one"
                 },
                 {
-                    "k": ["Ctrl", "L"],
-                    "d": "Download limit (Shift: upload)"
+                    "k": ["Shift", "L"],
+                    "d": "Download speed limit"
                 },
                 {
-                    "k": ["Ctrl", "+", "-"],
+                    "k": ["+", "-"],
                     "d": "How many at once"
                 },
                 {
-                    "k": ["Ctrl", "S"],
+                    "k": ["Z"],
                     "d": "Schedule on or off"
                 },
                 {
-                    "k": ["Ctrl", "W"],
+                    "k": ["W"],
                     "d": "When finished: nothing, sleep, shut down"
                 }
             ]
