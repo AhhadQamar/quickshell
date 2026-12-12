@@ -107,24 +107,40 @@ Item {
                     font.pixelSize: Tokens.fsCaption
                 }
             }
-            Rectangle {
+            // The one under the keys gets the shell's ruler; the others a hairline
+            Item {
                 width: parent.width
-                height: 3
-                radius: 1.5
-                color: Tokens.trackLine
+                height: 10
 
                 Rectangle {
-                    width: parent.width * Math.max(0.02, Math.min(1, root.frac))
-                    height: parent.height
-                    radius: 1.5
-                    color: root.tint
+                    visible: !root.current
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 2
+                    radius: 1
+                    color: Tokens.trackLine
 
-                    Behavior on width {
-                        NumberAnimation {
-                            duration: Tokens.moveMs
-                            easing.type: Tokens.easeMove
+                    Rectangle {
+                        width: parent.width * Math.max(0.02, Math.min(1, root.frac))
+                        height: parent.height
+                        radius: 1
+                        color: root.tint
+
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: Tokens.moveMs
+                                easing.type: Tokens.easeMove
+                            }
                         }
                     }
+                }
+                ProgressRule {
+                    visible: root.current
+                    anchors.fill: parent
+                    value: Math.max(0.02, Math.min(1, root.frac))
+                    lens: 6
+                    lit: Qt.alpha(root.tint, 0.85)
+                    markColor: root.tint
                 }
             }
         }

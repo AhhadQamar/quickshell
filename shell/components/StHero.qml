@@ -27,8 +27,8 @@ RowLayout {
         Label {
             text: root.total
             font.pixelSize: Tokens.fsHuge
-            font.weight: Font.DemiBold
-            font.letterSpacing: -1
+            font.weight: Font.Light
+            font.letterSpacing: -1.5
             color: root.over ? Tokens.critical : Tokens.text
         }
         Label {
@@ -38,29 +38,18 @@ RowLayout {
             color: root.over ? Tokens.critical : Tokens.dim
             font.pixelSize: Tokens.fsMeta
         }
-        Rectangle {
+        // The goal, as the shell's ruler: lit up to how far the day has got
+        ProgressRule {
             Layout.fillWidth: true
-            Layout.topMargin: Tokens.spaceSm
-            Layout.bottomMargin: Tokens.spaceSm
             Layout.maximumWidth: 260
+            Layout.topMargin: Tokens.spaceSm
+            Layout.bottomMargin: Tokens.spaceXs
             visible: root.goalFrac >= 0
-            implicitHeight: 4
-            radius: 2
-            color: Tokens.trackLine
-
-            Rectangle {
-                width: parent.width * Math.max(0.01, Math.min(1, root.goalFrac))
-                height: parent.height
-                radius: 2
-                color: root.over ? Tokens.critical : Tokens.accent
-
-                Behavior on width {
-                    NumberAnimation {
-                        duration: Tokens.moveMs
-                        easing.type: Tokens.easeMove
-                    }
-                }
-            }
+            implicitHeight: 12
+            value: Math.min(1, root.goalFrac)
+            lens: 5
+            lit: Qt.alpha(root.over ? Tokens.critical : Tokens.accent, 0.85)
+            markColor: root.over ? Tokens.critical : Tokens.accent
         }
         Label {
             Layout.fillWidth: true

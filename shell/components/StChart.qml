@@ -97,16 +97,7 @@ Item {
                 radius: Math.min(width / 2, 3)
                 antialiasing: true
                 opacity: slot.v > 0 ? 1 : 0.6
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0
-                        color: slot.over ? Tokens.critical : Tokens.accent
-                    }
-                    GradientStop {
-                        position: 1
-                        color: Qt.alpha(slot.over ? Tokens.critical : Tokens.accent, slot.marked || slot.index === root.nowIndex ? 0.7 : 0.32)
-                    }
-                }
+                color: slot.over ? Tokens.critical : (slot.marked || slot.index === root.nowIndex ? Tokens.accent : Qt.alpha(Tokens.accent, 0.4))
 
                 Behavior on opacity {
                     NumberAnimation {
