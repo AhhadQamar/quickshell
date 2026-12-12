@@ -17,6 +17,8 @@ Item {
     property int nowIndex: -1
     property int mark: -1
     property string dataKey: ""
+    // The words for the hovered bar ("14:00 to 15:00 · 42m")
+    property string tipText: ""
     readonly property int hoverIndex: hover.hovered && stepW > 0 ? Math.max(0, Math.min(values.length - 1, Math.floor(hover.point.position.x / stepW))) : -1
     readonly property real stepW: values.length > 0 ? width / values.length : 0
     readonly property real barsH: height - 18
@@ -25,7 +27,7 @@ Item {
 
     signal hovered(int index)
 
-    implicitHeight: 96
+    implicitHeight: 112
 
     onHoverIndexChanged: hovered(hoverIndex)
     onDataKeyChanged: riseAnim.restart()
@@ -52,6 +54,24 @@ Item {
         id: hover
     }
 
+    // The column under the pointer
+    Rectangle {
+        visible: root.hoverIndex >= 0
+        x: root.hoverIndex * root.stepW
+        width: root.stepW
+        height: root.barsH
+        radius: Math.min(6, root.stepW / 2)
+        color: Tokens.hoverFill
+    }
+
+    // The floor the bars stand on
+    Rectangle {
+        y: root.barsH + 1
+        width: parent.width
+        height: 1
+        color: Tokens.outline
+    }
+
     Repeater {
         model: root.values.length
 
@@ -62,6 +82,8 @@ Item {
             readonly property real v: root.values[index] ?? 0
             readonly property bool marked: index === root.mark
             readonly property bool over: root.goal > 0 && v > root.goal
+            // Each bar rises a moment after the one before it
+            readonly property real grow: Math.max(0, Math.min(1, root.rise * 1.7 - index * 0.7 / Math.max(1, root.values.length)))
 
             x: index * root.stepW
             width: root.stepW
@@ -71,13 +93,23 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 width: Math.max(2, slot.width * 0.62)
-                height: slot.v > 0 ? Math.max(3, Math.min(1, slot.v / root.maxValue) * root.barsH * root.rise) : 2
+                height: slot.v > 0 ? Math.max(4, Math.min(1, slot.v / root.maxValue) * (root.barsH - 4) * slot.grow) : 2
                 radius: Math.min(width / 2, 3)
                 antialiasing: true
-                color: slot.over ? Tokens.critical : (slot.marked || slot.index === root.nowIndex ? Tokens.accent : (slot.v > 0 ? Qt.alpha(Tokens.accent, 0.45) : Tokens.trackLine))
+                opacity: slot.v > 0 ? 1 : 0.6
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0
+                        color: slot.over ? Tokens.critical : Tokens.accent
+                    }
+                    GradientStop {
+                        position: 1
+                        color: Qt.alpha(slot.over ? Tokens.critical : Tokens.accent, slot.marked || slot.index === root.nowIndex ? 0.7 : 0.32)
+                    }
+                }
 
-                Behavior on color {
-                    ColorAnimation {
+                Behavior on opacity {
+                    NumberAnimation {
                         duration: Tokens.fadeMs
                     }
                 }
@@ -103,6 +135,38 @@ Item {
         height: 2
         radius: 1
         color: Tokens.accent
+    }
+
+    // What the hovered bar says, above it
+    Rectangle {
+        id: tip
+
+        readonly property real barTop: root.hoverIndex >= 0 ? root.barsH - Math.max(4, Math.min(1, (root.values[root.hoverIndex] ?? 0) / root.maxValue) * (root.barsH - 4)) : 0
+
+        visible: opacity > 0.01
+        opacity: root.hoverIndex >= 0 && root.tipText !== "" ? 1 : 0
+        x: Math.max(0, Math.min(root.width - width, (root.hoverIndex + 0.5) * root.stepW - width / 2))
+        y: Math.max(-height - 2, barTop - height - 6)
+        width: tipLabel.implicitWidth + 2 * Tokens.spaceMd
+        height: tipLabel.implicitHeight + Tokens.spaceSm
+        radius: height / 2
+        color: Tokens.surface
+        border.width: 1
+        border.color: Tokens.outlineHi
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Tokens.fadeMs
+            }
+        }
+
+        Label {
+            id: tipLabel
+
+            anchors.centerIn: parent
+            text: root.tipText
+            font.pixelSize: Tokens.fsChip
+        }
     }
 
     Repeater {

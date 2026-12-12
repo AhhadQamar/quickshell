@@ -1,25 +1,27 @@
-// A row of small facts under the apps: a value and what it is.
+// A row of small facts under the apps: a value and what it is, split by hairlines.
 import QtQuick
 import qs.core
 
-Row {
+Item {
     id: root
 
     // [{ v, k }]
     property var tiles: []
 
-    spacing: Tokens.spaceMd
+    implicitHeight: 48
 
     Repeater {
         model: root.tiles
 
-        delegate: Rectangle {
-            required property var modelData
+        delegate: Item {
+            id: tile
 
-            width: (root.width - (root.tiles.length - 1) * root.spacing) / Math.max(1, root.tiles.length)
-            height: 52
-            radius: Tokens.rowR
-            color: Tokens.well
+            required property var modelData
+            required property int index
+
+            x: index * width
+            width: root.width / Math.max(1, root.tiles.length)
+            height: root.height
 
             Column {
                 anchors.centerIn: parent
@@ -29,18 +31,24 @@ Row {
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: parent.parent.modelData.v
+                    text: tile.modelData.v
                     elide: Text.ElideRight
                     font.weight: Font.Medium
+                    font.pixelSize: Tokens.fsLg
                 }
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: parent.parent.modelData.k
+                    text: tile.modelData.k
                     elide: Text.ElideRight
                     color: Tokens.dim
                     font.pixelSize: Tokens.fsCaption
                 }
+            }
+            FadeRule {
+                visible: tile.index > 0
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
             }
         }
     }

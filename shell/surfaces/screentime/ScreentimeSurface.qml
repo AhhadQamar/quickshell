@@ -125,6 +125,7 @@ Surface {
                 total: st.fmt(st.view.total)
                 sub: st.heroSub
                 over: st.overGoal
+                goalFrac: st.dayView && st.goalSec > 0 ? st.view.total / st.goalSec : -1
                 delta: st.deltaText
                 deltaColor: st.deltaColor
                 nowName: st.view.now ? st.view.now.name : ""
@@ -145,13 +146,14 @@ Surface {
                     nowIndex: st.nowIndex
                     mark: st.markIndex
                     dataKey: st.viewKey
+                    tipText: st.hovering ? st.hoverShort : ""
                     onHovered: i => st.hoverIndex = i
                 }
                 Label {
                     Layout.fillWidth: true
                     text: st.chartText
                     horizontalAlignment: Text.AlignHCenter
-                    color: st.hovering ? Tokens.text : Tokens.dim
+                    color: Tokens.dim
                     font.pixelSize: Tokens.fsMeta
                     elide: Text.ElideRight
                 }
@@ -168,6 +170,11 @@ Surface {
                 visible: !st.msgMode
                 spacing: 2
 
+                Caption {
+                    Layout.bottomMargin: Tokens.spaceSm
+                    visible: st.appRows.length > 0
+                    text: "Apps  \u00b7  " + st.view.app_count
+                }
                 Repeater {
                     model: st.appRows
 
@@ -176,6 +183,7 @@ Surface {
                         required property int index
 
                         Layout.fillWidth: true
+                        opacity: Math.max(0, Math.min(1, root.reveal * 2.2 - 0.6 - index * 0.12))
                         letter: modelData.letter
                         name: modelData.name
                         time: modelData.time

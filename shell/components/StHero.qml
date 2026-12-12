@@ -10,6 +10,8 @@ RowLayout {
     property string total: ""
     property string sub: ""
     property bool over: false
+    // How far through the daily goal (0..1), -1 for no goal to show
+    property real goalFrac: -1
     property string delta: ""
     property color deltaColor: Tokens.dim
     // The window in front right now, if the period is today
@@ -24,8 +26,9 @@ RowLayout {
 
         Label {
             text: root.total
-            font.pixelSize: Tokens.fsDisplay
+            font.pixelSize: Tokens.fsHuge
             font.weight: Font.DemiBold
+            font.letterSpacing: -1
             color: root.over ? Tokens.critical : Tokens.text
         }
         Label {
@@ -34,6 +37,30 @@ RowLayout {
             elide: Text.ElideRight
             color: root.over ? Tokens.critical : Tokens.dim
             font.pixelSize: Tokens.fsMeta
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spaceSm
+            Layout.bottomMargin: Tokens.spaceSm
+            Layout.maximumWidth: 260
+            visible: root.goalFrac >= 0
+            implicitHeight: 4
+            radius: 2
+            color: Tokens.trackLine
+
+            Rectangle {
+                width: parent.width * Math.max(0.01, Math.min(1, root.goalFrac))
+                height: parent.height
+                radius: 2
+                color: root.over ? Tokens.critical : Tokens.accent
+
+                Behavior on width {
+                    NumberAnimation {
+                        duration: Tokens.moveMs
+                        easing.type: Tokens.easeMove
+                    }
+                }
+            }
         }
         Label {
             Layout.fillWidth: true

@@ -114,12 +114,12 @@ Singleton {
             return "screen time";
         return overGoal ? "over your " + fmt(goalSec) + " goal by " + fmt(view.total - goalSec) : fmt(goalSec - view.total) + " left of your " + fmt(goalSec) + " goal";
     }
-    // The line under the chart: the bar under the pointer in words, else the period
+    // The line under the chart: which period it is (the bar under the pointer has its own bubble)
     readonly property string chartText: {
-        if (hovering)
-            return (dayView ? pad2(hoverIndex) + ":00 to " + pad2((hoverIndex + 1) % 24) + ":00" : dayAt(hoverIndex)) + "  ·  " + fmt(bars[hoverIndex]);
         return view.label + (view.sublabel !== "" ? "  ·  " + view.sublabel : "");
     }
+    // Just the bar's time, for the bubble above it
+    readonly property string hoverShort: hovering ? (dayView ? pad2(hoverIndex) + ":00" : dayAt(hoverIndex)) + "  \u00b7  " + fmt(bars[hoverIndex]) : ""
     readonly property var tiles: {
         const t = dayView ? [
             {"v": view.first !== "" ? view.first + "–" + view.last : "None", "k": "Active"},

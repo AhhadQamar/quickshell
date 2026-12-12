@@ -44,6 +44,16 @@ Item {
         }
     }
 
+    Rectangle {
+        visible: root.current
+        x: 0
+        y: 10
+        width: 2
+        height: 20
+        radius: 1
+        color: Tokens.accent
+    }
+
     Item {
         id: head
 
@@ -76,10 +86,26 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
 
-            Label {
+            Row {
                 width: parent.width
-                text: root.name
-                elide: Text.ElideRight
+                spacing: Tokens.spaceMd
+
+                Label {
+                    id: nameText
+
+                    width: Math.min(implicitWidth, parent.width - (catText.visible ? catText.implicitWidth + Tokens.spaceMd : 0))
+                    text: root.name
+                    elide: Text.ElideRight
+                }
+                Label {
+                    id: catText
+
+                    visible: root.category !== ""
+                    anchors.verticalCenter: nameText.verticalCenter
+                    text: root.category
+                    color: Tokens.dim
+                    font.pixelSize: Tokens.fsCaption
+                }
             }
             Rectangle {
                 width: parent.width
