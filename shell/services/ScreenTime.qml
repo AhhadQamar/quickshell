@@ -229,6 +229,7 @@ Singleton {
         view = fetched;
     }
 
+    // The list can change under the keys (a new period, a fresh copy): keep them on an app that is there
     onVisibleAppsChanged: {
         if (sel >= visibleApps.length)
             sel = visibleApps.length - 1;
@@ -242,8 +243,8 @@ Singleton {
         showAll = false;
     }
 
+    // The app the keys are on stays put when the period changes (it is kept inside the new list)
     function go(r: string, o: int): void {
-        sel = -1;
         expandedApp = "";
         hoverIndex = -1;
         range = r;
@@ -283,9 +284,12 @@ Singleton {
             sel = Math.max(0, Math.min(n - 1, sel + d));
     }
 
+    // Enter on no app yet starts at the first one
     function toggleWindows(i: int): void {
-        if (i < 0 || i >= visibleApps.length)
+        if (visibleApps.length === 0)
             return;
+        if (i < 0 || i >= visibleApps.length)
+            sel = i = 0;
         const c = visibleApps[i]["class"];
         expandedApp = expandedApp === c ? "" : c;
     }
