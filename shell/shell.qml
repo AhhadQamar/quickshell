@@ -32,6 +32,7 @@ ShellRoot {
     MusicIpc {}
     ClipboardIpc {}
     ScreenTimeIpc {}
+    NightLightIpc {}
     SurfaceIpc {
         target: "powermenu"
         surface: "power"

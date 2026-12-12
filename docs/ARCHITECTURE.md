@@ -76,6 +76,14 @@ categories, apps and their windows, facts). `surfaces/screentime` lays it out fr
 `StHead`, `StHero`, `StChart` (bars, goal line, gliding underline), `StCats`, `StAppRow`, `StStats`. The goal is
 `Config.dailyGoalMinutes`. IPC: `host/ScreenTimeIpc`.
 
+## Night light
+
+`services/NightLight` keeps `hyprsunset` running (restarted if it dies, gives up after five quick failures) and sends
+it the temperature with `hyprctl hyprsunset`; it cannot read the state back, so it tracks it. It is started from
+`host/NightLightIpc` at launch so the filter works with the panel closed. `surfaces/nightlight` is a tab like the
+volume one; the scale is `NightScale` (every tick in the colour `core/Kelvin` gives for that temperature, a bead, drag
+and wheel).
+
 ## Clock
 
 `services/ClockView` is the clock tab's view-model (chosen view, readouts, actions) built from `Clocks` and

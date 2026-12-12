@@ -40,6 +40,7 @@ Both live in the new shell (`host/ClockIpc.qml`):
 - `clock toggle | open | close | show <timer|pomodoro|stopwatch|alarms>`,
   `clock timer <minutes>`, `clock pomodoro`, `clock stopwatch`, `clock alarm <HH:MM>`
 - `screentime toggle | open | close | show <day|week|month>`
+- `nightlight toggle | open | close | power | reapply` (`reapply` is for hypridle, after the screen wakes)
 - `focus toggle | start | stop | status`
 
 Click the clock for the calendar, right click it (or click the time-left chip) for the clock tab.
