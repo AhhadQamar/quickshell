@@ -84,6 +84,13 @@ it the temperature with `hyprctl hyprsunset`; it cannot read the state back, so 
 volume one; the scale is `NightScale` (every tick in the colour `core/Kelvin` gives for that temperature, a bead, drag
 and wheel).
 
+## Polkit
+
+`standalone/Polkit.qml` shows the "Authentication required" prompt over the focused screen (modal, takes
+the keyboard). The flow's state is `services/PolkitState` (a `PolkitAgent`), the look is
+`components/PolkitCard`. No IPC: polkit starts it, test with `pkexec true`. Only one polkit agent can
+serve a session, so polkit-gnome must not run (the log says "the agent did not register" if it does).
+
 ## Lock
 
 `standalone/Lock` is the mechanics: `WlSessionLock` (one surface per screen) and the `lock lock` IPC door.

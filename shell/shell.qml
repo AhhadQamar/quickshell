@@ -13,6 +13,7 @@ ShellRoot {
     Component.onCompleted: Downloads.start()
     Toasts {}
     Lock {}
+    Polkit {}
 
     // Fake states and a status dump for development: see host/DevIpc.qml
     DevIpc {}
