@@ -12,6 +12,7 @@ ShellRoot {
     // Keeps watching aria2 (and the bar's network disc up to date) while the panel is closed
     Component.onCompleted: Downloads.start()
     Toasts {}
+    Lock {}
 
     // Fake states and a status dump for development: see host/DevIpc.qml
     DevIpc {}
@@ -19,7 +20,9 @@ ShellRoot {
     // Same targets as the old shell, so the Hyprland binds keep working.
     // Add one line here per surface as it is migrated.
     DownloadsIpc {}
-    SurfaceIpc { target: "launcher" }
+    SurfaceIpc {
+        target: "launcher"
+    }
     // The old package search bind: the launcher, started on "pkg "
     SurfaceIpc {
         target: "pkgsearch"

@@ -84,6 +84,15 @@ it the temperature with `hyprctl hyprsunset`; it cannot read the state back, so 
 volume one; the scale is `NightScale` (every tick in the colour `core/Kelvin` gives for that temperature, a bead, drag
 and wheel).
 
+## Lock
+
+`standalone/Lock` is the mechanics: `WlSessionLock` (one surface per screen) and the `lock lock` IPC door.
+`services/LockState` holds the shared password, the one PAM context (service `qs-lock`, the same one the old lock used)
+and the motion. It opens the lock only after PAM says Success: "Welcome back", a short hold, a fade, then `finished`
+(by timer, not by the animation's end). A wrong password or a PAM error leaves it locked. `components/LockStage` draws one
+screen from plain values and turns typing into signals. Caps and Num Lock come from `LockKeys`. If the shell dies while
+locked, Hyprland keeps the session locked; Hyprland's `misc:allow_session_lock_restore` lets a new lock take over.
+
 ## Clock
 
 `services/ClockView` is the clock tab's view-model (chosen view, readouts, actions) built from `Clocks` and

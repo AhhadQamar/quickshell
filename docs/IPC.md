@@ -40,6 +40,7 @@ Both live in the new shell (`host/ClockIpc.qml`):
 - `clock toggle | open | close | show <timer|pomodoro|stopwatch|alarms>`,
   `clock timer <minutes>`, `clock pomodoro`, `clock stopwatch`, `clock alarm <HH:MM>`
 - `screentime toggle | open | close | show <day|week|month>`
+- `lock lock` (there is no unlock command: the password is the only way out)
 - `nightlight toggle | open | close | power | reapply` (`reapply` is for hypridle, after the screen wakes)
 - `focus toggle | start | stop | status`
 
