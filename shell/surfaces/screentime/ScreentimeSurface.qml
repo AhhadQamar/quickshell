@@ -5,7 +5,7 @@
 //   - The chart is one bar per hour (a day) or per day; hover one to read it. The line is the goal.
 //   - Under it: where the time went by category, the apps (click one for its windows) and facts.
 //
-// Keys: left / right (h / l) change period, up / down (k / j) pick an app, Enter or Space lists
+// ? shows the keys. Keys: left / right (h / l) change period, up / down (k / j) pick an app, Enter or Space lists
 //       its windows, A shows more apps, T goes to today, Tab or 1 2 3 change the range, Esc
 //       folds the windows, then closes.
 import QtQuick
@@ -21,9 +21,10 @@ Surface {
     readonly property var st: ScreenTime
     readonly property int pad: Tokens.panelPad
     readonly property int gap: Tokens.spaceLg
+    property bool showHelp: false
 
     preferredWidth: 640
-    preferredHeight: Math.min(Tokens.maxStageH, 2 * pad + Tokens.headerH + gap + body.implicitHeight)
+    preferredHeight: Math.min(Tokens.maxStageH, Math.max(showHelp ? 330 : 0, 2 * pad + Tokens.headerH + gap + body.implicitHeight))
     focusItem: keys
 
     Component.onCompleted: st.opened()
@@ -46,11 +47,17 @@ Surface {
         }
         event.accepted = true;
         if (k === Qt.Key_Escape) {
-            if (st.expandedApp !== "")
+            if (showHelp)
+                showHelp = false;
+            else if (st.expandedApp !== "")
                 st.expandedApp = "";
             else
                 root.closeRequested();
-        } else if (k === Qt.Key_Left || (plain && k === Qt.Key_H))
+        } else if (showHelp)
+            showHelp = false;
+        else if (k === Qt.Key_Question || event.text === "?")
+            showHelp = true;
+        else if (k === Qt.Key_Left || (plain && k === Qt.Key_H))
             st.step(1);
         else if (k === Qt.Key_Right || (plain && k === Qt.Key_L))
             st.step(-1);
@@ -96,6 +103,8 @@ Surface {
         canBack: st.view.has_older
         canForward: st.offset > 0
         showToday: st.offset > 0
+        helpOn: root.showHelp
+        onHelpToggled: root.showHelp = !root.showHelp
         rangeIndex: st.ranges.indexOf(st.range)
         onBack: st.step(1)
         onForward: st.step(-1)
@@ -112,6 +121,13 @@ Surface {
         contentHeight: body.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        opacity: root.showHelp ? 0 : 1
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Tokens.fadeMs
+            }
+        }
 
         ColumnLayout {
             id: body
@@ -240,6 +256,22 @@ Surface {
                     color: Tokens.dim
                     font.pixelSize: Tokens.fsMeta
                 }
+            }
+        }
+    }
+
+    DlHelp {
+        x: head.x
+        y: head.y + head.height + root.gap
+        width: head.width
+        height: parent.height - y - root.pad
+        opacity: root.showHelp ? 1 : 0
+        visible: opacity > 0.01
+        groups: ScreenTimeKeys.groups
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Tokens.fadeMs
             }
         }
     }

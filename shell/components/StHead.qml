@@ -13,11 +13,13 @@ RowLayout {
     property bool showToday: false
     property var rangeLabels: ["Day", "Week", "Month"]
     property int rangeIndex: 0
+    property bool helpOn: false
 
     signal back
     signal forward
     signal today
     signal rangePicked(int index)
+    signal helpToggled
 
     spacing: Tokens.spaceSm
 
@@ -51,5 +53,11 @@ RowLayout {
         labels: root.rangeLabels
         selected: root.rangeIndex
         onPicked: i => root.rangePicked(i)
+    }
+    IconButton {
+        glyph: "?"
+        on: root.helpOn
+        tip: "Keys"
+        onClicked: root.helpToggled()
     }
 }
