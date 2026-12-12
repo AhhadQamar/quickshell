@@ -14,6 +14,11 @@ Item {
     property int stepSize: 100
     // False while the filter is off: the ticks fade to a hint of what it would do
     property bool on: true
+    // Temperatures to mark under the scale (the presets)
+    property var marks: []
+    readonly property int hoverTemp: area.containsMouse && !area.pressed ? tempAt(area.mouseX) : -1
+    // Where the ticks stand: a strip for the bubble above, a row for the marks below
+    readonly property real mid: 24
     readonly property int count: Math.max(2, Math.floor(width / 6))
     readonly property real frac: (value - from) / Math.max(1, to - from)
     property real shown: area.pressed ? held : frac
@@ -22,7 +27,7 @@ Item {
     signal moved(int temp)
     signal released
 
-    implicitHeight: 30
+    implicitHeight: 44
 
     Behavior on shown {
         enabled: !area.pressed
@@ -51,7 +56,7 @@ Item {
             width: 1.5
             height: 10 + 8 * near
             radius: 0.75
-            anchors.verticalCenter: parent.verticalCenter
+            y: root.mid - height / 2
             color: Kelvin.at(root.from + f * (root.to - root.from))
             opacity: root.on ? 0.55 + 0.45 * near : 0.28
 
@@ -66,7 +71,7 @@ Item {
     // The bead: a ring in the colour the screen has now
     Rectangle {
         x: Math.max(0, Math.min(root.width - width, root.shown * root.width - width / 2))
-        anchors.verticalCenter: parent.verticalCenter
+        y: root.mid - height / 2
         width: 12
         height: 12
         radius: 6
@@ -81,6 +86,50 @@ Item {
                 duration: Tokens.pressMs
                 easing.type: Tokens.easePress
             }
+        }
+    }
+
+    // A dot under each preset's temperature
+    Repeater {
+        model: root.marks
+
+        delegate: Rectangle {
+            required property int modelData
+
+            x: (modelData - root.from) / Math.max(1, root.to - root.from) * root.width - width / 2
+            y: root.mid + 18
+            width: 4
+            height: 4
+            radius: 2
+            color: Math.abs(modelData - root.value) < root.stepSize / 2 ? Tokens.text : Tokens.trackLine
+        }
+    }
+
+    // What the pointer is over, above it
+    Rectangle {
+        visible: opacity > 0.01
+        opacity: root.hoverTemp >= 0 ? 1 : 0
+        x: Math.max(0, Math.min(root.width - width, (root.hoverTemp - root.from) / Math.max(1, root.to - root.from) * root.width - width / 2))
+        y: 0
+        width: hoverText.implicitWidth + 2 * Tokens.spaceMd
+        height: hoverText.implicitHeight + Tokens.spaceXs
+        radius: height / 2
+        color: Tokens.surface
+        border.width: 1
+        border.color: Tokens.outlineHi
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Tokens.fadeMs
+            }
+        }
+
+        Label {
+            id: hoverText
+
+            anchors.centerIn: parent
+            text: root.hoverTemp + " K"
+            font.pixelSize: Tokens.fsChip
         }
     }
 

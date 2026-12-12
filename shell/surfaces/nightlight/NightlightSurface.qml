@@ -13,6 +13,14 @@ Surface {
 
     readonly property var nl: NightLight
     property bool showHelp: false
+    // The colour the screen is taking, gliding to each new one
+    property color tone: nl.tint
+
+    Behavior on tone {
+        ColorAnimation {
+            duration: Tokens.baseMs
+        }
+    }
 
     readonly property var shortcuts: [
         Nav.rowLeftRight("Warmer, cooler by 100 K"),
@@ -66,6 +74,31 @@ Surface {
         event.accepted = true;
     }
 
+    // A wash of the screen's colour from the top, so the panel shows what the filter is doing
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: 120
+        opacity: nl.filterOn ? 1 : 0
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: Qt.alpha(root.tone, 0.16)
+            }
+            GradientStop {
+                position: 1
+                color: Qt.alpha(root.tone, 0)
+            }
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Tokens.moveMs
+            }
+        }
+    }
+
     ColumnLayout {
         id: col
 
@@ -108,9 +141,10 @@ Surface {
                 Label {
                     Layout.fillWidth: true
                     text: nl.temperature + " K"
-                    color: nl.filterOn ? nl.tint : Tokens.dim
-                    font.pixelSize: Tokens.fsReadout
+                    color: nl.filterOn ? root.tone : Tokens.dim
+                    font.pixelSize: Tokens.fsDisplay
                     font.weight: Font.Light
+                    font.letterSpacing: -1
                 }
                 Label {
                     text: nl.filterOn ? nl.name : "Off"
@@ -127,6 +161,7 @@ Surface {
                 value: nl.temperature
                 stepSize: nl.step
                 on: nl.filterOn
+                marks: nl.presets.map(p => p.temp)
                 onMoved: t => nl.slide(t)
                 onReleased: nl.slideEnd()
             }
@@ -135,13 +170,13 @@ Surface {
                 Layout.fillWidth: true
 
                 Caption {
-                    text: "Warm"
+                    text: nl.minTemp + " K  ·  warm"
                 }
                 Item {
                     Layout.fillWidth: true
                 }
                 Caption {
-                    text: "Cool"
+                    text: "cool  ·  " + nl.maxTemp + " K"
                 }
             }
 

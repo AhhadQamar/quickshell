@@ -99,16 +99,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         radius: height / 2
         antialiasing: true
-        color: group.markFocused ? Qt.alpha(Tokens.accent, Tokens.tintAlpha) : Tokens.hoverFill
-        border.width: 1
-        border.color: group.markFocused ? Qt.alpha(Tokens.accent, 0.6) : Qt.alpha(Tokens.text, 0.22)
+        // A soft fill, no ring or underline: the ruler's marker above already says where you are
+        color: group.markFocused ? Qt.alpha(Tokens.accent, Tokens.selectedAlpha) : Tokens.hoverFill
 
         Behavior on color {
-            ColorAnimation {
-                duration: Tokens.baseMs
-            }
-        }
-        Behavior on border.color {
             ColorAnimation {
                 duration: Tokens.baseMs
             }
@@ -116,25 +110,6 @@ Item {
 
         EdgeLight {
             corner: glider.height
-        }
-
-        // The accent underline, under the disc: only on the monitor
-        // you are working on
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.bottom
-            anchors.topMargin: Tokens.spaceXs
-            width: 14
-            height: 2
-            radius: 1
-            color: Tokens.accent
-            opacity: group.markFocused ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Tokens.baseMs
-                }
-            }
         }
     }
 

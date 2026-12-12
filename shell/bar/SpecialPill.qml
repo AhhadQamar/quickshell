@@ -98,9 +98,10 @@ Item {
         height: Tokens.chip
         radius: height / 2
         antialiasing: true
-        color: root.isOpen ? (root.accented ? Qt.alpha(Tokens.accent, Tokens.tintAlpha) : Tokens.hoverFill) : (hover.hovered ? Tokens.hoverFill : Tokens.well)
-        border.width: 1
-        border.color: root.isOpen ? (root.accented ? Qt.alpha(Tokens.accent, 0.6) : Qt.alpha(Tokens.text, 0.22)) : (hover.hovered ? Qt.alpha(Tokens.text, 0.3) : Tokens.outline)
+        color: root.isOpen ? (root.accented ? Qt.alpha(Tokens.accent, Tokens.selectedAlpha) : Tokens.hoverFill) : (hover.hovered ? Tokens.hoverFill : Tokens.well)
+        // Open: a soft fill and no ring (the ruler's marker says where you are)
+        border.width: root.isOpen ? 0 : 1
+        border.color: hover.hovered ? Qt.alpha(Tokens.text, 0.3) : Tokens.outline
 
         Behavior on color {
             ColorAnimation {
@@ -115,25 +116,6 @@ Item {
 
         EdgeLight {
             corner: face.height
-        }
-
-        // The accent underline, under the disc: only while it is open on the
-        // monitor you are working on
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.bottom
-            anchors.topMargin: Tokens.spaceXs
-            width: 14
-            height: 2
-            radius: 1
-            color: Tokens.accent
-            opacity: root.accented ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Tokens.baseMs
-                }
-            }
         }
     }
 
