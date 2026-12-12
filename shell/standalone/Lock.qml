@@ -56,13 +56,15 @@ Scope {
                 anchors.fill: parent
                 wallpaper: root.wallpaper
                 modeLine: LockState.modeLine
-                timeText: LockState.timeText
-                periodText: LockState.periodText
-                dateText: LockState.dateText
+                hour: LockState.hourText
+                minute: LockState.minuteText
+                period: LockState.periodText
+                date: LockState.dateText
                 greeting: LockState.greeting
                 status: LockState.statusText
                 statusIsError: LockState.statusIsError
                 checking: LockState.checking
+                failed: LockState.failed
                 succeeded: LockState.succeeded
                 length: LockState.password.length
                 shakeX: LockState.shakeX

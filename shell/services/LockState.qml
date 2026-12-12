@@ -59,11 +59,11 @@ Singleton {
         return mins % 60 === 0 ? h + "h" : h + "h " + (mins % 60) + "m";
     }
     readonly property string modeLine: "Session locked" + (awayText !== "" ? "  ·  " + awayText : "")
-    readonly property string timeText: {
+    readonly property string hourText: {
         const h = clock.date.getHours();
-        const hh = Config.clock12h ? String(h % 12 === 0 ? 12 : h % 12) : String(h).padStart(2, "0");
-        return hh + ":" + Qt.formatDateTime(clock.date, "mm");
+        return Config.clock12h ? String(h % 12 === 0 ? 12 : h % 12) : String(h).padStart(2, "0");
     }
+    readonly property string minuteText: Qt.formatDateTime(clock.date, "mm")
     readonly property string periodText: Config.clock12h ? (clock.date.getHours() < 12 ? "AM" : "PM") : ""
     readonly property string dateText: Qt.formatDateTime(clock.date, "dddd d MMMM")
     readonly property string greeting: {

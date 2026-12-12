@@ -33,7 +33,7 @@ Array Behavior Binding Flow GridView Bluetooth Canvas ClippingRectangle Column C
 Connections Date DesktopEntries DropArea Easing FileView Flickable Font Gradient GradientStop GridLayout
 HoverHandler Hyprland HyprlandFocusGrab IconImage Image IpcHandler Item JSON Keys Layout ListModel
 ListView Loader Math MouseArea MultiEffect NumberAnimation Number Object PanelWindow ParallelAnimation
-PathAngleArc PathArc PathCubic PathLine PathMove PathPolyline PathQuad LinearGradient PauseAnimation ScriptModel PathSvg PamContext WlSessionLock WlSessionLockSurface Pipewire Process PropertyAnimation
+PathAngleArc PathArc PathCubic PathLine PathMove PathPolyline PathQuad LinearGradient PauseAnimation ScriptModel PathSvg Scale PamContext WlSessionLock WlSessionLockSurface Pipewire Process PropertyAnimation
 PwObjectTracker Qt QtObject Quickshell Rectangle Region Repeater Rotation Row RowLayout Scope
 SequentialAnimation RadialGradient Shape ShapePath ShellRoot Singleton StdioCollector String SystemClock SystemTray
 TapHandler Text TextEdit TextInput TextMetrics Timer Translate UPower UPowerDeviceState Variants WheelHandler
