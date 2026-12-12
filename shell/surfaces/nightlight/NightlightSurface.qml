@@ -74,31 +74,6 @@ Surface {
         event.accepted = true;
     }
 
-    // A wash of the screen's colour from the top, so the panel shows what the filter is doing
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        height: 120
-        opacity: nl.filterOn ? 1 : 0
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Qt.alpha(root.tone, 0.16)
-            }
-            GradientStop {
-                position: 1
-                color: Qt.alpha(root.tone, 0)
-            }
-        }
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Tokens.moveMs
-            }
-        }
-    }
-
     ColumnLayout {
         id: col
 
