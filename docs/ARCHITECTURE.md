@@ -86,10 +86,11 @@ and wheel).
 
 ## Polkit
 
-`standalone/Polkit.qml` shows the "Authentication required" prompt over the focused screen (modal, takes
-the keyboard). The flow's state is `services/PolkitState` (a `PolkitAgent`), the look is
-`components/PolkitCard`. No IPC: polkit starts it, test with `pkexec true`. Only one polkit agent can
-serve a session, so polkit-gnome must not run (the log says "the agent did not register" if it does).
+The "Authentication required" prompt is a tab hanging from the bar (`surfaces/polkit`, content
+`components/PolkitCard`). `services/PolkitState` (a `PolkitAgent`) holds the flow and opens and closes the
+tab; if something else takes the slot while a request is pending, the tab comes back. No IPC: polkit
+starts it, test with `pkexec true`. Only one polkit agent can serve a session, so polkit-gnome must not
+run (the log says "the agent did not register" if it does).
 
 ## Lock
 

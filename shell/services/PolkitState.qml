@@ -53,6 +53,29 @@ Singleton {
     // Polkit says the answer is not secret (a user name, say)
     readonly property bool plain: flow !== null && flow.responseVisible === true
 
+    // Touching the singleton from shell.qml starts it: it has to listen from the first moment
+    function start(): void {
+    }
+
+    // The prompt lives in a tab on the bar (surfaces/polkit)
+    onIsOpenChanged: {
+        if (isOpen)
+            SurfaceState.open("polkit");
+        else if (SurfaceState.current === "polkit")
+            SurfaceState.close();
+    }
+
+    // Something else took the slot (a bind opened the launcher): a pending request must not be
+    // left without a prompt, so the tab comes back
+    Connections {
+        target: SurfaceState
+
+        function onCurrentChanged(): void {
+            if (root.isOpen && SurfaceState.current !== "polkit")
+                Qt.callLater(() => SurfaceState.open("polkit"));
+        }
+    }
+
     // "unix-user:licht" -> "licht"
     function identLabel(id): string {
         if (!id)

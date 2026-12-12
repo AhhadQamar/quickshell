@@ -10,10 +10,12 @@ import qs.services
 ShellRoot {
     Host {}
     // Keeps watching aria2 (and the bar's network disc up to date) while the panel is closed
-    Component.onCompleted: Downloads.start()
+    Component.onCompleted: {
+        Downloads.start();
+        PolkitState.start();
+    }
     Toasts {}
     Lock {}
-    Polkit {}
 
     // Fake states and a status dump for development: see host/DevIpc.qml
     DevIpc {}

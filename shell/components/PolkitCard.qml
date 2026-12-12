@@ -35,6 +35,10 @@ Rectangle {
     readonly property color tone: succeeded ? Tokens.ok : (statusIsError ? Tokens.critical : Tokens.accent)
     property bool showPw: false
 
+    // Inside a surface the host draws the panel; flat leaves out the card's own outline
+    property bool flat: false
+    readonly property alias field: field
+
     function focusField(): void {
         field.forceActiveFocus();
     }
@@ -46,10 +50,11 @@ Rectangle {
     onShakeTickChanged: shake.restart()
 
     width: 420
+    height: implicitHeight
     implicitHeight: col.implicitHeight + 2 * Tokens.panelPad
     radius: Tokens.rowR + 6
-    color: Tokens.surface
-    border.width: 1
+    color: flat ? "transparent" : Tokens.surface
+    border.width: flat ? 0 : 1
     border.color: Tokens.outline
     antialiasing: true
     transform: Translate {
