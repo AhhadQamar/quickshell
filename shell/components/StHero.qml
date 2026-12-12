@@ -72,11 +72,14 @@ RowLayout {
         }
     }
 
+    // What is in front right now. Its width comes from the words' natural widths, not from the
+    // box (the words are sized by the box, so asking the column would be circular).
     Rectangle {
+        id: nowBox
+
         visible: root.nowName !== ""
         Layout.alignment: Qt.AlignVCenter
-        Layout.maximumWidth: 220
-        implicitWidth: Math.min(220, nowCol.implicitWidth + 2 * Tokens.spaceLg)
+        Layout.preferredWidth: Math.min(220, Math.max(nowCap.implicitWidth, nowApp.implicitWidth, nowWin.implicitWidth) + 2 * Tokens.spaceLg)
         implicitHeight: nowCol.implicitHeight + 2 * Tokens.spaceMd
         radius: Tokens.rowR
         color: Tokens.well
@@ -85,20 +88,26 @@ RowLayout {
             id: nowCol
 
             anchors.centerIn: parent
-            width: parent.width - 2 * Tokens.spaceLg
+            width: nowBox.width - 2 * Tokens.spaceLg
 
             Caption {
+                id: nowCap
+
                 width: parent.width
                 text: "On screen now"
                 elide: Text.ElideRight
             }
             Label {
+                id: nowApp
+
                 width: parent.width
                 text: root.nowName
                 elide: Text.ElideRight
                 font.weight: Font.Medium
             }
             Label {
+                id: nowWin
+
                 width: parent.width
                 visible: root.nowTitle !== ""
                 text: root.nowTitle
