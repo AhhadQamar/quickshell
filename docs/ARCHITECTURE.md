@@ -68,6 +68,14 @@ Every panel is made from the same parts, so they look and move alike:
 - Size: a panel's height follows its content, but stays still while you type (the launcher always
   reserves six rows, the wallpaper three rows of thumbnails).
 
+## Screen time
+
+`services/ScreenTime` runs `screentime panel <range> <offset>` (the logger from the NixOS config), keeps each period it
+has seen so going back and forth is instant, and works out what the panel shows (total, goal, comparison, bars,
+categories, apps and their windows, facts). `surfaces/screentime` lays it out from small parts that take plain values:
+`StHead`, `StHero`, `StChart` (bars, goal line, gliding underline), `StCats`, `StAppRow`, `StStats`. The goal is
+`Config.dailyGoalMinutes`. IPC: `host/ScreenTimeIpc`.
+
 ## Clock
 
 `services/ClockView` is the clock tab's view-model (chosen view, readouts, actions) built from `Clocks` and

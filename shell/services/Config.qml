@@ -171,4 +171,7 @@ Singleton {
     }
     readonly property string homeFile: flakeDir + "/hosts/licht/home.nix"
     readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/quickshell"
+
+    // Screen time: the daily goal in minutes. 0 hides every goal marker.
+    readonly property int dailyGoalMinutes: 360
 }
