@@ -245,7 +245,7 @@ Singleton {
         }
     }
 
-    // The bar calls this when the network comes back
+    // host/UpdaterIpc calls this when the network comes back
     function networkBack(): void {
         if (retryPending && !busy) {
             retryPending = false;

@@ -1,8 +1,9 @@
 # Architecture of the new shell (`shell/`)
 
-The old shell stays in `config/` until every surface has moved. Run the new one
-beside it with `qs -p shell`, or switch the Home Manager module with
-`programs.licht-quickshell.variant = "new"`.
+This is the shell the Home Manager module installs (`shell/` is linked to `~/.config/quickshell`).
+Try an edit without a rebuild with `qs -p shell` from the repo root, or turn on `liveReload`. The old shell
+is in the old `quickshell-configs` repo; not yet ported from it: region screenshot (`screenshot` and
+`capture` IPC), lyrics and the cava visualizer. `greeter/` is the login screen's copy of a few old files.
 
 ## Folders and who may import whom
 

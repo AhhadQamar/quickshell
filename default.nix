@@ -21,22 +21,21 @@ in {
     '';
 
     variant = lib.mkOption {
-      type = lib.types.enum ["legacy" "new"];
-      default = "legacy";
+      type = lib.types.enum ["new" "legacy"];
+      default = "new";
       description = ''
-        Which shell to install. "legacy" is the original `config` folder;
-        "new" is the redesigned `shell` folder, migrated one surface at a
-        time. With liveReload, liveReloadPath must point at the matching
-        folder (`config` or `shell`).
+        Kept so older configs still evaluate. The shell is the `shell` folder of
+        this repo; "legacy" is no longer here (it is in the old quickshell-configs
+        repo) and fails with a message that says so.
       '';
     };
 
     liveReloadPath = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      example = "/home/alice/projects/quickshell-configs/config";
+      example = "/home/alice/projects/quickshell/shell";
       description = ''
-        Absolute path to a working copy of this repo's `config` folder.
+        Absolute path to a working copy of this repo's `shell` folder.
         Only used (and required) when liveReload is enabled.
       '';
     };
@@ -45,32 +44,33 @@ in {
   config = lib.mkIf cfg.enable {
     assertions = [
       {
+        assertion = cfg.variant == "new";
+        message = "programs.licht-quickshell.variant = \"legacy\" is gone from this repo: import the old quickshell-configs flake's module instead, or remove the option.";
+      }
+      {
         assertion = !cfg.liveReload || cfg.liveReloadPath != null;
         message = "programs.licht-quickshell.liveReload needs programs.licht-quickshell.liveReloadPath to be set.";
       }
     ];
 
-    home.packages =
-      (with pkgs; [
-        quickshell
-        imagemagick
-        sound-theme-freedesktop
-        grim
-        qsMusicPy
-        deno
-      ])
-      # The new design is set in Inter, and its package search builds its index with jq
-      # (shell/nixsearch/index.sh); add them only when the new shell is used.
-      ++ lib.optionals (cfg.variant == "new") [pkgs.inter pkgs.jq];
+    home.packages = with pkgs; [
+      quickshell
+      imagemagick
+      sound-theme-freedesktop
+      grim
+      qsMusicPy
+      deno
+      # The design is set in Inter, and the package search builds its index with jq
+      # (shell/nixsearch/index.sh)
+      inter
+      jq
+    ];
 
     xdg.configFile."quickshell" =
       if cfg.liveReload
       then {source = config.lib.file.mkOutOfStoreSymlink cfg.liveReloadPath;}
       else {
-        source =
-          if cfg.variant == "new"
-          then ./shell
-          else ./config;
+        source = ./shell;
         recursive = true;
       };
 
@@ -87,8 +87,7 @@ in {
 
     # The colours come from matugen (`matugen image`), which writes
     # ~/.cache/matugen/MatugenColors.qml. Seed it with a real palette so the shell
-    # starts before the first run. The legacy config imports it as a file in its own
-    # folder, so it is linked there; the new shell reads the cache file directly.
+    # starts before the first run. The shell reads the cache file directly.
     # After linkGeneration, not just writeBoundary: before it, the mkdir would make
     # ~/.config/quickshell a real folder and, with liveReload on, home-manager could
     # not replace it with its link.
@@ -98,7 +97,6 @@ in {
         ${pkgs.coreutils}/bin/install -m 644 \
           ${./MatugenColors.fallback.qml} "$HOME/.cache/matugen/MatugenColors.qml"
       fi
-      ${lib.optionalString (cfg.variant == "legacy") ''ln -sfn "$HOME/.cache/matugen/MatugenColors.qml" "$HOME/.config/quickshell/MatugenColors.qml"''}
     '';
   };
 }

@@ -9,6 +9,9 @@
   in {
     homeManagerModules.default = ./default.nix;
 
+    # The files the NixOS login screen (greetd + cage) builds its Greeter.qml on: see greeter/README.md
+    lib.greeterDir = ./greeter;
+
     formatter.${system} = pkgs.alejandra;
 
     # Structure rules for the new shell (layering, file size, tokens, ...).

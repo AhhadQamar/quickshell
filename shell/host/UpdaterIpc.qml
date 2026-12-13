@@ -10,6 +10,15 @@ Scope {
     // The schedule has to run with the panel closed
     Component.onCompleted: UpdaterSchedule.start()
 
+    // A scheduled check that failed for want of a network is tried again when it returns
+    Connections {
+        target: Network
+
+        function onCameOnline(): void {
+            Updater.networkBack();
+        }
+    }
+
     Binding {
         target: UpdaterStatus
         property: "busy"

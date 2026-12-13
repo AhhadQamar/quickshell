@@ -8,9 +8,9 @@
 // nothing, and when it comes back it grows in again.
 //
 // Closed it rests dimmed. Open on THIS bar's monitor it takes the "selected"
-// look of the dial: accent outline, soft tint and a 2px underline while that
-// monitor has the focus, a quiet grey while it does not (the same as the
-// glider in Workspaces.qml). A click shows or hides this workspace and no
+// look of the workspaces: a soft accent fill while that monitor has the
+// focus, a quiet grey while it does not (the same as the glider in
+// WorkspaceGroup.qml). A click shows or hides this workspace and no
 // other. Everything it knows comes from Spaces, so it reads the same snapshot
 // as the workspace discs.
 

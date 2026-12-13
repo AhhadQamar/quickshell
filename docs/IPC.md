@@ -11,8 +11,9 @@ the same targets so the binds do not change. Status in the new shell:
 | `clipboard` | toggle open close clear pin incognito | done (`host/ClipboardIpc.qml`) |
 | `notifications` | toggle open close clear dnd dndfor unread | done (toasts are `standalone/Toasts.qml`) |
 | `wallpaper` | toggle open close rescan | done |
-| `nightlight` | toggle open close power reapply | pending |
-| `screentime` | toggle open close show | pending |
+| `nightlight` | toggle open close power reapply | done (`host/NightLightIpc.qml`) |
+| `screentime` | toggle open close show | done (`host/ScreenTimeIpc.qml`) |
+| `lock` | lock | done (`standalone/Lock.qml`; there is no unlock command, the password is the only way out) |
 | `capture` | toggle | pending (standalone) |
 | `pkgsearch` | toggle open close search | done: the launcher, started on `pkg ` (package search is part of the launcher; see `services/Pkgs.qml` and `shell/nixsearch/`) |
 | `sysupd` | toggle open close check preview apply test boot cancel | done (`host/UpdaterIpc.qml`) |
@@ -21,7 +22,7 @@ the same targets so the binds do not change. Status in the new shell:
 | `screenshot` | toggle open show showTo close | pending (standalone) |
 
 Extra in the new shell: `shell open <name>`, `shell close`, `shell status`.
-Locking goes through `loginctl lock-session`, not through the shell.
+Locking is `qs ipc call lock lock` (hypridle's `lock_cmd`). The polkit prompt and the updater's schedule have no IPC: polkit and a timer start them.
 
 ## Development helper (`dev`)
 
