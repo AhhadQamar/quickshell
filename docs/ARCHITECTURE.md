@@ -84,6 +84,15 @@ it the temperature with `hyprctl hyprsunset`; it cannot read the state back, so 
 volume one; the scale is `NightScale` (every tick in the colour `core/Kelvin` gives for that temperature, a bead, drag
 and wheel).
 
+## System updater
+
+`surfaces/updater` is the panel (Updates, Generations, Log). The backend is split by job:
+`services/Updater` (state, actions, the sysupd/*.sh processes), `UpdaterMeta` (reboot, failed units, disk,
+generations), `UpdaterProgress` (the build estimate for the bar ring), `UpdaterSchedule` (the first check
+after login, then every few hours). `host/UpdaterIpc` has the `sysupd` IPC target and keeps the bar's
+`UpdaterStatus` in step. `core/NixParse` holds the parsers. Root work goes through the helper installed by
+`hosts/licht/system/updater.nix` (polkit asks for the password in the polkit tab).
+
 ## Polkit
 
 The "Authentication required" prompt is a tab hanging from the bar (`surfaces/polkit`, content

@@ -39,6 +39,7 @@ ShellRoot {
     ClipboardIpc {}
     ScreenTimeIpc {}
     NightLightIpc {}
+    UpdaterIpc {}
     SurfaceIpc {
         target: "powermenu"
         surface: "power"

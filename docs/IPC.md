@@ -15,7 +15,7 @@ the same targets so the binds do not change. Status in the new shell:
 | `screentime` | toggle open close show | pending |
 | `capture` | toggle | pending (standalone) |
 | `pkgsearch` | toggle open close search | done: the launcher, started on `pkg ` (package search is part of the launcher; see `services/Pkgs.qml` and `shell/nixsearch/`) |
-| `sysupd` | toggle open close check preview apply test boot cancel | pending |
+| `sysupd` | toggle open close check preview apply test boot cancel | done (`host/UpdaterIpc.qml`) |
 | `music` | toggle open close media playpause next prev stop rescan download resume like shuffleall sleep lyrics | toggle open close media playpause next prev stop rescan resume shuffleall sleep like download are done (surface `music`: albums, tracks, queue, online, playlists). `lyrics` is pending (phase 3) |
 | `focus` | toggle | done, with start stop status (`host/ClockIpc.qml`) |
 | `screenshot` | toggle open show showTo close | pending (standalone) |

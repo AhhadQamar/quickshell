@@ -172,6 +172,16 @@ Singleton {
     readonly property string homeFile: flakeDir + "/hosts/licht/home.nix"
     readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/quickshell"
 
+    // System updater (services/Updater): the nixosConfigurations entry until `hostname` answers,
+    // whether a good switch commits flake.lock (that file only, never pushed), how often the
+    // schedule checks, the battery level below which it does not, and how old a generation is
+    // before "remove older" takes it
+    readonly property string flakeHost: "licht"
+    readonly property bool commitLock: true
+    readonly property int updateCheckHours: 6
+    readonly property int minBatteryForCheck: 30
+    readonly property int generationKeepDays: 14
+
     // Screen time: the daily goal in minutes. 0 hides every goal marker.
     readonly property int dailyGoalMinutes: 360
 }
