@@ -2,7 +2,7 @@
 // in front and its neighbours smaller and dimmer behind it. The deck slides when the cursor moves, and
 // the cards that show load the real image (the small thumbnail is there first, and the cards out of
 // sight have none). The cards enter from the front outwards, and the edges of the deck dissolve
-// into the panel. A click on a neighbour brings it forward; a click on the front card, or Enter, chooses it. The wheel moves one
+// into the panel. The front card carries a miniature of the shell in the wallpaper's colours. A click on a neighbour brings it forward; a click on the front card, or Enter, chooses it. The wheel moves one
 // card at a time. The owner keeps `cursor`.
 import QtQuick
 import Quickshell.Widgets
@@ -20,10 +20,21 @@ Item {
     property int cardW: 420
     readonly property int cardH: Math.round(cardW * 0.625)
 
+    // How long a step takes: short while you are holding a key or spinning the wheel, so the deck keeps up
+    property int stepMs: Tokens.moveMs
+    property double lastStep: 0
+    property real wheelAcc: 0
+
     signal picked(int index)
     signal applied(int index)
 
     implicitHeight: cardH + 16
+
+    onCursorChanged: {
+        const now = Date.now();
+        stepMs = now - lastStep < 220 ? 120 : Tokens.moveMs;
+        lastStep = now;
+    }
 
     function recenter(): void {
         list.positionViewAtIndex(root.cursor, ListView.Center);
@@ -44,7 +55,7 @@ Item {
         highlightRangeMode: ListView.StrictlyEnforceRange
         preferredHighlightBegin: (width - root.cardW) / 2
         preferredHighlightEnd: (width + root.cardW) / 2
-        highlightMoveDuration: Tokens.moveMs
+        highlightMoveDuration: root.stepMs
         onCountChanged: root.recenter()
         Component.onCompleted: root.recenter()
 
@@ -64,12 +75,35 @@ Item {
             y: (list.height - height) / 2 + (1 - appear) * 14
             // The one in front is on top, and each step away sits one lower
             z: 100 - Math.abs(dist)
-            scale: current ? 1 : Math.max(0.55, 0.84 - (Math.abs(dist) - 1) * 0.1)
+            // A small pop when this one is chosen as the wallpaper
+            property real pulse: 1
+            scale: (current ? 1 : Math.max(0.55, 0.84 - (Math.abs(dist) - 1) * 0.1)) * pulse
+            onInUseChanged: if (inUse && current)
+                pop.restart()
             opacity: appear * (current ? 1 : (hover.hovered ? 0.85 : 0.6))
+
+            SequentialAnimation {
+                id: pop
+
+                NumberAnimation {
+                    target: card
+                    property: "pulse"
+                    to: 1.035
+                    duration: 90
+                    easing.type: Easing.OutQuad
+                }
+                NumberAnimation {
+                    target: card
+                    property: "pulse"
+                    to: 1
+                    duration: 260
+                    easing.type: Easing.OutBack
+                }
+            }
 
             Behavior on scale {
                 NumberAnimation {
-                    duration: Tokens.moveMs
+                    duration: root.stepMs
                     easing.type: Tokens.easeMove
                 }
             }
@@ -111,6 +145,20 @@ Item {
                     Behavior on opacity {
                         NumberAnimation {
                             duration: sharp.status === Image.Ready ? Tokens.baseMs : 0
+                        }
+                    }
+                }
+
+                // The shell as it would look on this wallpaper, on the front card
+                WallShellMock {
+                    anchors.fill: parent
+                    palette: card.modelData.palette
+                    shown: card.current ? 1 : 0
+
+                    Behavior on shown {
+                        NumberAnimation {
+                            duration: Tokens.moveMs
+                            easing.type: Tokens.easeMove
                         }
                     }
                 }
@@ -176,9 +224,13 @@ Item {
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => {
-                const d = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
-                if (d !== 0)
-                    root.picked(Math.max(0, Math.min(root.model.length - 1, root.cursor + (d < 0 ? 1 : -1))));
+                // One step for each notch of a wheel; a touchpad adds up until it has gone far enough
+                root.wheelAcc += event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
+                while (Math.abs(root.wheelAcc) >= 120) {
+                    const dir = root.wheelAcc < 0 ? 1 : -1;
+                    root.wheelAcc += dir * 120;
+                    root.picked(Math.max(0, Math.min(root.model.length - 1, root.cursor + dir)));
+                }
             }
         }
     }

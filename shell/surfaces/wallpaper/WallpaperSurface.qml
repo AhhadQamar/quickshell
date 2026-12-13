@@ -1,7 +1,9 @@
 // The wallpaper switcher: a deck of cards, the highlighted wallpaper large in front and its neighbours
 // behind it. Choosing one makes it the wallpaper and the shell's colours follow it. Type to filter by
-// file name. The whole panel is tinted by the wallpaper you are on (blurred behind it), and under
-// the deck are its name, its main colours and where it is in the row.
+// file name. The ruler on top has a tick for every wallpaper: lit up to the one you are on, and the one
+// in use standing taller in green; drag on it to move through the row. The whole panel is tinted by
+// the wallpaper you are on (blurred behind it),
+// and under the deck are its name, its main colours and where it is in the row.
 //
 // Opens like the other panels: a PanelHeader (title, how many, and the search field with the "?" chip).
 // Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
@@ -48,7 +50,7 @@ Surface {
     modal: true
     preferredWidth: 900
     // The deck and the name: fixed, so the panel keeps its size while you filter
-    preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + Tokens.spaceXl + deck.implicitHeight + Tokens.spaceLg + 52
+    preferredHeight: Tokens.panelPad * 2 + ruler.implicitHeight + Tokens.spaceMd + Tokens.headerH + Tokens.spaceXl + deck.implicitHeight + Tokens.spaceLg + 52
 
     function move(step: int): void {
         const n = shown.length;
@@ -84,6 +86,20 @@ Surface {
         anchors.fill: parent
         anchors.margins: Tokens.panelPad
         spacing: 0
+
+        // The panel's ruler: a tick for every wallpaper, lit up to the one you are on
+        WallRuler {
+            id: ruler
+
+            Layout.fillWidth: true
+            Layout.bottomMargin: Tokens.spaceMd
+            total: root.shown.length
+            inUse: root.shown.findIndex(w => w.path === Wallpapers.currentPath)
+            cursor: root.cursor
+            reveal: root.reveal
+            opacity: root.showHelp ? 0.25 : 1
+            onPicked: index => root.cursor = index
+        }
 
         PanelHeader {
             title: "Wallpaper"

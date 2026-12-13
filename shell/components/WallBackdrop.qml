@@ -73,11 +73,11 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: Qt.alpha(Matugen.background, 0.55)
+                color: Qt.alpha(Matugen.background, 0.62)
             }
             GradientStop {
                 position: 1
-                color: Qt.alpha(Matugen.background, 0.8)
+                color: Qt.alpha(Matugen.background, 0.84)
             }
         }
     }
