@@ -1,13 +1,12 @@
-// The wallpaper switcher: a grid of thumbnails. Choosing one makes it the wallpaper and
-// the shell's colours follow it. Type to filter by file name. A single frame glides
-// from thumbnail to thumbnail; the wallpaper in use wears a check.
+// The wallpaper switcher: a deck of cards, the highlighted wallpaper large in front and its neighbours
+// behind it. Choosing one makes it the wallpaper and the shell's colours follow it. Type to filter by
+// file name. The whole panel is tinted by the wallpaper you are on (blurred behind it), and under
+// the deck are its name, its main colours and where it is in the row.
 //
-// Opens like the other panels: a PanelHeader (title, how many, and the search field
-// with the "?" chip), then the grid. Shortcuts are not printed here; the "?" chip
-// shows them (see ShortcutSheet).
+// Opens like the other panels: a PanelHeader (title, how many, and the search field with the "?" chip).
+// Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Widgets
 import qs.core
 import qs.components
 import qs.services
@@ -16,20 +15,23 @@ import qs.host
 Surface {
     id: root
 
-    readonly property int columns: 3
-    readonly property int cellW: Math.floor((preferredWidth - 2 * Tokens.panelPad) / columns)
-    readonly property int cellH: Math.round(cellW * 0.64)
+    readonly property int contentW: preferredWidth - 2 * Tokens.panelPad
     readonly property var shown: {
         const q = search.text.toLowerCase().trim();
         return Wallpapers.list.filter(w => q === "" || w.path.toLowerCase().indexOf(q) >= 0);
     }
+    readonly property var selected: shown[cursor] ?? null
     property bool showHelp: false
     property int cursor: 0
 
     readonly property var shortcuts: [
         {
-            "k": ["←", "→", "↑", "↓"],
-            "d": "Move (the arrows keep the search)"
+            "k": ["←", "→"],
+            "d": "Previous, next (the arrows keep the search)"
+        },
+        {
+            "k": ["↑", "↓"],
+            "d": "Jump six back, six on"
         },
         {
             "k": ["↵"],
@@ -44,23 +46,39 @@ Surface {
     focusItem: search.field
     title: "Wallpaper"
     modal: true
-    preferredWidth: Tokens.stageW
-    // Three rows of thumbnails, always, so the panel keeps its size while you filter
-    preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + Tokens.spaceLg + 3 * cellH
+    preferredWidth: 900
+    // The deck and the name: fixed, so the panel keeps its size while you filter
+    preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + Tokens.spaceXl + deck.implicitHeight + Tokens.spaceLg + 52
 
-    function move(dx: int, dy: int): void {
+    function move(step: int): void {
         const n = shown.length;
-        if (n === 0)
-            return;
-        const next = cursor + dx + dy * columns;
-        if (next >= 0 && next < n)
-            cursor = next;
-        grid.positionViewAtIndex(cursor, GridView.Contain);
+        if (n > 0)
+            cursor = Math.max(0, Math.min(n - 1, cursor + step));
     }
 
-    onShownChanged: cursor = 0
+    // Opens on the wallpaper in use, or on the first one when searching
+    function home(): int {
+        if (search.text.trim() !== "")
+            return 0;
+        const at = shown.findIndex(w => w.path === Wallpapers.currentPath);
+        return at >= 0 ? at : 0;
+    }
+
+    function choose(index: int): void {
+        const w = shown[index];
+        if (w)
+            Wallpapers.apply(w);
+    }
+
+    onShownChanged: cursor = home()
 
     Component.onCompleted: Wallpapers.rescan()
+
+    // The wallpaper you are on, blurred, behind everything
+    WallBackdrop {
+        anchors.fill: parent
+        source: root.selected ? root.selected.thumb : ""
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -81,15 +99,15 @@ Surface {
                 onKeyPressed: event => {
                     const intent = Nav.read(event, true);
                     if (intent === "left" || intent === "prev")
-                        root.move(-1, 0);
+                        root.move(-1);
                     else if (intent === "right" || intent === "next")
-                        root.move(1, 0);
+                        root.move(1);
                     else if (intent === "up")
-                        root.move(0, -1);
+                        root.move(-6);
                     else if (intent === "down")
-                        root.move(0, 1);
+                        root.move(6);
                     else if (intent === "accept")
-                        Wallpapers.apply(root.shown[root.cursor]);
+                        root.choose(root.cursor);
                     else if (event.key === Qt.Key_Escape) {
                         if (search.text !== "")
                             search.text = "";
@@ -102,26 +120,18 @@ Surface {
             }
         }
 
-        // The grid and the shortcut sheet lie on top of each other and cross-fade, so the
-        // panel never changes size when the sheet opens
+        // The deck and the name lie on top of the shortcut sheet and cross-fade with it,
+        // so the panel never changes size when the sheet opens
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: Tokens.spaceLg
+            Layout.topMargin: Tokens.spaceXl
 
-            SelectGrid {
-                id: grid
-
+            ColumnLayout {
                 anchors.fill: parent
+                spacing: 0
                 opacity: root.showHelp ? 0 : 1
                 visible: opacity > 0.01
-                cellWidth: root.cellW
-                cellHeight: root.cellH
-                model: root.shown
-                cursor: root.cursor
-                reveal: root.reveal
-                empty: Wallpapers.scanned ? "No wallpapers in " + Config.wallpaperDir.replace(Config.home, "~") : "Looking…"
-                onHoverIndex: index => root.cursor = index
 
                 Behavior on opacity {
                     NumberAnimation {
@@ -129,48 +139,71 @@ Surface {
                     }
                 }
 
-                delegate: PanelTile {
-                    id: tile
+                WallDeck {
+                    id: deck
 
-                    required property var modelData
-                    readonly property bool inUse: modelData.path === Wallpapers.currentPath
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: implicitHeight
+                    cardW: Math.round(root.contentW * 0.62)
+                    model: root.shown
+                    cursor: root.cursor
+                    currentPath: Wallpapers.currentPath
+                    reveal: root.reveal
+                    onPicked: index => root.cursor = index
+                    onApplied: index => root.choose(index)
 
-                    onClicked: Wallpapers.apply(modelData)
+                    Label {
+                        anchors.centerIn: parent
+                        visible: root.selected === null
+                        text: Wallpapers.scanned ? (Wallpapers.list.length > 0 ? "No match" : "No wallpapers in " + Config.wallpaperDir.replace(Config.home, "~")) : "Looking…"
+                        color: Tokens.dim
+                    }
+                }
 
-                    ClippingRectangle {
-                        anchors.fill: parent
-                        anchors.margins: 5
-                        radius: Tokens.rowR
-                        color: Tokens.fill
+                // Its name, and where it is in the row
+                Column {
+                    id: info
 
-                        Image {
-                            anchors.fill: parent
-                            source: "file://" + tile.modelData.thumb
-                            asynchronous: true
-                            fillMode: Image.PreserveAspectCrop
-                            sourceSize.width: 320
-                            sourceSize.height: 200
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: Tokens.spaceLg
+                    spacing: Tokens.spaceXs
+                    visible: root.selected !== null
+
+                    Label {
+                        id: nameLabel
+
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(implicitWidth, root.contentW)
+                        text: root.selected ? root.selected.path.split("/").pop().replace(/\.[^.]+$/, "") : ""
+                        elide: Text.ElideMiddle
+                        font.pixelSize: Tokens.fsReadoutSm
+                        font.weight: Font.Light
+                        onTextChanged: nameFade.restart()
+
+                        NumberAnimation {
+                            id: nameFade
+
+                            target: nameLabel
+                            property: "opacity"
+                            from: 0.25
+                            to: 1
+                            duration: Tokens.moveMs
+                            easing.type: Tokens.easeMove
                         }
+                    }
+                    // Its main colours, and where it is in the row
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: Tokens.spaceLg
 
-                        // The one in use
-                        Rectangle {
-                            visible: tile.inUse
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.margins: Tokens.spaceMd
-                            width: 20
-                            height: 20
-                            radius: 10
-                            color: Tokens.surface
-                            border.width: 1
-                            border.color: Tokens.ok
-
-                            CheckGlyph {
-                                anchors.centerIn: parent
-                                width: 12
-                                height: 12
-                                color: Tokens.ok
-                            }
+                        WallSwatches {
+                            anchors.verticalCenter: parent.verticalCenter
+                            colors: root.selected ? root.selected.palette : []
+                        }
+                        Caption {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: (root.cursor + 1) + " of " + root.shown.length + (root.selected && root.selected.path === Wallpapers.currentPath ? "  ·  in use" : "")
+                            color: root.selected && root.selected.path === Wallpapers.currentPath ? Tokens.ok : Tokens.dim
                         }
                     }
                 }

@@ -11,7 +11,8 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // [{ path, thumb }], sorted by path
+    // [{ path, thumb, palette: ["#rrggbb", ...] }], sorted by path; the palette is the picture's
+    // main colours (a few, most used first), worked out once from the thumbnail and kept next to it
     property var list: []
     property string currentPath: ""
     property bool scanned: false
@@ -34,7 +35,7 @@ Singleton {
     Process {
         id: scanner
 
-        // Prints "full|thumb" for each image; the last line without a bar is the target of
+        // Prints "full|thumb|colours" for each image; the last line without a bar is the target of
         // the .current_wallpaper link, that is, the current wallpaper, so "current" survives a restart.
         command: ["bash", "-c", `
             mkdir -p "$2"
@@ -48,7 +49,11 @@ Singleton {
                     convert "$full" -thumbnail 320x200^ -gravity center -extent 320x200 "$thumb" 2>/dev/null
                 fi
                 if [ ! -s "$thumb" ]; then thumb="$full"; fi
-                echo "$full|$thumb"
+                pal="$2/$hash.pal"
+                if [ ! -f "$pal" ]; then
+                    convert "$thumb" -resize 64x40! -colors 6 -format %c histogram:info:- 2>/dev/null | sort -rn | grep -oE '#[0-9A-Fa-f]{6}' | head -5 | paste -sd, > "$pal"
+                fi
+                echo "$full|$thumb|$(cat "$pal" 2>/dev/null)"
             done | sort
             readlink "$1/.current_wallpaper" 2>/dev/null || true
         `, "bash", Config.wallpaperDir, root.thumbDir]
@@ -64,7 +69,8 @@ Singleton {
                         const parts = line.split("|");
                         entries.push({
                             "path": parts[0],
-                            "thumb": parts[1]
+                            "thumb": parts[1],
+                            "palette": (parts[2] || "").split(",").filter(c => c !== "")
                         });
                     } else {
                         current = line.trim();

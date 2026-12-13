@@ -1,0 +1,113 @@
+diff --git a/shell/components/WallDots.qml b/shell/components/WallDots.qml
+deleted file mode 100644
+index 319937c..0000000
+--- a/shell/components/WallDots.qml
++++ /dev/null
+@@ -1,57 +0,0 @@
+-// Where you are in a long row, as dots: the one you are on is a longer accent pill, and the dots
+-// shrink and fade toward the ends of the window (at most nine are drawn, which slide with you).
+-// A click on a dot jumps to it.
+-import QtQuick
+-import qs.core
+-
+-Row {
+-    id: root
+-
+-    property int count: 0
+-    property int cursor: 0
+-    readonly property int window: 9
+-    readonly property int first: Math.max(0, Math.min(count - window, cursor - Math.floor(window / 2)))
+-
+-    signal picked(int index)
+-
+-    spacing: Tokens.spaceSm
+-    visible: count > 1
+-
+-    Repeater {
+-        model: Math.min(root.count, root.window)
+-
+-        Rectangle {
+-            id: dot
+-
+-            required property int index
+-            readonly property int at: root.first + index
+-            readonly property bool current: at === root.cursor
+-            // Fewer steps from the middle of the window, bigger
+-            readonly property real near: 1 - Math.abs(index - (root.window - 1) / 2) / root.window
+-
+-            width: current ? 18 : 6
+-            height: 6
+-            radius: 3
+-            anchors.verticalCenter: parent.verticalCenter
+-            color: current ? Tokens.accent : Tokens.dim
+-            opacity: current ? 1 : 0.25 + 0.5 * near
+-            scale: current ? 1 : 0.6 + 0.4 * near
+-
+-            Behavior on width {
+-                NumberAnimation {
+-                    duration: Tokens.moveMs
+-                    easing.type: Tokens.easeMove
+-                }
+-            }
+-            Behavior on color {
+-                ColorAnimation {
+-                    duration: Tokens.fadeMs
+-                }
+-            }
+-
+-            TapHandler {
+-                onTapped: root.picked(dot.at)
+-            }
+-        }
+-    }
+-}
+diff --git a/shell/surfaces/wallpaper/WallpaperSurface.qml b/shell/surfaces/wallpaper/WallpaperSurface.qml
+index e60d1e0..9325065 100644
+--- a/shell/surfaces/wallpaper/WallpaperSurface.qml
++++ b/shell/surfaces/wallpaper/WallpaperSurface.qml
+@@ -1,6 +1,6 @@
+ // The wallpaper switcher: a deck of cards, the highlighted wallpaper large in front and its neighbours
+ // behind it. Choosing one makes it the wallpaper and the shell's colours follow it. Type to filter by
+-// file name. Under the deck are its name, where it is in the row, and a few dots that show the same.
++// file name. Under the deck are its name and where it is in the row.
+ //
+ // Opens like the other panels: a PanelHeader (title, how many, and the search field with the "?" chip).
+ // Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
+@@ -46,8 +46,8 @@ Surface {
+     title: "Wallpaper"
+     modal: true
+     preferredWidth: Tokens.stageW + 80
+-    // The deck, the name and the dots: fixed, so the panel keeps its size while you filter
+-    preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + Tokens.spaceXl + deck.implicitHeight + Tokens.spaceLg + 40 + Tokens.spaceXl + 6
++    // The deck and the name: fixed, so the panel keeps its size while you filter
++    preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + Tokens.spaceXl + deck.implicitHeight + Tokens.spaceLg + 40
+ 
+     function move(step: int): void {
+         const n = shown.length;
+@@ -113,7 +113,7 @@ Surface {
+             }
+         }
+ 
+-        // The deck, the name and the dots lie on top of the shortcut sheet and cross-fade with it,
++        // The deck and the name lie on top of the shortcut sheet and cross-fade with it,
+         // so the panel never changes size when the sheet opens
+         Item {
+             Layout.fillWidth: true
+@@ -175,17 +175,6 @@ Surface {
+                         color: root.selected && root.selected.path === Wallpapers.currentPath ? Tokens.ok : Tokens.dim
+                     }
+                 }
+-
+-                Item {
+-                    Layout.fillHeight: true
+-                }
+-
+-                WallDots {
+-                    Layout.alignment: Qt.AlignHCenter
+-                    count: root.shown.length
+-                    cursor: root.cursor
+-                    onPicked: index => root.cursor = index
+-                }
+             }
+ 
+             ShortcutSheet {

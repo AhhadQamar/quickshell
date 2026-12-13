@@ -1,0 +1,219 @@
+diff --git a/shell/components/WallBackdrop.qml b/shell/components/WallBackdrop.qml
+new file mode 100644
+index 0000000..f3dccf2
+--- /dev/null
++++ b/shell/components/WallBackdrop.qml
+@@ -0,0 +1,84 @@
++// The panel's background: the highlighted wallpaper, blurred, under a wash of the shell's own
++// background so text stays readable. It crossfades when the picture changes, so the whole panel
++// takes on the colours of what you are looking at. The picture is small and blurred anyway, so it is
++// drawn at a quarter of the size and scaled up (the same trick as the lock screen).
++import QtQuick
++import QtQuick.Effects
++import qs.core
++
++Item {
++    id: root
++
++    // A thumbnail path, or ""
++    property string source: ""
++    property string a: source
++    property string b: ""
++    property bool showB: false
++
++    onSourceChanged: {
++        if (showB)
++            a = source;
++        else
++            b = source;
++        showB = !showB;
++    }
++
++    clip: true
++
++    Item {
++        width: Math.round(root.width / 4)
++        height: Math.round(root.height / 4)
++        scale: 4
++        transformOrigin: Item.TopLeft
++        layer.enabled: true
++        layer.effect: MultiEffect {
++            blurEnabled: true
++            blur: 1
++            blurMax: 12
++            saturation: 0.25
++        }
++
++        Image {
++            anchors.fill: parent
++            source: root.a !== "" ? "file://" + root.a : ""
++            asynchronous: true
++            fillMode: Image.PreserveAspectCrop
++            opacity: root.showB ? 0 : 1
++
++            Behavior on opacity {
++                NumberAnimation {
++                    duration: Tokens.moveMs
++                }
++            }
++        }
++        Image {
++            anchors.fill: parent
++            source: root.b !== "" ? "file://" + root.b : ""
++            asynchronous: true
++            fillMode: Image.PreserveAspectCrop
++            opacity: root.showB ? 1 : 0
++
++            Behavior on opacity {
++                NumberAnimation {
++                    duration: Tokens.moveMs
++                }
++            }
++        }
++    }
++
++    // The shell's background over it: lighter at the top, deeper at the foot
++    Rectangle {
++        anchors.fill: parent
++
++        gradient: Gradient {
++            GradientStop {
++                position: 0
++                color: Qt.alpha(Matugen.background, 0.55)
++            }
++            GradientStop {
++                position: 1
++                color: Qt.alpha(Matugen.background, 0.8)
++            }
++        }
++    }
++}
+diff --git a/shell/components/WallSwatches.qml b/shell/components/WallSwatches.qml
+new file mode 100644
+index 0000000..81d51cc
+--- /dev/null
++++ b/shell/components/WallSwatches.qml
+@@ -0,0 +1,27 @@
++// The main colours of a picture, as a few small dots. They fade when the picture changes.
++import QtQuick
++import qs.core
++
++Row {
++    id: root
++
++    // ["#rrggbb", ...]
++    property var colors: []
++
++    spacing: Tokens.spaceSm
++
++    Repeater {
++        model: root.colors
++
++        Rectangle {
++            required property string modelData
++
++            width: 12
++            height: 12
++            radius: 6
++            color: modelData
++            border.width: 1
++            border.color: Qt.alpha(Tokens.text, 0.25)
++        }
++    }
++}
+diff --git a/shell/services/Wallpapers.qml b/shell/services/Wallpapers.qml
+index af404b5..25fea33 100644
+--- a/shell/services/Wallpapers.qml
++++ b/shell/services/Wallpapers.qml
+@@ -11,7 +11,8 @@ import Quickshell.Io
+ Singleton {
+     id: root
+ 
+-    // [{ path, thumb }], sorted by path
++    // [{ path, thumb, palette: ["#rrggbb", ...] }], sorted by path; the palette is the picture's
++    // main colours (a few, most used first), worked out once from the thumbnail and kept next to it
+     property var list: []
+     property string currentPath: ""
+     property bool scanned: false
+@@ -34,7 +35,7 @@ Singleton {
+     Process {
+         id: scanner
+ 
+-        // Prints "full|thumb" for each image; the last line without a bar is the target of
++        // Prints "full|thumb|colours" for each image; the last line without a bar is the target of
+         // the .current_wallpaper link, that is, the current wallpaper, so "current" survives a restart.
+         command: ["bash", "-c", `
+             mkdir -p "$2"
+@@ -48,7 +49,11 @@ Singleton {
+                     convert "$full" -thumbnail 320x200^ -gravity center -extent 320x200 "$thumb" 2>/dev/null
+                 fi
+                 if [ ! -s "$thumb" ]; then thumb="$full"; fi
+-                echo "$full|$thumb"
++                pal="$2/$hash.pal"
++                if [ ! -f "$pal" ]; then
++                    convert "$thumb" -resize 64x40! -colors 6 -format %c histogram:info:- 2>/dev/null | sort -rn | grep -oE '#[0-9A-Fa-f]{6}' | head -5 | paste -sd, > "$pal"
++                fi
++                echo "$full|$thumb|$(cat "$pal" 2>/dev/null)"
+             done | sort
+             readlink "$1/.current_wallpaper" 2>/dev/null || true
+         `, "bash", Config.wallpaperDir, root.thumbDir]
+@@ -64,7 +69,8 @@ Singleton {
+                         const parts = line.split("|");
+                         entries.push({
+                             "path": parts[0],
+-                            "thumb": parts[1]
++                            "thumb": parts[1],
++                            "palette": (parts[2] || "").split(",").filter(c => c !== "")
+                         });
+                     } else {
+                         current = line.trim();
+diff --git a/shell/surfaces/wallpaper/WallpaperSurface.qml b/shell/surfaces/wallpaper/WallpaperSurface.qml
+index 9325065..c281976 100644
+--- a/shell/surfaces/wallpaper/WallpaperSurface.qml
++++ b/shell/surfaces/wallpaper/WallpaperSurface.qml
+@@ -1,6 +1,7 @@
+ // The wallpaper switcher: a deck of cards, the highlighted wallpaper large in front and its neighbours
+ // behind it. Choosing one makes it the wallpaper and the shell's colours follow it. Type to filter by
+-// file name. Under the deck are its name and where it is in the row.
++// file name. The whole panel is tinted by the wallpaper you are on (blurred behind it), and under
++// the deck are its name, its main colours and where it is in the row.
+ //
+ // Opens like the other panels: a PanelHeader (title, how many, and the search field with the "?" chip).
+ // Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
+@@ -73,6 +74,12 @@ Surface {
+ 
+     Component.onCompleted: Wallpapers.rescan()
+ 
++    // The wallpaper you are on, blurred, behind everything
++    WallBackdrop {
++        anchors.fill: parent
++        source: root.selected ? root.selected.thumb : ""
++    }
++
+     ColumnLayout {
+         anchors.fill: parent
+         anchors.margins: Tokens.panelPad
+@@ -169,10 +176,20 @@ Surface {
+                         font.pixelSize: Tokens.fsTitle
+                         font.weight: Font.Medium
+                     }
+-                    Caption {
++                    // Its main colours, and where it is in the row
++                    Row {
+                         anchors.horizontalCenter: parent.horizontalCenter
+-                        text: (root.cursor + 1) + " of " + root.shown.length + (root.selected && root.selected.path === Wallpapers.currentPath ? "  ·  in use" : "")
+-                        color: root.selected && root.selected.path === Wallpapers.currentPath ? Tokens.ok : Tokens.dim
++                        spacing: Tokens.spaceLg
++
++                        WallSwatches {
++                            anchors.verticalCenter: parent.verticalCenter
++                            colors: root.selected ? root.selected.palette : []
++                        }
++                        Caption {
++                            anchors.verticalCenter: parent.verticalCenter
++                            text: (root.cursor + 1) + " of " + root.shown.length + (root.selected && root.selected.path === Wallpapers.currentPath ? "  ·  in use" : "")
++                            color: root.selected && root.selected.path === Wallpapers.currentPath ? Tokens.ok : Tokens.dim
++                        }
+                     }
+                 }
+             }

@@ -1,0 +1,652 @@
+diff --git a/shell/components/WallDeck.qml b/shell/components/WallDeck.qml
+new file mode 100644
+index 0000000..703bdb9
+--- /dev/null
++++ b/shell/components/WallDeck.qml
+@@ -0,0 +1,167 @@
++// The wallpaper deck: cards laid in a row that overlap like a hand of cards, the chosen one large and
++// in front and its neighbours smaller and dimmer behind it. The deck slides when the cursor moves, and
++// only the card in front loads the real image (the others use the small thumbnail). A click on a
++// neighbour brings it forward; a click on the front card, or Enter, chooses it. The wheel moves one
++// card at a time. The owner keeps `cursor`.
++import QtQuick
++import Quickshell.Widgets
++import qs.core
++
++Item {
++    id: root
++
++    property var model: []
++    property int cursor: 0
++    property string currentPath: ""
++    // The surface's reveal, 0..1
++    property real reveal: 1
++    readonly property int cardW: 420
++    readonly property int cardH: 262
++
++    signal picked(int index)
++    signal applied(int index)
++
++    implicitHeight: cardH + 16
++
++    function recenter(): void {
++        list.positionViewAtIndex(root.cursor, ListView.Center);
++    }
++
++    ListView {
++        id: list
++
++        anchors.fill: parent
++        orientation: ListView.Horizontal
++        // Negative: the cards overlap, each partly behind the one in front of it
++        spacing: -Math.round(root.cardW * 0.3)
++        clip: true
++        interactive: false
++        boundsBehavior: Flickable.StopAtBounds
++        model: root.model
++        currentIndex: root.cursor
++        highlightRangeMode: ListView.StrictlyEnforceRange
++        preferredHighlightBegin: (width - root.cardW) / 2
++        preferredHighlightEnd: (width + root.cardW) / 2
++        highlightMoveDuration: Tokens.moveMs
++        onCountChanged: root.recenter()
++        Component.onCompleted: root.recenter()
++
++        delegate: Item {
++            id: card
++
++            required property int index
++            required property var modelData
++            readonly property int dist: index - root.cursor
++            readonly property bool current: dist === 0
++            readonly property bool inUse: modelData.path === root.currentPath
++
++            width: root.cardW
++            height: root.cardH
++            y: (list.height - height) / 2
++            // The one in front is on top, and each step away sits one lower
++            z: 100 - Math.abs(dist)
++            scale: current ? 1 : Math.max(0.55, 0.84 - (Math.abs(dist) - 1) * 0.1)
++            opacity: root.reveal * (current ? 1 : (hover.hovered ? 0.85 : 0.6))
++
++            Behavior on scale {
++                NumberAnimation {
++                    duration: Tokens.moveMs
++                    easing.type: Tokens.easeMove
++                }
++            }
++            Behavior on opacity {
++                NumberAnimation {
++                    duration: Tokens.fadeMs
++                }
++            }
++
++            ClippingRectangle {
++                anchors.fill: parent
++                radius: Tokens.rowR + 4
++                color: Tokens.fill
++                border.width: card.current ? 2 : 1
++                border.color: card.current ? Tokens.accent : Tokens.outline
++
++                Image {
++                    anchors.fill: parent
++                    source: "file://" + card.modelData.thumb
++                    asynchronous: true
++                    fillMode: Image.PreserveAspectCrop
++                    sourceSize.width: 320
++                    sourceSize.height: 200
++                }
++
++                // The real image, only for the card in front, at a size that fits the card
++                Image {
++                    id: sharp
++
++                    anchors.fill: parent
++                    source: card.current ? "file://" + card.modelData.path : ""
++                    asynchronous: true
++                    cache: false
++                    fillMode: Image.PreserveAspectCrop
++                    sourceSize.width: 960
++                    opacity: status === Image.Ready ? 1 : 0
++
++                    Behavior on opacity {
++                        NumberAnimation {
++                            duration: sharp.status === Image.Ready ? Tokens.baseMs : 0
++                        }
++                    }
++                }
++
++                // The cards behind sit under a veil
++                Rectangle {
++                    anchors.fill: parent
++                    color: Matugen.background
++                    opacity: card.current ? 0 : 0.3
++
++                    Behavior on opacity {
++                        NumberAnimation {
++                            duration: Tokens.moveMs
++                        }
++                    }
++                }
++
++                // The one in use
++                Rectangle {
++                    visible: card.inUse
++                    anchors.right: parent.right
++                    anchors.top: parent.top
++                    anchors.margins: Tokens.spaceLg
++                    width: 22
++                    height: 22
++                    radius: 11
++                    color: Qt.alpha(Matugen.background, 0.85)
++                    border.width: 1
++                    border.color: Tokens.ok
++
++                    CheckGlyph {
++                        anchors.centerIn: parent
++                        width: 12
++                        height: 12
++                        color: Tokens.ok
++                    }
++                }
++            }
++
++            HoverHandler {
++                id: hover
++
++                cursorShape: Qt.PointingHandCursor
++            }
++            TapHandler {
++                onTapped: card.current ? root.applied(card.index) : root.picked(card.index)
++            }
++        }
++
++        WheelHandler {
++            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
++            onWheel: event => {
++                const d = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
++                if (d !== 0)
++                    root.picked(Math.max(0, Math.min(root.model.length - 1, root.cursor + (d < 0 ? 1 : -1))));
++            }
++        }
++    }
++}
+diff --git a/shell/components/WallDots.qml b/shell/components/WallDots.qml
+new file mode 100644
+index 0000000..319937c
+--- /dev/null
++++ b/shell/components/WallDots.qml
+@@ -0,0 +1,57 @@
++// Where you are in a long row, as dots: the one you are on is a longer accent pill, and the dots
++// shrink and fade toward the ends of the window (at most nine are drawn, which slide with you).
++// A click on a dot jumps to it.
++import QtQuick
++import qs.core
++
++Row {
++    id: root
++
++    property int count: 0
++    property int cursor: 0
++    readonly property int window: 9
++    readonly property int first: Math.max(0, Math.min(count - window, cursor - Math.floor(window / 2)))
++
++    signal picked(int index)
++
++    spacing: Tokens.spaceSm
++    visible: count > 1
++
++    Repeater {
++        model: Math.min(root.count, root.window)
++
++        Rectangle {
++            id: dot
++
++            required property int index
++            readonly property int at: root.first + index
++            readonly property bool current: at === root.cursor
++            // Fewer steps from the middle of the window, bigger
++            readonly property real near: 1 - Math.abs(index - (root.window - 1) / 2) / root.window
++
++            width: current ? 18 : 6
++            height: 6
++            radius: 3
++            anchors.verticalCenter: parent.verticalCenter
++            color: current ? Tokens.accent : Tokens.dim
++            opacity: current ? 1 : 0.25 + 0.5 * near
++            scale: current ? 1 : 0.6 + 0.4 * near
++
++            Behavior on width {
++                NumberAnimation {
++                    duration: Tokens.moveMs
++                    easing.type: Tokens.easeMove
++                }
++            }
++            Behavior on color {
++                ColorAnimation {
++                    duration: Tokens.fadeMs
++                }
++            }
++
++            TapHandler {
++                onTapped: root.picked(dot.at)
++            }
++        }
++    }
++}
+diff --git a/shell/components/WallPreview.qml b/shell/components/WallPreview.qml
+deleted file mode 100644
+index 4787579..0000000
+--- a/shell/components/WallPreview.qml
++++ /dev/null
+@@ -1,131 +0,0 @@
+-// The big picture of the highlighted wallpaper. The small thumbnail is already in memory, so it shows
+-// at once; the real image loads over it (at a size that fits the panel, never the full 4K) and fades
+-// in. The name and a mark for the one in use sit on a soft shade along the foot.
+-// A click on it chooses it.
+-import QtQuick
+-import Quickshell.Widgets
+-import qs.core
+-
+-ClippingRectangle {
+-    id: root
+-
+-    property string thumb: ""
+-    property string full: ""
+-    property string name: ""
+-    property bool inUse: false
+-    // Shown in the middle when there is nothing to show
+-    property string empty: ""
+-
+-    signal clicked
+-
+-    radius: Tokens.rowR + 2
+-    color: Tokens.fill
+-
+-    Image {
+-        anchors.fill: parent
+-        source: root.thumb !== "" ? "file://" + root.thumb : ""
+-        asynchronous: true
+-        fillMode: Image.PreserveAspectCrop
+-        sourceSize.width: 320
+-        sourceSize.height: 200
+-    }
+-
+-    Image {
+-        id: sharp
+-
+-        anchors.fill: parent
+-        source: root.full !== "" ? "file://" + root.full : ""
+-        asynchronous: true
+-        // Browsing through many large pictures must not pile them up in memory
+-        cache: false
+-        fillMode: Image.PreserveAspectCrop
+-        sourceSize.width: 1280
+-        // Dropping out is instant (a new one is on its way), coming in is a fade
+-        opacity: status === Image.Ready ? 1 : 0
+-
+-        Behavior on opacity {
+-            NumberAnimation {
+-                duration: sharp.status === Image.Ready ? Tokens.baseMs : 0
+-            }
+-        }
+-    }
+-
+-    // The shade under the text
+-    Rectangle {
+-        anchors.left: parent.left
+-        anchors.right: parent.right
+-        anchors.bottom: parent.bottom
+-        height: Math.round(parent.height * 0.42)
+-        visible: root.name !== ""
+-
+-        gradient: Gradient {
+-            GradientStop {
+-                position: 0
+-                color: Qt.alpha(Matugen.background, 0)
+-            }
+-            GradientStop {
+-                position: 1
+-                color: Qt.alpha(Matugen.background, 0.88)
+-            }
+-        }
+-    }
+-
+-    Label {
+-        anchors.left: parent.left
+-        anchors.right: parent.right
+-        anchors.bottom: parent.bottom
+-        anchors.margins: Tokens.spaceXl
+-        visible: root.name !== ""
+-        text: root.name
+-        elide: Text.ElideMiddle
+-        font.pixelSize: Tokens.fsTitle
+-        font.weight: Font.Medium
+-    }
+-
+-    // The one in use
+-    Rectangle {
+-        visible: root.inUse
+-        anchors.right: parent.right
+-        anchors.top: parent.top
+-        anchors.margins: Tokens.spaceLg
+-        width: useRow.implicitWidth + Tokens.spaceLg * 2
+-        height: 24
+-        radius: height / 2
+-        color: Qt.alpha(Matugen.background, 0.8)
+-        border.width: 1
+-        border.color: Tokens.ok
+-
+-        Row {
+-            id: useRow
+-
+-            anchors.centerIn: parent
+-            spacing: Tokens.spaceSm
+-
+-            CheckGlyph {
+-                anchors.verticalCenter: parent.verticalCenter
+-                width: 12
+-                height: 12
+-                color: Tokens.ok
+-            }
+-            Label {
+-                anchors.verticalCenter: parent.verticalCenter
+-                text: "In use"
+-                color: Tokens.ok
+-                font.pixelSize: Tokens.fsCaption
+-            }
+-        }
+-    }
+-
+-    Label {
+-        anchors.centerIn: parent
+-        visible: root.empty !== ""
+-        text: root.empty
+-        color: Tokens.dim
+-    }
+-
+-    MouseArea {
+-        anchors.fill: parent
+-        cursorShape: Qt.PointingHandCursor
+-        onClicked: root.clicked()
+-    }
+-}
+diff --git a/shell/components/WallStrip.qml b/shell/components/WallStrip.qml
+deleted file mode 100644
+index ce6f6ee..0000000
+--- a/shell/components/WallStrip.qml
++++ /dev/null
+@@ -1,133 +0,0 @@
+-// A film strip of thumbnails with the chosen one held in the middle, inside a fixed frame. The strip
+-// slides under the frame when the cursor moves. A click on another thumbnail moves to it; a click on
+-// the one in the frame, or Enter, chooses it. The wheel steps one at a time. The owner keeps `cursor`.
+-import QtQuick
+-import Quickshell.Widgets
+-import qs.core
+-
+-Item {
+-    id: root
+-
+-    property var model: []
+-    property int cursor: 0
+-    property string currentPath: ""
+-    // The surface's reveal, 0..1
+-    property real reveal: 1
+-    readonly property int cellW: 128
+-    readonly property int cellH: 80
+-
+-    signal picked(int index)
+-    signal applied(int index)
+-
+-    implicitHeight: cellH + 8
+-
+-    function recenter(): void {
+-        list.positionViewAtIndex(root.cursor, ListView.Center);
+-    }
+-
+-    ListView {
+-        id: list
+-
+-        anchors.fill: parent
+-        orientation: ListView.Horizontal
+-        spacing: Tokens.spaceMd
+-        clip: true
+-        interactive: false
+-        boundsBehavior: Flickable.StopAtBounds
+-        model: root.model
+-        currentIndex: root.cursor
+-        highlightRangeMode: ListView.StrictlyEnforceRange
+-        preferredHighlightBegin: (width - root.cellW) / 2
+-        preferredHighlightEnd: (width + root.cellW) / 2
+-        highlightMoveDuration: Tokens.moveMs
+-        onCountChanged: root.recenter()
+-        Component.onCompleted: root.recenter()
+-
+-        delegate: Item {
+-            id: cell
+-
+-            required property int index
+-            required property var modelData
+-            readonly property bool current: index === root.cursor
+-            readonly property bool inUse: modelData.path === root.currentPath
+-
+-            width: root.cellW
+-            height: root.cellH
+-            y: (list.height - height) / 2
+-            opacity: root.reveal * (current ? 1 : (hover.hovered ? 0.9 : 0.55))
+-            scale: current ? 1 : 0.92
+-
+-            Behavior on opacity {
+-                NumberAnimation {
+-                    duration: Tokens.fadeMs
+-                }
+-            }
+-            Behavior on scale {
+-                NumberAnimation {
+-                    duration: Tokens.moveMs
+-                    easing.type: Tokens.easeMove
+-                }
+-            }
+-
+-            ClippingRectangle {
+-                anchors.fill: parent
+-                radius: Tokens.rowR - 2
+-                color: Tokens.fill
+-
+-                Image {
+-                    anchors.fill: parent
+-                    source: "file://" + cell.modelData.thumb
+-                    asynchronous: true
+-                    fillMode: Image.PreserveAspectCrop
+-                    sourceSize.width: 320
+-                    sourceSize.height: 200
+-                }
+-            }
+-
+-            // A small mark on the one in use
+-            Rectangle {
+-                visible: cell.inUse
+-                anchors.right: parent.right
+-                anchors.top: parent.top
+-                anchors.margins: 5
+-                width: 8
+-                height: 8
+-                radius: 4
+-                color: Tokens.ok
+-                border.width: 1
+-                border.color: Qt.alpha(Matugen.background, 0.8)
+-            }
+-
+-            HoverHandler {
+-                id: hover
+-
+-                cursorShape: Qt.PointingHandCursor
+-            }
+-            TapHandler {
+-                onTapped: cell.current ? root.applied(cell.index) : root.picked(cell.index)
+-            }
+-        }
+-
+-        // The wheel moves one thumbnail at a time
+-        WheelHandler {
+-            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+-            onWheel: event => {
+-                const d = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
+-                if (d !== 0)
+-                    root.picked(Math.max(0, Math.min(root.model.length - 1, root.cursor + (d < 0 ? 1 : -1))));
+-            }
+-        }
+-    }
+-
+-    // The frame: it does not move, the strip does
+-    Rectangle {
+-        anchors.centerIn: parent
+-        width: root.cellW + 8
+-        height: root.cellH + 8
+-        radius: Tokens.rowR + 2
+-        color: "transparent"
+-        border.width: 2
+-        border.color: Tokens.accent
+-        visible: root.model.length > 0
+-    }
+-}
+diff --git a/shell/surfaces/wallpaper/WallpaperSurface.qml b/shell/surfaces/wallpaper/WallpaperSurface.qml
+index d033468..e60d1e0 100644
+--- a/shell/surfaces/wallpaper/WallpaperSurface.qml
++++ b/shell/surfaces/wallpaper/WallpaperSurface.qml
+@@ -1,7 +1,6 @@
+-// The wallpaper switcher: a large preview of the highlighted wallpaper, and under it a film strip
+-// of thumbnails that slides past a fixed frame. Choosing one makes it the wallpaper and the shell's
+-// colours follow it. Type to filter by file name. The fine ruler under the strip is the whole
+-// collection: its needle shows where you are, and a click on it jumps there.
++// The wallpaper switcher: a deck of cards, the highlighted wallpaper large in front and its neighbours
++// behind it. Choosing one makes it the wallpaper and the shell's colours follow it. Type to filter by
++// file name. Under the deck are its name, where it is in the row, and a few dots that show the same.
+ //
+ // Opens like the other panels: a PanelHeader (title, how many, and the search field with the "?" chip).
+ // Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
+@@ -16,7 +15,6 @@ Surface {
+     id: root
+ 
+     readonly property int contentW: preferredWidth - 2 * Tokens.panelPad
+-    readonly property int previewH: Math.round(contentW * 9 / 16)
+     readonly property var shown: {
+         const q = search.text.toLowerCase().trim();
+         return Wallpapers.list.filter(w => q === "" || w.path.toLowerCase().indexOf(q) >= 0);
+@@ -48,8 +46,8 @@ Surface {
+     title: "Wallpaper"
+     modal: true
+     preferredWidth: Tokens.stageW + 80
+-    // The preview, the strip and its ruler: fixed, so the panel keeps its size while you filter
+-    preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + Tokens.spaceXl + previewH + Tokens.spaceLg + strip.implicitHeight + Tokens.spaceMd + 14
++    // The deck, the name and the dots: fixed, so the panel keeps its size while you filter
++    preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + Tokens.spaceXl + deck.implicitHeight + Tokens.spaceLg + 40 + Tokens.spaceXl + 6
+ 
+     function move(step: int): void {
+         const n = shown.length;
+@@ -115,8 +113,8 @@ Surface {
+             }
+         }
+ 
+-        // The picture, the strip and the ruler lie on top of the shortcut sheet and cross-fade with
+-        // it, so the panel never changes size when the sheet opens
++        // The deck, the name and the dots lie on top of the shortcut sheet and cross-fade with it,
++        // so the panel never changes size when the sheet opens
+         Item {
+             Layout.fillWidth: true
+             Layout.fillHeight: true
+@@ -134,53 +132,60 @@ Surface {
+                     }
+                 }
+ 
+-                WallPreview {
+-                    Layout.fillWidth: true
+-                    Layout.preferredHeight: root.previewH
+-                    thumb: root.selected ? root.selected.thumb : ""
+-                    full: root.selected ? root.selected.path : ""
+-                    name: root.selected ? root.selected.path.split("/").pop().replace(/\.[^.]+$/, "") : ""
+-                    inUse: root.selected !== null && root.selected.path === Wallpapers.currentPath
+-                    empty: root.selected ? "" : (Wallpapers.scanned ? (Wallpapers.list.length > 0 ? "No match" : "No wallpapers in " + Config.wallpaperDir.replace(Config.home, "~")) : "Looking…")
+-                    onClicked: root.choose(root.cursor)
+-                }
+-
+-                WallStrip {
+-                    id: strip
++                WallDeck {
++                    id: deck
+ 
+                     Layout.fillWidth: true
+-                    Layout.topMargin: Tokens.spaceLg
++                    Layout.preferredHeight: implicitHeight
+                     model: root.shown
+                     cursor: root.cursor
+                     currentPath: Wallpapers.currentPath
+                     reveal: root.reveal
+                     onPicked: index => root.cursor = index
+                     onApplied: index => root.choose(index)
++
++                    Label {
++                        anchors.centerIn: parent
++                        visible: root.selected === null
++                        text: Wallpapers.scanned ? (Wallpapers.list.length > 0 ? "No match" : "No wallpapers in " + Config.wallpaperDir.replace(Config.home, "~")) : "Looking…"
++                        color: Tokens.dim
++                    }
+                 }
+ 
+-                // The whole collection as a ruler: the needle is you
+-                Item {
+-                    Layout.fillWidth: true
+-                    Layout.topMargin: Tokens.spaceMd
+-                    Layout.preferredHeight: 14
+-                    visible: root.shown.length > 1
+-
+-                    Ruler {
+-                        anchors.fill: parent
+-                        from: 0
+-                        to: (root.cursor + 0.5) / Math.max(1, root.shown.length)
+-                        marker: (root.cursor + 0.5) / Math.max(1, root.shown.length)
++                // Its name, and where it is in the row
++                Column {
++                    id: info
++
++                    Layout.alignment: Qt.AlignHCenter
++                    Layout.topMargin: Tokens.spaceLg
++                    spacing: Tokens.spaceXs
++                    visible: root.selected !== null
++
++                    Label {
++                        anchors.horizontalCenter: parent.horizontalCenter
++                        width: Math.min(implicitWidth, root.contentW)
++                        text: root.selected ? root.selected.path.split("/").pop().replace(/\.[^.]+$/, "") : ""
++                        elide: Text.ElideMiddle
++                        font.pixelSize: Tokens.fsTitle
++                        font.weight: Font.Medium
+                     }
+-                    MouseArea {
+-                        anchors.fill: parent
+-                        cursorShape: Qt.PointingHandCursor
+-                        onPressed: mouse => root.cursor = Math.max(0, Math.min(root.shown.length - 1, Math.floor(mouse.x / width * root.shown.length)))
+-                        onPositionChanged: mouse => {
+-                            if (pressed)
+-                                root.cursor = Math.max(0, Math.min(root.shown.length - 1, Math.floor(mouse.x / width * root.shown.length)));
+-                        }
++                    Caption {
++                        anchors.horizontalCenter: parent.horizontalCenter
++                        text: (root.cursor + 1) + " of " + root.shown.length + (root.selected && root.selected.path === Wallpapers.currentPath ? "  ·  in use" : "")
++                        color: root.selected && root.selected.path === Wallpapers.currentPath ? Tokens.ok : Tokens.dim
+                     }
+                 }
++
++                Item {
++                    Layout.fillHeight: true
++                }
++
++                WallDots {
++                    Layout.alignment: Qt.AlignHCenter
++                    count: root.shown.length
++                    cursor: root.cursor
++                    onPicked: index => root.cursor = index
++                }
+             }
+ 
+             ShortcutSheet {
