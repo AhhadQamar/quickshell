@@ -62,7 +62,9 @@ Variants {
         screen: modelData
         color: "transparent"
         exclusionMode: ExclusionMode.Normal
-        exclusiveZone: Tokens.barH + Tokens.barMarginTop
+        // The bar's height only: the compositor adds the top margin to the zone itself (the window is
+        // taller than the bar, so it is set by hand), which keeps the gap below the bar at 8px as before
+        exclusiveZone: Tokens.barH
         // A modal stage is usually opened from a key bind, while another window has the
         // keyboard: take it at once, or the focus grab below sees "no focus" and closes
         // the stage the moment it opens. Tabs open from a click on the bar and do not need it.
