@@ -2,8 +2,8 @@
 
 This is the shell the Home Manager module installs (`shell/` is linked to `~/.config/quickshell`).
 Try an edit without a rebuild with `qs -p shell` from the repo root, or turn on `liveReload`. The old shell
-is in the old `quickshell-configs` repo; not yet ported from it: region screenshot (`screenshot` and
-`capture` IPC), lyrics and the cava visualizer. `greeter/` is the login screen's copy of a few old files.
+is in the old `quickshell-configs` repo; not yet ported from it: the inbox (`capture` IPC), lyrics and the
+cava visualizer. `greeter/` is the login screen's copy of a few old files.
 
 ## Folders and who may import whom
 
@@ -101,6 +101,15 @@ The "Authentication required" prompt is a tab hanging from the bar (`surfaces/po
 tab; if something else takes the slot while a request is pending, the tab comes back. No IPC: polkit
 starts it, test with `pkexec true`. Only one polkit agent can serve a session, so polkit-gnome must not
 run (the log says "the agent did not register" if it does).
+
+## Screenshot
+
+`standalone/Screenshot` is the mechanics: one overlay window over the whole screen, the `screenshot` IPC door, `hyprctl` for the
+windows to point at, and `grim` and `wl-copy` for the picture, which is taken after the window has hidden itself. What it is set
+to lives in `components/ShotState` (on `ShotBase`, which holds the numbers); it has no windows or processes, and asks the window
+for them with signals (`opened`, `arrived`, `leaving`, `hideRequested`, and four pulses that restart animations). The look is the
+`Shot*` parts: `ShotBackdrop` (the frozen picture, dim, scan), `ShotFrame` and `ShotGrips` (the selection), `ShotLoupe`,
+`ShotPointer`, `ShotDial` and `ShotReadout` (the stage), `ShotKeys`. They are all given `shot` and read it.
 
 ## Lock
 

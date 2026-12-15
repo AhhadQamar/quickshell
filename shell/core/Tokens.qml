@@ -33,6 +33,8 @@ Singleton {
 
     // colour: every role follows the wallpaper palette (core/Matugen.qml)
     readonly property color surface: Qt.alpha(Matugen.background, 0.92)
+    // The more solid glass of small cards and pills on a picture
+    readonly property color card: Qt.alpha(Matugen.background, 0.97)
     readonly property color outline: Qt.alpha(Matugen.foreground, 0.11)
     readonly property color outlineHi: Qt.alpha(Matugen.foreground, 0.22)
     readonly property color highlight: Qt.alpha(Matugen.foreground, 0.20)
@@ -113,5 +115,6 @@ Singleton {
     readonly property int easePress: Easing.OutQuad
     readonly property int easeEnter: Easing.OutQuint
     readonly property int easeAmbient: Easing.InOutSine
+    readonly property int easeExit: Easing.InCubic
     readonly property int easePop: Easing.OutBack
 }

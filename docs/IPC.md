@@ -19,7 +19,7 @@ the same targets so the binds do not change. Status in the new shell:
 | `sysupd` | toggle open close check preview apply test boot cancel | done (`host/UpdaterIpc.qml`) |
 | `music` | toggle open close media playpause next prev stop rescan download resume like shuffleall sleep lyrics | toggle open close media playpause next prev stop rescan resume shuffleall sleep like download are done (surface `music`: albums, tracks, queue, online, playlists). `lyrics` is pending (phase 3) |
 | `focus` | toggle | done, with start stop status (`host/ClockIpc.qml`) |
-| `screenshot` | toggle open show showTo close | pending (standalone) |
+| `screenshot` | toggle open show showTo close | done (`standalone/Screenshot.qml`) |
 
 Extra in the new shell: `shell open <name>`, `shell close`, `shell status`.
 Locking is `qs ipc call lock lock` (hypridle's `lock_cmd`). The polkit prompt and the updater's schedule have no IPC: polkit and a timer start them.

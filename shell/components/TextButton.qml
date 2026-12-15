@@ -2,6 +2,7 @@
 //   primary   accent tint and an accent label
 //   danger    red tint and a red label
 //   compact   the shorter height used on rows
+//   glyph     an icon from Icons.qml before the label (alone if there is no text)
 import QtQuick
 import qs.core
 
@@ -9,6 +10,7 @@ Rectangle {
     id: btn
 
     property string text: ""
+    property string glyph: ""
     property bool primary: false
     property bool danger: false
     property bool compact: false
@@ -17,7 +19,7 @@ Rectangle {
     signal clicked
 
     implicitHeight: compact ? Tokens.buttonCompact : Tokens.buttonH
-    implicitWidth: label.implicitWidth + Tokens.buttonPad
+    implicitWidth: inner.implicitWidth + (text === "" && glyph !== "" ? implicitHeight : Tokens.buttonPad)
     radius: height / 2
     antialiasing: true
     scale: tap.pressed ? 0.97 : 1
@@ -35,14 +37,30 @@ Rectangle {
         }
     }
 
-    Label {
-        id: label
+    Row {
+        id: inner
 
         anchors.centerIn: parent
-        text: btn.text
-        color: btn.danger ? Tokens.critical : (btn.primary ? Tokens.accent : Tokens.text)
-        font.pixelSize: Tokens.fsChip
-        font.bold: btn.primary || btn.danger
+        spacing: Tokens.spaceSm + 2
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: btn.glyph !== ""
+            text: btn.glyph
+            color: btn.danger ? Tokens.critical : (btn.primary ? Tokens.accent : (btn.hovered ? Tokens.text : Tokens.dim))
+            font.family: Tokens.iconFont
+            font.pixelSize: btn.text === "" ? Tokens.fsXl - 1 : Tokens.fsBody
+        }
+        Label {
+            id: label
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: btn.text !== ""
+            text: btn.text
+            color: btn.danger ? Tokens.critical : (btn.primary ? Tokens.accent : Tokens.text)
+            font.pixelSize: Tokens.fsChip
+            font.bold: btn.primary || btn.danger
+        }
     }
 
     HoverHandler {

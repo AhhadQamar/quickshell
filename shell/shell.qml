@@ -16,6 +16,7 @@ ShellRoot {
     }
     Toasts {}
     Lock {}
+    Screenshot {}
 
     // Fake states and a status dump for development: see host/DevIpc.qml
     DevIpc {}
