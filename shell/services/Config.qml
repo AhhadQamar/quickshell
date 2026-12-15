@@ -162,6 +162,8 @@ Singleton {
     readonly property int musicSearchMax: 200
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/quickshell"
     readonly property string wallpaperDir: home + "/Pictures/Wallpapers"
+    // Obsidian vault used by the Inbox tool
+    readonly property string vaultDir: home + "/Documents/Vault"
     readonly property string screenshotDir: home + "/Pictures/Screenshots"
     // Package search (services/Pkgs.qml): your flake, the same variable `nh` uses, and the
     // file `Add to home.nix` edits

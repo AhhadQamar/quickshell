@@ -18,6 +18,7 @@ Rectangle {
 
     signal clicked
 
+    opacity: enabled ? 1 : 0.4
     implicitHeight: compact ? Tokens.buttonCompact : Tokens.buttonH
     implicitWidth: inner.implicitWidth + (text === "" && glyph !== "" ? implicitHeight : Tokens.buttonPad)
     radius: height / 2

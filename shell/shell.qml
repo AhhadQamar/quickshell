@@ -35,6 +35,7 @@ ShellRoot {
     }
     NotificationsIpc {}
     WallpaperIpc {}
+    InboxIpc {}
     ClockIpc {}
     MusicIpc {}
     ClipboardIpc {}

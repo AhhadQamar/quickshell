@@ -14,7 +14,7 @@ the same targets so the binds do not change. Status in the new shell:
 | `nightlight` | toggle open close power reapply | done (`host/NightLightIpc.qml`) |
 | `screentime` | toggle open close show | done (`host/ScreenTimeIpc.qml`) |
 | `lock` | lock | done (`standalone/Lock.qml`; there is no unlock command, the password is the only way out) |
-| `capture` | toggle | pending (standalone) |
+| `capture` | toggle open close show add daily task | done (`surfaces/inbox`: quick capture into the Obsidian vault, `Config.vaultDir`) |
 | `pkgsearch` | toggle open close search | done: the launcher, started on `pkg ` (package search is part of the launcher; see `services/Pkgs.qml` and `shell/nixsearch/`) |
 | `sysupd` | toggle open close check preview apply test boot cancel | done (`host/UpdaterIpc.qml`) |
 | `music` | toggle open close media playpause next prev stop rescan download resume like shuffleall sleep lyrics | toggle open close media playpause next prev stop rescan resume shuffleall sleep like download are done (surface `music`: albums, tracks, queue, online, playlists). `lyrics` is pending (phase 3) |

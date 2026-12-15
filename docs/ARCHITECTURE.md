@@ -2,8 +2,7 @@
 
 This is the shell the Home Manager module installs (`shell/` is linked to `~/.config/quickshell`).
 Try an edit without a rebuild with `qs -p shell` from the repo root, or turn on `liveReload`. The old shell
-is in the old `quickshell-configs` repo; not yet ported from it: the inbox (`capture` IPC), lyrics and the
-cava visualizer. `greeter/` is the login screen's copy of a few old files.
+is in the old `quickshell-configs` repo; not yet ported from it: lyrics and the cava visualizer. `greeter/` is the login screen's copy of a few old files.
 
 ## Folders and who may import whom
 
@@ -110,6 +109,13 @@ to lives in `components/ShotState` (on `ShotBase`, which holds the numbers); it 
 for them with signals (`opened`, `arrived`, `leaving`, `hideRequested`, and four pulses that restart animations). The look is the
 `Shot*` parts: `ShotBackdrop` (the frozen picture, dim, scan), `ShotFrame` and `ShotGrips` (the selection), `ShotLoupe`,
 `ShotPointer`, `ShotDial` and `ShotReadout` (the stage), `ShotKeys`. They are all given `shot` and read it.
+
+## Inbox
+
+The quick capture into the Obsidian vault (IPC `capture`) is a normal stage surface, `surfaces/inbox`, with a text box, the three
+modes as chips in the header and the recent notes under it. What it does lives in `services/Inbox`: the draft (kept when the panel
+closes), where a capture will land and what it will say, the writer and the list of recent notes. Its IPC door is `host/InboxIpc`,
+which can also save without opening the panel (`capture add`, `daily`, `task`).
 
 ## Lock
 
