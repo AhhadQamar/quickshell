@@ -17,6 +17,8 @@ Singleton {
     // The default microphone: only its mute switch is used (the OSD announces it)
     readonly property var source: Pipewire.defaultAudioSource
     readonly property bool micMuted: source?.audio?.muted ?? false
+    readonly property real micVolume: source?.audio?.volume ?? 0
+    readonly property var inputs: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
 
     // Pipewire objects only report volume and mute while something tracks them.
     PwObjectTracker {
@@ -33,6 +35,22 @@ Singleton {
 
     PwObjectTracker {
         objects: Pipewire.nodes.values
+    }
+
+    function toggleMic(): void {
+        if (source?.audio)
+            source.audio.muted = !source.audio.muted;
+    }
+
+    function setMic(value: real): void {
+        if (source?.audio)
+            source.audio.volume = Math.max(0, Math.min(1, value));
+    }
+
+    // The next microphone in the list becomes the default
+    function nextInput(): void {
+        if (inputs.length > 1)
+            Pipewire.preferredDefaultAudioSource = inputs[(inputs.indexOf(source) + 1) % inputs.length];
     }
 
     function toggleMute(): void {
@@ -77,6 +95,18 @@ Singleton {
     function appName(node): string {
         const p = node?.properties;
         return p?.["application.name"] || p?.["node.name"] || node?.name || "";
+    }
+
+    // Several streams from one app (browser tabs) go by what they are playing
+    function streamName(node): string {
+        const name = appName(node);
+        const twins = streams.filter(n => appName(n) === name).length > 1;
+        return (twins && node?.properties?.["media.name"]) || name;
+    }
+
+    function toggleStream(node): void {
+        if (node?.audio)
+            node.audio.muted = !node.audio.muted;
     }
 
     function setStream(node, value: real): void {

@@ -7,6 +7,7 @@
 // Shortcuts are not printed on the tab; the "?" chip shows them (see ShortcutSheet).
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.core
 import qs.components
 import qs.services
@@ -21,8 +22,13 @@ Surface {
     // Only with more than one output is there anything to choose
     readonly property bool canChoose: outputs.length > 1
     property bool showHelp: false
-    // The output the keyboard is on
-    property int cursor: 0
+    // The output the keyboard is on, remembered as itself: the list is rebuilt
+    // whenever any audio node comes or goes
+    property var chosen: null
+    readonly property int cursor: {
+        const i = outputs.indexOf(chosen);
+        return i >= 0 ? i : Math.max(0, outputs.indexOf(Audio.sink));
+    }
 
     readonly property var shortcuts: [
         Nav.rowLeftRight("Volume down, up"),
@@ -34,6 +40,10 @@ Surface {
         {
             "k": ["M"],
             "d": "Mute"
+        },
+        {
+            "k": ["I"],
+            "d": "Mute the microphone"
         },
         {
             "k": ["Wheel"],
@@ -64,11 +74,12 @@ Surface {
         DisplayGlyph {}
     }
 
-    // A section's name with a thin line running on from it
+    // A section's name, a thin line running on from it, then its value and actions
     component SectionTitle: RowLayout {
         id: section
 
         property string text: ""
+        default property alias trailing: extra.data
 
         Layout.fillWidth: true
         spacing: Tokens.spaceMd
@@ -82,28 +93,51 @@ Surface {
             height: 1
             color: Tokens.trackThin
         }
+        RowLayout {
+            id: extra
+
+            spacing: Tokens.spaceXl
+        }
     }
 
-    // One application's volume: its name and a slider. Inline, because Quickshell does
-    // not resolve a sibling file in a nested folder such as surfaces/volume/.
+    // A level at the right end of its line
+    component Percent: Label {
+        property real value: 0
+
+        Layout.preferredWidth: 34
+        horizontalAlignment: Text.AlignRight
+        text: Math.round(value) + "%"
+        color: Tokens.dim
+        font.pixelSize: Tokens.fsMeta
+        font.weight: Font.DemiBold
+    }
+
+    // One application's volume: its name (click to mute it) and a slider. Inline,
+    // because Quickshell does not resolve a sibling file in surfaces/volume/.
     component AppVolumeRow: RowLayout {
         id: appRow
 
         required property var node
+        readonly property bool muted: node.audio?.muted ?? false
 
         spacing: 10
 
-        Label {
+        TextAction {
             Layout.preferredWidth: 84
-            text: Audio.appName(appRow.node)
-            elide: Text.ElideRight
-            color: Tokens.dim
-            font.pixelSize: Tokens.fsMeta
+            maxWidth: 84
+            text: Audio.streamName(appRow.node)
+            opacity: appRow.muted ? 0.45 : 1
+            onClicked: Audio.toggleStream(appRow.node)
         }
         Slider {
             Layout.fillWidth: true
+            opacity: appRow.muted ? 0.45 : 1
             value: appRow.node.audio ? appRow.node.audio.volume : 0
             onMoved: v => Audio.setStream(appRow.node, v)
+        }
+        Percent {
+            value: (appRow.node.audio?.volume ?? 0) * 100
+            opacity: appRow.muted ? 0.45 : 1
         }
     }
 
@@ -115,12 +149,8 @@ Surface {
     function move(step: int): void {
         if (!canChoose)
             return;
-        cursor = (cursor + step + outputs.length) % outputs.length;
+        chosen = outputs[(cursor + step + outputs.length) % outputs.length];
     }
-
-    // The keyboard starts on the output in use
-    onOutputsChanged: cursor = Math.max(0, Math.min(outputs.indexOf(Audio.sink), outputs.length - 1))
-    Component.onCompleted: cursor = Math.max(0, outputs.indexOf(Audio.sink))
 
     title: "Volume"
     kind: "tab"
@@ -147,6 +177,8 @@ Surface {
                 Audio.pick(outputs[cursor]);
         } else if (Nav.plain(event) && event.key === Qt.Key_M) {
             Audio.toggleMute();
+        } else if (Nav.plain(event) && event.key === Qt.Key_I) {
+            Audio.toggleMic();
         } else {
             return;
         }
@@ -193,7 +225,7 @@ Surface {
         ColumnLayout {
             Layout.fillWidth: true
             visible: !root.showHelp
-            spacing: Tokens.spaceMd
+            spacing: Tokens.spaceXl
 
             // The output in use and the volume, on one line
             RowLayout {
@@ -238,7 +270,7 @@ Surface {
                     model: root.outputs
                     cursor: root.cursor
                     reveal: root.reveal
-                    onHoverIndex: index => root.cursor = index
+                    onHoverIndex: index => root.chosen = root.outputs[index]
 
                     delegate: PanelRow {
                         id: row
@@ -291,21 +323,72 @@ Surface {
                 SectionTitle {
                     text: "Applications"
                 }
-                Repeater {
-                    model: Audio.streams.slice(0, 3)
+                // All of them, scrolling past four
+                Flickable {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(apps.implicitHeight, 4 * 24 + 3 * Tokens.spaceSm)
+                    contentHeight: apps.implicitHeight
+                    interactive: contentHeight > height
+                    boundsBehavior: Flickable.StopAtBounds
+                    clip: true
 
-                    AppVolumeRow {
-                        required property var modelData
+                    ColumnLayout {
+                        id: apps
 
-                        Layout.fillWidth: true
-                        node: modelData
+                        width: parent.width
+                        spacing: Tokens.spaceSm
+
+                        Repeater {
+                            // Keeps the other rows (and a drag) when a stream comes or goes
+                            model: ScriptModel {
+                                values: Audio.streams
+                            }
+
+                            AppVolumeRow {
+                                required property var modelData
+
+                                Layout.fillWidth: true
+                                node: modelData
+                            }
+                        }
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: !!Audio.source?.audio
+                spacing: Tokens.spaceSm
+
+                SectionTitle {
+                    text: "Microphone"
+
+                    TextAction {
+                        visible: Audio.inputs.length > 1
+                        text: "Switch"
+                        onClicked: Audio.nextInput()
+                    }
+                    TextAction {
+                        text: Audio.micMuted ? "Unmute" : "Mute"
+                        lead: Audio.micMuted
+                        onClicked: Audio.toggleMic()
+                    }
+                    Percent {
+                        value: Audio.micVolume * 100
                     }
                 }
                 Label {
-                    visible: Audio.streams.length > 3
-                    text: "+" + (Audio.streams.length - 3) + " more"
+                    Layout.fillWidth: true
+                    text: Audio.source ? Audio.parts(Audio.source).title : ""
+                    elide: Text.ElideRight
                     color: Tokens.dim
-                    font.pixelSize: Tokens.fsChip
+                    font.pixelSize: Tokens.fsMeta
+                }
+                Slider {
+                    Layout.fillWidth: true
+                    opacity: Audio.micMuted ? 0.45 : 1
+                    value: Audio.micVolume
+                    onMoved: v => Audio.setMic(v)
                 }
             }
 
@@ -316,6 +399,10 @@ Surface {
 
                 SectionTitle {
                     text: "Brightness"
+
+                    Percent {
+                        value: Brightness.percent
+                    }
                 }
                 Slider {
                     Layout.fillWidth: true
