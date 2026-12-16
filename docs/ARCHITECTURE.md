@@ -2,7 +2,7 @@
 
 This is the shell the Home Manager module installs (`shell/` is linked to `~/.config/quickshell`).
 Try an edit without a rebuild with `qs -p shell` from the repo root, or turn on `liveReload`. The old shell
-is in the old `quickshell-configs` repo; not yet ported from it: the cava visualizer. `greeter/` is the login screen's copy of a few old files.
+is in the old `quickshell-configs` repo; everything in it is ported except the cava visualizer, which was left out on purpose. `greeter/` is the login screen's copy of a few old files.
 
 ## Folders and who may import whom
 
