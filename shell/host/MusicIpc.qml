@@ -47,6 +47,16 @@ IpcHandler {
         MusicQueue.resume();
     }
 
+    // Show or hide the lyrics of the song that plays (opens the panel on them when it is closed)
+    function lyrics(): void {
+        if (SurfaceState.current === "music") {
+            MusicLyrics.viewing = !MusicLyrics.viewing && Music.hasTrack;
+        } else if (Music.hasTrack) {
+            MusicLyrics.viewing = true;
+            SurfaceState.open("music");
+        }
+    }
+
     // Heart or un-heart the song that plays
     function like(): void {
         const e = MusicLists.playingEntry();

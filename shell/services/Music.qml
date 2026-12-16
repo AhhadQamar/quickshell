@@ -9,7 +9,7 @@ import Quickshell.Io
 // The bar's media chip and the music surface both read from here; nothing here draws.
 // The library is services/MusicLibrary, the queue and resume services/MusicQueue, the sleep
 // timer services/MusicSleep.
-// Lyrics, YouTube search, downloads and playlists come in the next phases.
+// The lyrics are services/MusicLyrics.
 
 Singleton {
     id: root

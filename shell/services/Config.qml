@@ -164,6 +164,17 @@ Singleton {
     readonly property string wallpaperDir: home + "/Pictures/Wallpapers"
     // Obsidian vault used by the Inbox tool
     readonly property string vaultDir: home + "/Documents/Vault"
+    // ---- Music lyrics ---------------------------------------------------------
+    // Lyrics come from LRCLIB (free, no account). With this on, lyrics found for
+    // a file in your library are saved next to it as Song.lrc, so any player, and
+    // this one offline, can use them.
+    readonly property bool musicLyricsSave: true
+    // The bar's music chip shows the line being sung, in place of the title and
+    // artist (they come back in the gaps, and when a song has no synced lyrics).
+    // Lyrics are then looked up for every song that plays, not only while the
+    // panel shows them.
+    readonly property bool musicBarLyrics: true
+
     readonly property string screenshotDir: home + "/Pictures/Screenshots"
     // Package search (services/Pkgs.qml): your flake, the same variable `nh` uses, and the
     // file `Add to home.nix` edits

@@ -3,7 +3,7 @@
 // Shift+Enter queues, Alt+Enter plays next. The shortcuts are on the "?" chip (see
 // MusicSheet). What the lists hold is MusicBrowser's business, what a key does is
 // MusicActions'; this file draws the panel and maps keys to them.
-// Not here yet (docs/IPC.md): lyrics.
+// Ctrl+Y (or the ≡ chip) shows the lyrics of the song that plays over the list (services/MusicLyrics).
 import QtQuick
 import QtQuick.Layouts
 import qs.core
@@ -17,6 +17,9 @@ Surface {
     property bool showHelp: false
     // A short message in the header (what just happened)
     property string note: ""
+    readonly property bool lyricsOn: MusicLyrics.viewing
+    // Which line plain lyrics are scrolled to
+    property real lyricsScroll: 0
     readonly property string query: search.text.trim()
 
     focusItem: search.field
@@ -55,6 +58,28 @@ Surface {
         noteTimer.restart();
     }
 
+    function toggleLyrics(): void {
+        if (MusicLyrics.viewing) {
+            MusicLyrics.viewing = false;
+        } else if (Music.hasTrack) {
+            lyricsScroll = 0;
+            MusicLyrics.viewing = true;
+        } else {
+            say("Nothing playing", 2500);
+        }
+    }
+
+    // In synced lyrics the arrows move the timing: down = later, up = earlier, a quarter second a press,
+    // kept for the song. In plain lyrics they scroll.
+    function moveLyrics(delta: int): void {
+        if (!MusicLyrics.synced) {
+            lyricsScroll = Math.max(0, Math.min(Math.max(0, MusicLyrics.lines.length - 1), lyricsScroll + delta));
+            return;
+        }
+        const off = MusicLyrics.nudge(-0.25 * (delta > 0 ? 1 : -1));
+        say(off === 0 ? "Lyrics in time" : "Lyrics " + Math.abs(off).toFixed(2) + " s " + (off > 0 ? "earlier" : "later"), 2500);
+    }
+
     // Keys with Ctrl, Alt or Shift; true when the key was one of them
     function chord(event: var): bool {
         const k = event.key;
@@ -75,6 +100,8 @@ Surface {
                 Music.cycleRepeat();
             else if (k === Qt.Key_E)
                 MusicSleep.cycle();
+            else if (k === Qt.Key_Y)
+                toggleLyrics();
             else if (k === Qt.Key_J)
                 browser.jumpToPlaying();
             else if (k === Qt.Key_Z)
@@ -131,6 +158,8 @@ Surface {
     function stepOut(): void {
         if (showHelp)
             showHelp = false;
+        else if (lyricsOn)
+            MusicLyrics.viewing = false;
         else if (actions.cancelPick() || actions.goBack())
             return;
         else if (search.text !== "")
@@ -156,12 +185,18 @@ Surface {
         } else if (chord(event)) {
             // handled
         } else if (intent === "up" || intent === "prev") {
-            browser.move(-1);
+            if (lyricsOn)
+                moveLyrics(-1);
+            else
+                browser.move(-1);
         } else if (intent === "down" || intent === "next") {
-            browser.move(1);
-        } else if ((intent === "left" || intent === "right") && empty) {
+            if (lyricsOn)
+                moveLyrics(1);
+            else
+                browser.move(1);
+        } else if ((intent === "left" || intent === "right") && empty && !lyricsOn) {
             browser.setTab(browser.tab + (intent === "right" ? 1 : -1));
-        } else if (intent === "accept") {
+        } else if (intent === "accept" && !lyricsOn) {
             actions.activate();
         } else if (k === Qt.Key_PageDown) {
             browser.move(5);
@@ -182,6 +217,14 @@ Surface {
     Component.onCompleted: {
         if (!MusicLibrary.scanned)
             MusicLibrary.scan();
+        // The bar's lyric line asked for the panel to open on the lyrics
+        if (MusicLyrics.viewRequest) {
+            MusicLyrics.viewRequest = false;
+            if (Music.hasTrack) {
+                lyricsScroll = 0;
+                MusicLyrics.viewing = true;
+            }
+        }
     }
 
     MusicBrowser {
@@ -240,6 +283,16 @@ Surface {
             helpOn: root.showHelp
             onHelpToggled: root.showHelp = !root.showHelp
 
+            Chip {
+                size: 26
+                text: "≡"
+                active: root.lyricsOn
+                visible: Music.hasTrack
+                onClicked: {
+                    root.toggleLyrics();
+                    search.field.forceActiveFocus();
+                }
+            }
             Chip {
                 size: 26
                 icon: Icons.refresh
@@ -338,6 +391,25 @@ Surface {
                         sub: browser.subOf(row.modelData)
                         meta: browser.metaOf(row.modelData)
                         playing: browser.isPlaying(row.modelData)
+                    }
+                }
+            }
+
+            MusicLyricsView {
+                anchors.fill: parent
+                opacity: root.lyricsOn && !root.showHelp ? 1 : 0
+                visible: opacity > 0.01
+                lines: MusicLyrics.lines
+                synced: MusicLyrics.synced
+                current: MusicLyrics.index
+                scroll: root.lyricsScroll
+                emptyText: MusicLyrics.emptyText
+                onSeek: sec => Music.seekTo(sec)
+                onScrolled: delta => root.moveLyrics(delta)
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.fadeMs
                     }
                 }
             }

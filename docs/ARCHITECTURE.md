@@ -2,7 +2,7 @@
 
 This is the shell the Home Manager module installs (`shell/` is linked to `~/.config/quickshell`).
 Try an edit without a rebuild with `qs -p shell` from the repo root, or turn on `liveReload`. The old shell
-is in the old `quickshell-configs` repo; not yet ported from it: lyrics and the cava visualizer. `greeter/` is the login screen's copy of a few old files.
+is in the old `quickshell-configs` repo; not yet ported from it: the cava visualizer. `greeter/` is the login screen's copy of a few old files.
 
 ## Folders and who may import whom
 
@@ -182,7 +182,7 @@ Ported in phases from the old `MusicPlayer` (see `docs/IPC.md` for what is still
 - `components/NowPlaying`, `MusicRow`, `TabPill` and `MusicSheet` are plain-value pieces; `surfaces/music/` composes them.
 - Phase 2 (done): `services/MusicNet` (YouTube Music search through `music/search.py`), `MusicLists` (m3u8 playlists and Liked Songs through `lists.py`) and `MusicDownloads` (yt-dlp through `dl.sh`, one at a time). The surface is split into `MusicBrowser` (the rows) and `MusicActions` (what keys do), both in `services/` because Quickshell cannot resolve sibling files in a nested folder, and `MusicSurface` (layout and keys).
 
-- Phase 3: lyrics and the bar's lyric line.
+- Phase 3 (done): lyrics. `services/MusicLyrics` fetches them with `music/lyrics.py` (a .lrc next to the file, a cache, then LRCLIB), follows the song and keeps a per-song timing offset. The panel shows them over the list (`components/MusicLyricsView`, Ctrl+Y or the ≡ chip) and the bar chip shows the line being sung (`Config.musicBarLyrics`).
 
 ## Downloads
 

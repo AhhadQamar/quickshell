@@ -54,6 +54,10 @@ Nav.rowUpDown("Move"),
             {
                 "k": ["Alt", "↑↓"],
                 "d": "Move in the queue"
+            },
+            {
+                "k": ["Ctrl", "Y"],
+                "d": "Lyrics (↑↓ move the timing)"
             }
         ]
     }

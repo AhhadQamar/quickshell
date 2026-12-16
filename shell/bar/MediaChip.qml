@@ -9,7 +9,13 @@
 // The dial in miniature: a glass capsule with the record in it and a short
 // hairline ruler over it that IS the progress (lit ticks behind the marker, the
 // marker where the track has got to). Under the pointer the capsule takes the
-// accent, as every status disc does. Lyrics on the chip come with the music surface.
+// accent, as every status disc does.
+//
+// Lyrics (Config.musicBarLyrics): when the song has synced lyrics, the label is the line being sung, rising
+// into place with each new line and filling from dim to bright as it is sung. A line wider than the capsule
+// drifts across it over the length of the line, so all of it can be read. In the gaps between lines, and for
+// songs without synced lyrics, the label is the title and artist as before. The capsule keeps one width while
+// lyrics are on, so it does not jump from line to line. Click the line to open the panel on all of them.
 import QtQuick
 import qs.core
 import qs.components
@@ -29,6 +35,23 @@ Item {
     // What is left for the title
     readonly property real labelRoom: Math.max(0, maxWidth - fixedWidth - Tokens.spaceMd - (hover.hovered ? 3 * buttonW + 3 * Tokens.spaceSm : 0))
     readonly property string caption: Music.artist !== "" ? Music.title + "  ·  " + Music.artist : Music.title
+    // The line being sung, where the title and artist usually are
+    readonly property bool lyricMode: Config.musicBarLyrics && MusicLyrics.status === "ok" && MusicLyrics.synced
+    readonly property bool hasLine: lyricMode && MusicLyrics.index >= 0 && MusicLyrics.index < MusicLyrics.lines.length
+    readonly property string lyric: hasLine ? MusicLyrics.lines[MusicLyrics.index].text : ""
+    readonly property bool showLyric: lyric !== ""
+    readonly property real lyricWidth: 260
+    // How far through the current line the song is, 0..1 (a line is given at most 8 seconds, so a long
+    // instrumental gap does not stall it)
+    readonly property real lineStart: hasLine ? MusicLyrics.lines[MusicLyrics.index].t : 0
+    readonly property real lineEnd: {
+        const i = MusicLyrics.index + 1;
+        const next = lyricMode && i > 0 && i < MusicLyrics.lines.length ? MusicLyrics.lines[i].t : lineStart + 5;
+        return Math.min(next, lineStart + 8);
+    }
+    readonly property real lineFrac: Math.max(0, Math.min(1, (Music.position - lineStart) / Math.max(0.5, lineEnd - lineStart)))
+    // The drift of a long line: waits a moment, then moves, and has arrived a bit before the line ends
+    readonly property real lineDrift: Math.max(0, Math.min(1, (lineFrac - 0.1) / 0.7))
     // 0..1..0 while hovered: the ring breathes with it
     property real breath: 0
 
@@ -95,6 +118,36 @@ Item {
 
         function onTitleChanged(): void {
             swap.restart();
+        }
+    }
+
+    // A new line of lyrics rises into place
+    Connections {
+        target: MusicLyrics
+
+        function onIndexChanged(): void {
+            lyricSwap.restart();
+        }
+    }
+
+    ParallelAnimation {
+        id: lyricSwap
+
+        NumberAnimation {
+            target: lyricShift
+            property: "y"
+            from: 7
+            to: 0
+            duration: Tokens.moveMs
+            easing.type: Tokens.easeMove
+        }
+        NumberAnimation {
+            target: lyricText
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Tokens.moveMs
+            easing.type: Tokens.easeMove
         }
     }
 
@@ -304,7 +357,7 @@ Item {
 
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.labelRoom >= 44
-                width: Math.min(labelText.implicitWidth, root.labelRoom)
+                width: root.lyricMode ? Math.min(root.lyricWidth, root.labelRoom) : Math.min(labelText.implicitWidth, root.labelRoom)
                 height: glass.height
                 clip: true
 
@@ -315,10 +368,70 @@ Item {
                     }
                 }
 
+                // The line being sung; the title and artist step aside for it
+                Item {
+                    anchors.fill: parent
+                    opacity: root.showLyric ? 1 : 0
+                    visible: opacity > 0.01
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Tokens.fadeMs
+                        }
+                    }
+
+                    // The line, dim, with the sung part of it bright on top
+                    Item {
+                        id: lyricText
+
+                        readonly property real overflow: Math.max(0, width - parent.width)
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: lyricDim.implicitWidth
+                        height: lyricDim.implicitHeight
+                        x: -overflow * root.lineDrift
+
+                        transform: Translate {
+                            id: lyricShift
+                        }
+
+                        Label {
+                            id: lyricDim
+
+                            text: root.lyric
+                            textFormat: Text.PlainText
+                            color: Qt.alpha(Tokens.text, 0.5)
+                            font.pixelSize: Tokens.fsPill
+                            font.weight: Font.Medium
+                        }
+                        Item {
+                            width: lyricDim.implicitWidth * root.lineFrac
+                            height: parent.height
+                            clip: true
+
+                            Label {
+                                text: root.lyric
+                                textFormat: Text.PlainText
+                                font.pixelSize: Tokens.fsPill
+                                font.weight: Font.Medium
+                            }
+                        }
+                    }
+                }
+
                 Label {
                     id: labelText
 
                     anchors.verticalCenter: parent.verticalCenter
+                    opacity: root.showLyric ? 0 : 1
+                    visible: opacity > 0.01
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Tokens.fadeMs
+                        }
+                    }
+
                     text: root.caption
                     elide: Text.ElideRight
                     width: Math.min(implicitWidth, label.width)
@@ -331,7 +444,12 @@ Item {
                 }
 
                 TapHandler {
-                    onTapped: SurfaceState.toggle("music")
+                    onTapped: {
+                        // A line of lyrics opens the panel on all of them
+                        if (root.showLyric && SurfaceState.current !== "music")
+                            MusicLyrics.viewRequest = true;
+                        SurfaceState.toggle("music");
+                    }
                 }
             }
         }
