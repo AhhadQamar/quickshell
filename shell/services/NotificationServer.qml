@@ -272,6 +272,16 @@ Singleton {
         }
     }
 
+    // From the centre's buttons: 0 minutes = until switched off
+    function setDnd(minutes: int): void {
+        if (minutes > 0) {
+            dndFor(minutes);
+        } else {
+            dndUntil = 0;
+            doNotDisturb = true;
+        }
+    }
+
     // Silence toasts for a while; they still land in the centre
     function dndFor(minutes) {
         doNotDisturb = true;

@@ -70,6 +70,10 @@ Surface {
             "d": "Do not disturb on / off"
         },
         {
+            "k": ["T"],
+            "d": "Do not disturb for 30 min, 1 h, 3 h, until off"
+        },
+        {
             "k": ["C"],
             "d": "Clear all"
         },
@@ -82,7 +86,7 @@ Surface {
     title: "Notifications"
     modal: true
     preferredWidth: Tokens.stageW
-    preferredHeight: Math.min(520, Math.max(showHelp ? 400 : 240, Tokens.panelPad * 2 + Tokens.headerH + ruler.implicitHeight + Tokens.spaceMd + Tokens.spaceLg + list.contentHeight))
+    preferredHeight: Math.min(520, Math.max(showHelp ? 400 : 240, Tokens.panelPad * 2 + Tokens.headerH + ruler.implicitHeight + Tokens.spaceMd + Tokens.spaceLg + list.contentHeight + (durations.visible ? durations.implicitHeight + Tokens.spaceMd : 0)))
 
     // Move to the next notification (not a group header, not one already folding away)
     function step(dir: int): void {
@@ -182,6 +186,8 @@ Surface {
             leave(e ? [e] : [], "snooze");
         else if (event.key === Qt.Key_D)
             NotificationServer.toggleDnd();
+        else if (event.key === Qt.Key_T)
+            durations.next();
         else if (event.key === Qt.Key_C)
             NotificationServer.clearHistory();
         else
@@ -203,7 +209,7 @@ Surface {
 
         PanelHeader {
             title: "Notifications"
-            status: NotificationServer.doNotDisturb ? "Do not disturb" : (root.freshCount > 0 ? root.freshCount + " new" : String(root.entries.length))
+            status: NotificationServer.doNotDisturb ? durations.status : (root.freshCount > 0 ? root.freshCount + " new" : String(root.entries.length))
             statusColor: NotificationServer.doNotDisturb || root.freshCount > 0 ? Tokens.accent : Tokens.dim
             helpOn: root.showHelp
             onHelpToggled: root.showHelp = !root.showHelp
@@ -230,6 +236,16 @@ Surface {
             }
         }
 
+        DndChoices {
+            id: durations
+
+            Layout.topMargin: Tokens.spaceMd
+            on: NotificationServer.doNotDisturb
+            until: NotificationServer.dndUntil
+            clock12h: Config.clock12h
+            onChosen: minutes => NotificationServer.setDnd(minutes)
+        }
+
         // How much of the log is new (lit), and where the list is scrolled to (needle)
         BarRuler {
             id: ruler
@@ -250,25 +266,10 @@ Surface {
             Layout.topMargin: Tokens.spaceLg
 
             // Nothing in the log
-            ColumnLayout {
+            NoteEmpty {
                 anchors.centerIn: parent
                 visible: !root.showHelp && root.entries.length === 0
-                spacing: Tokens.spaceMd
-
-                GlyphSlot {
-                    Layout.alignment: Qt.AlignHCenter
-                    size: 28
-                    tone: Tokens.dim
-                    glyph: Component {
-                        BellGlyph {
-                            dnd: NotificationServer.doNotDisturb
-                        }
-                    }
-                }
-                Label {
-                    text: NotificationServer.doNotDisturb ? "Do not disturb is on" : "All caught up"
-                    color: Tokens.dim
-                }
+                dnd: NotificationServer.doNotDisturb
             }
 
             ListView {
