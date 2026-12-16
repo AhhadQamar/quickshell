@@ -19,6 +19,10 @@ Rectangle {
     // How long it stays, in ms; 0 = until it is clicked
     property int ms: 0
 
+    // The buttons (see NoteActions)
+    property var actions: []
+    property string code: ""
+    property string link: ""
     // Changes when the content is replaced: the countdown starts again
     property double stamp: 0
 
@@ -28,6 +32,9 @@ Rectangle {
 
     signal expired
     signal clicked
+    signal invoked(string id)
+    signal copyCode
+    signal openLink
 
     implicitHeight: col.implicitHeight + 24
     radius: Tokens.barR
@@ -56,11 +63,23 @@ Rectangle {
         id: countdown
 
         running: root.ms > 0
-        paused: area.containsMouse
+        paused: hover.hovered
         from: 1
         to: 0
         duration: Math.max(1, root.ms)
         onFinished: root.expired()
+    }
+
+    // Over the whole card, buttons included, so the clock holds on them too
+    HoverHandler {
+        id: hover
+    }
+
+    // Under the content: the buttons take their own clicks, the rest comes here
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
     }
 
     WashHighlight {
@@ -86,6 +105,17 @@ Rectangle {
             summary: root.summary
             body: root.body
             critical: root.critical
+            hasExtra: root.code !== "" || root.link !== "" || root.actions.some(a => a.text !== "" || a.id !== "default")
+
+            NoteActions {
+                Layout.fillWidth: true
+                actions: root.actions
+                code: root.code
+                link: root.link
+                onInvoked: id => root.invoked(id)
+                onCopyCode: root.copyCode()
+                onOpenLink: root.openLink()
+            }
         }
         BarRuler {
             Layout.fillWidth: true
@@ -95,14 +125,5 @@ Rectangle {
             markOpacity: 0
             fillX: root.remain * width
         }
-    }
-
-    MouseArea {
-        id: area
-
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
     }
 }

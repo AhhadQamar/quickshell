@@ -1,7 +1,7 @@
 // Notification toasts: a stack of cards in the top right corner, under the bar, on the
 // screen that has focus. Each one is a ToastCard: it runs down its own clock (the ruler
-// along its foot, held while the pointer is over it); critical ones stay until dismissed. Click a card to dismiss it, or press
-// its default action when the app gave one. They are never shown while do not disturb
+// along its foot, held while the pointer is over it); critical ones stay until dismissed. Click a card to dismiss it (or run
+// its default action when the app gave one); its buttons are the ones the centre has. They are never shown while do not disturb
 // is on or the centre is open: the server keeps `active` empty then.
 import QtQuick
 import QtQuick.Layouts
@@ -90,6 +90,18 @@ Variants {
                     critical: e.critical
                     ms: NotificationServer.toastMs(e)
                     stamp: e.time
+                    actions: e.ref ? e.actions : []
+                    code: NotificationText.codeOf(e)
+                    link: NotificationText.linkOf(e)
+                    onInvoked: id => NotificationServer.invokeAction(e, id)
+                    onCopyCode: {
+                        Quickshell.execDetached(["wl-copy", code]);
+                        NotificationServer.dismissEntry(e);
+                    }
+                    onOpenLink: {
+                        Quickshell.execDetached(["xdg-open", link]);
+                        NotificationServer.dismissEntry(e);
+                    }
                     onExpired: NotificationServer.dismissEntry(e)
                     onClicked: {
                         if (e.actions.some(a => a.id === "default"))
