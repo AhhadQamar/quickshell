@@ -30,17 +30,18 @@ StatItem {
         }
     }
 
+    // The app's own menu (Quit, Settings, ...), drawn by Quickshell under the disc
     function openMenu(): void {
         const win = stat.QsWindow.window;
         if (!win || !app.hasMenu)
             return;
-        menu.anchor.window = win;
-        menu.anchor.rect = win.contentItem.mapFromItem(stat.disc, 0, 0, stat.disc.width, stat.disc.height + 8);
-        menu.open();
+        const p = stat.disc.mapToItem(null, 0, stat.disc.height + 6);
+        app.display(win, p.x, p.y);
     }
 
     onClicked: {
-        if (app.onlyMenu) {
+        // udiskie has a menu but no "activate" action, so a click opens the menu
+        if (app.onlyMenu || /udiskie/i.test(app.id + " " + app.title)) {
             openMenu();
         } else {
             app.activate();
@@ -48,12 +49,6 @@ StatItem {
         }
     }
     onRightClicked: openMenu()
-
-    QsMenuAnchor {
-        id: menu
-
-        menu: stat.app.menu
-    }
 
     TapHandler {
         acceptedButtons: Qt.MiddleButton
