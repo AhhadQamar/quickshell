@@ -1,4 +1,4 @@
-// The IPC door to the system updater (surfaces/updater), same as the old shell's, and the glue that
+// The IPC door to the system updater (surfaces/updater), and the glue that
 // keeps the bar icon (UpdaterStatus) in step with the backend (services/Updater).
 //   qs ipc call sysupd toggle | open | close | check | preview | apply | test | boot | cancel
 import QtQuick

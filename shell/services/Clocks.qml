@@ -11,7 +11,7 @@ import Quickshell.Io
 // stopwatch when it started), so nothing drifts, a suspend does not stop it, and
 // a reload of the shell picks up where it was: the state is written to
 // ~/.local/state/quickshell/clock.json after every change (not every tick). The
-// old shell writes the same file, and this one re-reads it when it changes, so
+// other instance writes the same file, and this one re-reads it when it changes, so
 // both show the same countdown (see Config.clockRings for who rings).
 //
 // Nothing polls while idle. The tick only runs while a countdown is running

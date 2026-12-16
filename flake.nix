@@ -14,7 +14,7 @@
 
     formatter.${system} = pkgs.alejandra;
 
-    # Structure rules for the new shell (layering, file size, tokens, ...).
+    # Structure rules for the shell (layering, file size, tokens, ...).
     checks.${system}.arch-lint =
       pkgs.runCommand "qs-arch-lint" {nativeBuildInputs = [pkgs.python3];} ''
         python3 ${./tools/arch-lint.py} ${./shell}

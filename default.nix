@@ -20,16 +20,6 @@ in {
       liveReloadPath to be set
     '';
 
-    variant = lib.mkOption {
-      type = lib.types.enum ["new" "legacy"];
-      default = "new";
-      description = ''
-        Kept so older configs still evaluate. The shell is the `shell` folder of
-        this repo; "legacy" is no longer here (it is in the old quickshell-configs
-        repo) and fails with a message that says so.
-      '';
-    };
-
     liveReloadPath = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
@@ -43,10 +33,6 @@ in {
 
   config = lib.mkIf cfg.enable {
     assertions = [
-      {
-        assertion = cfg.variant == "new";
-        message = "programs.licht-quickshell.variant = \"legacy\" is gone from this repo: import the old quickshell-configs flake's module instead, or remove the option.";
-      }
       {
         assertion = !cfg.liveReload || cfg.liveReloadPath != null;
         message = "programs.licht-quickshell.liveReload needs programs.licht-quickshell.liveReloadPath to be set.";

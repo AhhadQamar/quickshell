@@ -1,4 +1,4 @@
-// The IPC door to the night light (surfaces/nightlight), same as the old shell's.
+// The IPC door to the night light (surfaces/nightlight).
 //   qs ipc call nightlight toggle | open | close | power | reapply
 //   power     switch the filter on or off without opening the panel
 //   reapply   send the filter again (hypridle calls this after waking the screen)

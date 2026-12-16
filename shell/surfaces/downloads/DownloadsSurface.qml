@@ -1,5 +1,5 @@
 // The download center, over services/Downloads (aria2) and services/DownloadView.
-// One wide card, like the old shell's: the speed big over a hill of the last minute, tabs with
+// One wide card: the speed big over a hill of the last minute, tabs with
 // tool buttons, the list hung off a spine (a node per download, a caption per group; the row
 // under the cursor shows a ruler and its actions). Two separate fields side by side at the
 // bottom: the add bar and a search pill. As in the old panel the list holds the keyboard:

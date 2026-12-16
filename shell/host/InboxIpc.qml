@@ -1,4 +1,4 @@
-// The IPC door to the Inbox (surfaces/inbox), same as the old shell's.
+// The IPC door to the Inbox (surfaces/inbox).
 //   qs ipc call capture toggle | open | close
 //   qs ipc call capture show daily          open straight into a mode (note | daily | task)
 //   qs ipc call capture add "<text>"        save a note without opening the panel

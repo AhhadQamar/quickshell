@@ -140,8 +140,8 @@ Variants {
         // Starting the grab in the same instant the surface loads and asks for the
         // keyboard races the compositor: it can still see the old window (the
         // terminal that ran `qs ipc call`) as focused, and clears the grab at once,
-        // which closes the stage. So the grab waits a moment. The old shell did the
-        // same by waiting for `panel.visible`.
+        // which closes the stage. So the grab waits a moment. So the grab waits
+        // until the panel is visible.
         Timer {
             id: grabDelay
 

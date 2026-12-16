@@ -7,8 +7,7 @@ my setup.
 - `shell/`: the shell. Structure rules and the folder layout are in `docs/ARCHITECTURE.md`, the look in
   `docs/DESIGN.md`, the IPC targets in `docs/IPC.md`. `tools/arch-lint.py` checks the rules
   (`nix flake check` runs it).
-- `greeter/`: the files the NixOS login screen (greetd + cage) builds on, frozen copies from the old
-  shell (see its README). The NixOS repo reads them through `lib.greeterDir`.
+- `greeter/`: the few files the NixOS login screen (greetd + cage) builds on, frozen so the shell's changes never reach the login (see its README). The NixOS repo reads them through `lib.greeterDir`.
 - `MatugenColors.fallback.qml`: a palette seeded to `~/.cache/matugen/` so the shell starts before the
   first `matugen image` run.
 
@@ -30,7 +29,6 @@ programs.licht-quickshell.enable = true;
 | `programs.licht-quickshell.enable` | `false` | Install the shell and link it to `~/.config/quickshell` |
 | `programs.licht-quickshell.liveReload` | `false` | Link to a working copy so QML edits reload with no rebuild |
 | `programs.licht-quickshell.liveReloadPath` | `null` | Absolute path to this repo's `shell/` folder; required with `liveReload` |
-| `programs.licht-quickshell.variant` | `"new"` | Kept so old configs evaluate; `"legacy"` is refused |
 
 Other tools it expects from the host: `aria2`, `yt-dlp`, `nh` and the root helper (`hosts/licht/system/updater.nix`),
 `hyprsunset`, `wl-clipboard`, `matugen`, a PAM service `qs-lock`, and in Hyprland

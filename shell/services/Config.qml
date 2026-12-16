@@ -26,7 +26,7 @@ Singleton {
     // Played when a timer, a Pomodoro phase or an alarm ends (empty = silent)
     readonly property var clockSound: ["bash", "-c", "IFS=:; for d in $XDG_DATA_DIRS /run/current-system/sw/share; do f=\"$d/sounds/freedesktop/stereo/alarm-clock-elapsed.oga\"; [ -f \"$f\" ] && exec pw-play \"$f\"; done"]
     // false = this shell only mirrors the clock state and never rings or moves it
-    // on. Use it while the old shell runs too, so one of them rings, not both.
+    // on. Use it when a second instance runs too, so one of them rings, not both.
     readonly property bool clockRings: true
 
     // Paths and programs

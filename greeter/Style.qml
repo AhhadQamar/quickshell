@@ -18,9 +18,6 @@
 // Bigger sizes (dial read-outs, hero numbers) are one-offs and stay where they
 // are used.
 //
-// Controls: TextButton and SearchField are the shared text button and search
-// pill, and Icons holds every glyph (Material Design, from the Nerd Font).
-//
 // Motion is one small vocabulary, so every panel, popup and bar item moves
 // the same way. Use these instead of writing numbers into a component:
 //
@@ -107,8 +104,7 @@ Singleton {
     }
 
     // ---- Controls ---------------------------------------------------------
-    // TextButton: height, label padding (both sides together) and the compact
-    // height used on rows. SearchField: height.
+    // Button height, label padding (both sides together) and the compact height used on rows.
     readonly property int buttonHeight: 32
     readonly property int buttonCompact: 28
     readonly property int buttonPad: 32

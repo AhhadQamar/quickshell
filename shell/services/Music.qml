@@ -5,7 +5,7 @@ import Quickshell.Io
 
 // The music player's backend: one resident mpv that plays ~/Music (and streams, later),
 // driven over its JSON IPC socket. mpv is started detached, so the music keeps playing when
-// the shell reloads, and the shell reattaches to it (the old shell's mpv too: same socket).
+// the shell reloads, and the shell reattaches to it (same socket).
 // The bar's media chip and the music surface both read from here; nothing here draws.
 // The library is services/MusicLibrary, the queue and resume services/MusicQueue, the sleep
 // timer services/MusicSleep.
@@ -389,7 +389,7 @@ Singleton {
         }
     }
 
-    // Looks for an mpv that started without us (the old shell's), and again when it goes away
+    // Looks for an mpv that started without us, and again when it goes away
     Timer {
         interval: 2500
         running: !root.online && !connectTimer.running

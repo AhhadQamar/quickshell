@@ -1,4 +1,4 @@
-// The IPC door to the screen time panel (surfaces/screentime), same as the old shell's.
+// The IPC door to the screen time panel (surfaces/screentime).
 //   qs ipc call screentime toggle | open | close
 //   qs ipc call screentime show day | week | month
 import Quickshell

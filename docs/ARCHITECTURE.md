@@ -1,8 +1,7 @@
-# Architecture of the new shell (`shell/`)
+# Architecture (`shell/`)
 
 This is the shell the Home Manager module installs (`shell/` is linked to `~/.config/quickshell`).
-Try an edit without a rebuild with `qs -p shell` from the repo root, or turn on `liveReload`. The old shell
-is in the old `quickshell-configs` repo; everything in it is ported except the cava visualizer, which was left out on purpose. `greeter/` is the login screen's copy of a few old files.
+Try an edit without a rebuild with `qs -p shell` from the repo root, or turn on `liveReload`. There is no audio visualizer on purpose. `greeter/` is the login screen's frozen copy of a few files.
 
 ## Folders and who may import whom
 
@@ -175,14 +174,14 @@ helpers as inline components (`component Name: Type { ... }`) in the surface's o
 Ported in phases from the old `MusicPlayer` (see `docs/IPC.md` for what is still pending).
 
 - `services/Music` is the link to the one resident mpv (JSON IPC socket, started detached, so music survives a
-  shell reload and the old shell's mpv is reused). It mirrors playback and holds the transport commands.
+  shell reload and a running mpv is reused). It mirrors playback and holds the transport commands.
 - `services/MusicLibrary` reads `~/Music` through `music/scan.sh` and groups it into albums;
   `services/MusicQueue` hands lists to mpv, edits the queue and resumes the last session;
   `services/MusicSleep` is the fading sleep timer. Services read one way only: Queue and Sleep read Music, never the reverse.
 - `components/NowPlaying`, `MusicRow`, `TabPill` and `MusicSheet` are plain-value pieces; `surfaces/music/` composes them.
-- Phase 2 (done): `services/MusicNet` (YouTube Music search through `music/search.py`), `MusicLists` (m3u8 playlists and Liked Songs through `lists.py`) and `MusicDownloads` (yt-dlp through `dl.sh`, one at a time). The surface is split into `MusicBrowser` (the rows) and `MusicActions` (what keys do), both in `services/` because Quickshell cannot resolve sibling files in a nested folder, and `MusicSurface` (layout and keys).
+- Online, playlists, downloads: `services/MusicNet` (YouTube Music search through `music/search.py`), `MusicLists` (m3u8 playlists and Liked Songs through `lists.py`) and `MusicDownloads` (yt-dlp through `dl.sh`, one at a time). The surface is split into `MusicBrowser` (the rows) and `MusicActions` (what keys do), both in `services/` because Quickshell cannot resolve sibling files in a nested folder, and `MusicSurface` (layout and keys).
 
-- Phase 3 (done): lyrics. `services/MusicLyrics` fetches them with `music/lyrics.py` (a .lrc next to the file, a cache, then LRCLIB), follows the song and keeps a per-song timing offset. The panel shows them over the list (`components/MusicLyricsView`, Ctrl+Y or the ≡ chip) and the bar chip shows the line being sung (`Config.musicBarLyrics`).
+- Lyrics: `services/MusicLyrics` fetches them with `music/lyrics.py` (a .lrc next to the file, a cache, then LRCLIB), follows the song and keeps a per-song timing offset. The panel shows them over the list (`components/MusicLyricsView`, Ctrl+Y or the ≡ chip) and the bar chip shows the line being sung (`Config.musicBarLyrics`).
 
 ## Downloads
 
@@ -192,7 +191,7 @@ All of it talks to aria2 over JSON-RPC (`services/Downloads`) and is split by jo
 - `DownloadAdd` (links, cURL, files, drops, clipboard, new link for a failed one) and `DownloadPreview` (the look before adding, and the question sheet that clean-up and details reuse).
 - `DownloadGrabs` (yt-dlp and the page-or-file probe), `DownloadTorrent` (file picker), `DownloadQueue` (queue order, speed limits, parallel count).
 - `DownloadSchedule` (schedule, pause for the cap, when-done), `DownloadUsage` (month count and cap), `DownloadSettings` (`downloads.json`), `DownloadCleanup`.
-- The panel (`surfaces/downloads/DownloadsSurface`) is one wide card like the old shell's: `DlHead` (speed, hill, limits), `DlTabs` (tabs and tool buttons), `DlRow` (a node on the spine, ruler and actions for the row under the cursor), `DlFold`, `DlEmpty`, `DlToast` (the message that drops in over the list), `AddBar` (the bottom-left field) with `DlExtra` above it (the copied link, the video quality) and `DlSearch` (the search pill beside it), `DropVeil`. They take plain values; `services/DownloadView` shapes the rows, the tab, the search and the choice.
+- The panel (`surfaces/downloads/DownloadsSurface`) is one wide card: `DlHead` (speed, hill, limits), `DlTabs` (tabs and tool buttons), `DlRow` (a node on the spine, ruler and actions for the row under the cursor), `DlFold`, `DlEmpty`, `DlToast` (the message that drops in over the list), `AddBar` (the bottom-left field) with `DlExtra` above it (the copied link, the video quality) and `DlSearch` (the search pill beside it), `DropVeil`. They take plain values; `services/DownloadView` shapes the rows, the tab, the search and the choice.
 - `DownloadActions` and `DownloadKeys`: what the panel's keys do and the help sheet. Scripts are in `shell/downloads/`. `host/DownloadsIpc.qml` has the IPC.
 
 ## The on-screen display

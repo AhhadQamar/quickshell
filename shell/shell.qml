@@ -1,4 +1,4 @@
-// Entry point of the new shell. Run it beside the old one:  qs -p /path/to/shell
+// Entry point of the shell:  qs -p /path/to/shell
 // Everything else lives in the folders next to this file; see docs/ARCHITECTURE.md.
 import QtQuick
 import Quickshell
@@ -21,13 +21,12 @@ ShellRoot {
     // Fake states and a status dump for development: see host/DevIpc.qml
     DevIpc {}
 
-    // Same targets as the old shell, so the Hyprland binds keep working.
-    // Add one line here per surface as it is migrated.
+    // One IPC door per surface: the Hyprland binds call these (see docs/IPC.md).
     DownloadsIpc {}
     SurfaceIpc {
         target: "launcher"
     }
-    // The old package search bind: the launcher, started on "pkg "
+    // The package search bind: the launcher, started on "pkg "
     SurfaceIpc {
         target: "pkgsearch"
         surface: "launcher"

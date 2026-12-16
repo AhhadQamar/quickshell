@@ -11,7 +11,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // Where the old shell kept its index, so one built then is used as it is
+    // Where the index is kept (a shared cache, so a rebuild is only needed when it is missing)
     readonly property string dir: (Quickshell.env("XDG_CACHE_HOME") || Config.home + "/.cache") + "/qs-nixsearch"
 
     // ---- Search ---------------------------------------------------------

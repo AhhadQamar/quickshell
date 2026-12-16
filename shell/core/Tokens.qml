@@ -46,10 +46,8 @@ Singleton {
     readonly property color onAccent: Matugen.onAccent
     readonly property color accentFill: Qt.alpha(Matugen.accent, 0.14)
     readonly property color rowFill: Qt.alpha(Matugen.accent, 0.09)
-    // a light: its halo, the glow behind a big icon, the wash behind a chosen row
+    // a light: its halo
     readonly property color ledHalo: Qt.alpha(Matugen.accent, 0.25)
-    readonly property color glow: Qt.alpha(Matugen.accent, 0.30)
-    readonly property color wash: Qt.alpha(Matugen.accent, 0.16)
     readonly property color ok: Matugen.success
     readonly property color critical: Matugen.critical
     // Something to look at, not an error (an existing file, a missing resume)
@@ -71,7 +69,6 @@ Singleton {
     readonly property int fsChip: 11
     readonly property int fsCaption: 10
     readonly property int fsPill: 12
-    readonly property int fsTiny: 9
     readonly property int fsXl: 16
     readonly property int fsHero: 22
     readonly property int fsDisplay: 34
