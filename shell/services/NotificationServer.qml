@@ -63,6 +63,10 @@ Singleton {
     // start, not restart: an app updating every second must not postpone the save
     onHistoryChanged: if (persistHistory)
         saveTimer.start()
+    onDoNotDisturbChanged: if (persistHistory)
+        saveTimer.start()
+    onDndUntilChanged: if (persistHistory)
+        saveTimer.start()
 
     // History grouped by app, apps ordered by their newest notification. Every
     // group starts with a { header: true } row. (The centre builds its own
@@ -319,30 +323,6 @@ Singleton {
             shown = false;
     }
 
-    // What the app sent, as an entry keeps it
-    function contentOf(notif) {
-        const c = {
-            "appName": notif.appName || "Unknown",
-            "appIcon": notif.appIcon || "",
-            "desktopEntry": notif.desktopEntry || "",
-            "desktopIcon": NotificationText.desktopIcon(notif.desktopEntry, notif.appName),
-            // Capped: a mail client can send a whole message, and every
-            // entry is kept (and laid out) while it is in the log
-            "summary": NotificationText.clip(NotificationText.plain(notif.summary || ""), 300),
-            "body": NotificationText.clip(NotificationText.plain(notif.body || ""), 4000),
-            "urgency": notif.urgency,
-            "critical": notif.urgency === NotificationUrgency.Critical,
-            "image": notif.image || "",
-            "actions": (notif.actions || []).map(a => ({
-                        "id": a.identifier,
-                        "text": a.text
-                    })),
-            "expire": notif.expireTimeout
-        };
-        c.iconApp = NotificationText.appIconSource(c);
-        return c;
-    }
-
     // The app replaced a notification: the entry keeps its key, moves to the top
     // and its toast shows the new content with a fresh countdown. A snoozed one
     // is updated where it is, and stays quiet.
@@ -352,7 +332,7 @@ Singleton {
         if (!old || !old.ref)
             return;
         const now = Date.now();
-        const entry = Object.assign({}, old, contentOf(notif), {
+        const entry = Object.assign({}, old, NotificationText.contentOf(notif), {
             "time": now
         });
         const rest = history.filter(n => n.key !== key);
@@ -378,6 +358,8 @@ Singleton {
         if (!persistHistory)
             return;
         stateFile.setText(JSON.stringify({
+            "dnd": doNotDisturb,
+            "dndUntil": dndUntil,
             "history": history.map(n => ({
                         "id": n.id,
                         "key": n.key,
@@ -404,6 +386,12 @@ Singleton {
         }
         if (!d || !Array.isArray(d.history))
             return;
+        // A timed one that ran out while the shell was down stays off
+        if (d.dnd === true) {
+            dndUntil = Number(d.dndUntil) || 0;
+            doNotDisturb = true;
+            checkDnd();
+        }
         const have = {};
         for (const n of history)
             have[n.key] = true;
@@ -490,7 +478,7 @@ Singleton {
                 "time": time,
                 "ref": notif,
                 "snoozeUntil": 0
-            }, root.contentOf(notif));
+            }, NotificationText.contentOf(notif));
             // Ids start again with the server: drop an older entry with this one
             const all = [entry].concat(root.history.filter(n => n.id !== entry.id));
             // What falls off the end of the log is let go of properly

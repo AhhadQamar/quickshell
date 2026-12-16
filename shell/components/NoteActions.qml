@@ -19,12 +19,13 @@ Flow {
     spacing: Tokens.spaceSm
 
     Repeater {
-        model: root.actions
+        // A "default" action with no label is what clicking the card does
+        model: root.actions.filter(a => a.text !== "" || a.id !== "default")
 
         delegate: Pill {
             required property var modelData
 
-            text: modelData.text
+            text: modelData.text || modelData.id
             onClicked: root.invoked(modelData.id)
         }
     }

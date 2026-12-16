@@ -439,7 +439,7 @@ Surface {
                                 summary: note.e.summary
                                 body: note.e.body
                                 critical: note.e.critical
-                                hasExtra: note.e.actions.length > 0 || note.code !== "" || note.link !== ""
+                                hasExtra: note.e.actions.some(a => a.text !== "" || a.id !== "default") || note.code !== "" || note.link !== ""
 
                                 NoteActions {
                                     Layout.fillWidth: true

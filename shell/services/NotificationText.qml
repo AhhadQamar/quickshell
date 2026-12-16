@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Services.Notifications
 
 // What is in a notification: plain text, previews, links, codes, icons, ages.
 // Pure helpers; NotificationServer.qml holds the state.
@@ -131,5 +132,29 @@ Singleton {
                 out.push(n);
         }
         return out;
+    }
+
+    // What the app sent, as an entry keeps it
+    function contentOf(notif) {
+        const c = {
+            "appName": notif.appName || "Unknown",
+            "appIcon": notif.appIcon || "",
+            "desktopEntry": notif.desktopEntry || "",
+            "desktopIcon": desktopIcon(notif.desktopEntry, notif.appName),
+            // Capped: a mail client can send a whole message, and every
+            // entry is kept (and laid out) while it is in the log
+            "summary": clip(plain(notif.summary || ""), 300),
+            "body": clip(plain(notif.body || ""), 4000),
+            "urgency": notif.urgency,
+            "critical": notif.urgency === NotificationUrgency.Critical,
+            "image": notif.image || "",
+            "actions": (notif.actions || []).map(a => ({
+                        "id": a.identifier,
+                        "text": a.text
+                    })),
+            "expire": notif.expireTimeout
+        };
+        c.iconApp = appIconSource(c);
+        return c;
     }
 }

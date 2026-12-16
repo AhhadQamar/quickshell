@@ -21,6 +21,19 @@ Variants {
 
         readonly property bool onThisScreen: SurfaceState.focusedScreen === "" ? modelData === Quickshell.screens[0] : SurfaceState.focusedScreen === modelData.name
 
+        // Only so many cards fit. Newest first; critical ones never time out, so
+        // they leave one slot free for the others while there are any.
+        readonly property int maxCards: 4
+        readonly property var cards: {
+            const all = NotificationServer.active;
+            const urgent = all.filter(n => n.critical);
+            const normal = all.filter(n => !n.critical);
+            const u = urgent.slice(0, Math.max(maxCards - 1, maxCards - normal.length));
+            const rest = normal.slice(0, maxCards - u.length);
+            return all.filter(n => u.includes(n) || rest.includes(n));
+        }
+        readonly property int waiting: NotificationServer.active.length - cards.length
+
         screen: modelData
         visible: onThisScreen && NotificationServer.active.length > 0
         color: "transparent"
@@ -58,7 +71,7 @@ Variants {
                 // Only the screen showing them has cards: a hidden screen's clocks
                 // would run on, and expire a toast the pointer is holding.
                 model: ScriptModel {
-                    values: win.onThisScreen ? NotificationServer.active : []
+                    values: win.onThisScreen ? win.cards : []
                     objectProp: "key"
                 }
 
@@ -84,6 +97,31 @@ Variants {
                         else
                             NotificationServer.dismissEntry(e);
                     }
+                }
+            }
+
+            // The rest wait their turn; a click shows them all in the centre
+            Rectangle {
+                visible: win.waiting > 0
+                anchors.right: parent.right
+                width: more.implicitWidth + 2 * Tokens.spaceLg
+                height: Tokens.buttonCompact
+                radius: height / 2
+                color: Tokens.surface
+                border.width: 1
+                border.color: Tokens.outline
+
+                Label {
+                    id: more
+
+                    anchors.centerIn: parent
+                    text: "+" + win.waiting + " more"
+                    color: Tokens.dim
+                    font.pixelSize: Tokens.fsMeta
+                }
+
+                TapHandler {
+                    onTapped: SurfaceState.open("notifications")
                 }
             }
         }
