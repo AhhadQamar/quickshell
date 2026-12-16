@@ -53,7 +53,14 @@ Variants {
             spacing: Tokens.spaceMd
 
             Repeater {
-                model: NotificationServer.active
+                // Matched by key, so a card that is already up keeps its clock when
+                // another arrives or goes (a plain array would rebuild them all).
+                // Only the screen showing them has cards: a hidden screen's clocks
+                // would run on, and expire a toast the pointer is holding.
+                model: ScriptModel {
+                    values: win.onThisScreen ? NotificationServer.active : []
+                    objectProp: "key"
+                }
 
                 delegate: ToastCard {
                     id: toast
@@ -69,6 +76,7 @@ Variants {
                     body: e.body
                     critical: e.critical
                     ms: NotificationServer.toastMs(e)
+                    stamp: e.time
                     onExpired: NotificationServer.dismissEntry(e)
                     onClicked: {
                         if (e.actions.some(a => a.id === "default"))

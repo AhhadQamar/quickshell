@@ -60,8 +60,9 @@ Singleton {
             active = active.filter(n => n.critical);
     }
 
+    // start, not restart: an app updating every second must not postpone the save
     onHistoryChanged: if (persistHistory)
-        saveTimer.restart()
+        saveTimer.start()
 
     // History grouped by app, apps ordered by their newest notification. Every
     // group starts with a { header: true } row. (The centre builds its own
@@ -150,10 +151,9 @@ Singleton {
         dismissEntries(history.filter(n => n.appName === appName));
     }
 
+    // Snoozed entries are not on screen, so they are kept and still come back
     function clearHistory() {
-        for (const n of history)
-            release(n);
-        history = [];
+        dismissEntries(history.filter(n => !(n.snoozeUntil > 0)));
         unread = 0;
     }
 
@@ -319,6 +319,57 @@ Singleton {
             shown = false;
     }
 
+    // What the app sent, as an entry keeps it
+    function contentOf(notif) {
+        const c = {
+            "appName": notif.appName || "Unknown",
+            "appIcon": notif.appIcon || "",
+            "desktopEntry": notif.desktopEntry || "",
+            "desktopIcon": NotificationText.desktopIcon(notif.desktopEntry, notif.appName),
+            // Capped: a mail client can send a whole message, and every
+            // entry is kept (and laid out) while it is in the log
+            "summary": NotificationText.clip(NotificationText.plain(notif.summary || ""), 300),
+            "body": NotificationText.clip(NotificationText.plain(notif.body || ""), 4000),
+            "urgency": notif.urgency,
+            "critical": notif.urgency === NotificationUrgency.Critical,
+            "image": notif.image || "",
+            "actions": (notif.actions || []).map(a => ({
+                        "id": a.identifier,
+                        "text": a.text
+                    })),
+            "expire": notif.expireTimeout
+        };
+        c.iconApp = NotificationText.appIconSource(c);
+        return c;
+    }
+
+    // The app replaced a notification: the entry keeps its key, moves to the top
+    // and its toast shows the new content with a fresh countdown. A snoozed one
+    // is updated where it is, and stays quiet.
+    function refresh(key, notif) {
+        const old = history.find(n => n.key === key);
+        // Gone from the log, or let go of since the change was queued
+        if (!old || !old.ref)
+            return;
+        const now = Date.now();
+        const entry = Object.assign({}, old, contentOf(notif), {
+            "time": now
+        });
+        const rest = history.filter(n => n.key !== key);
+        if (old.snoozeUntil > 0) {
+            history = history.map(n => n.key === key ? entry : n);
+            return;
+        }
+        history = [entry].concat(rest);
+        checkDnd();
+        if (doNotDisturb || (centerOpen && !entry.critical))
+            return;
+        if (active.some(n => n.key === key))
+            active = active.map(n => n.key === key ? entry : n);
+        else
+            active = [entry].concat(active);
+    }
+
     // ---- Kept between runs --------------------------------------------------
     // Text only: pictures and buttons belong to the app's live notification. A
     // restored entry gets an id of its own ("r:") so that a new notification with
@@ -433,34 +484,14 @@ Singleton {
             // A timed do-not-disturb that ran out while nothing was watching
             root.checkDnd();
             const time = Date.now();
-            const entry = {
+            const entry = Object.assign({
                 "id": notif.id,
                 "key": notif.id + ":" + time,
-                "appName": notif.appName || "Unknown",
-                "appIcon": notif.appIcon || "",
-                "desktopEntry": notif.desktopEntry || "",
-                "desktopIcon": NotificationText.desktopIcon(notif.desktopEntry, notif.appName),
-                // Capped: a mail client can send a whole message, and every
-                // entry is kept (and laid out) while it is in the log
-                "summary": NotificationText.clip(NotificationText.plain(notif.summary || ""), 300),
-                "body": NotificationText.clip(NotificationText.plain(notif.body || ""), 4000),
-                "urgency": notif.urgency,
-                "critical": notif.urgency === NotificationUrgency.Critical,
-                "image": notif.image || "",
                 "time": time,
-                "actions": (notif.actions || []).map(a => {
-                    return ({
-                            "id": a.identifier,
-                            "text": a.text
-                        });
-                }),
-                "expire": notif.expireTimeout,
                 "ref": notif,
                 "snoozeUntil": 0
-            };
-            entry.iconApp = NotificationText.appIconSource(entry);
-            // An app that replaces a notification re-uses its id: keep only
-            // the newest copy
+            }, root.contentOf(notif));
+            // Ids start again with the server: drop an older entry with this one
             const all = [entry].concat(root.history.filter(n => n.id !== entry.id));
             // What falls off the end of the log is let go of properly
             for (const old of all.slice(root.maxHistory))
@@ -473,6 +504,13 @@ Singleton {
             if (!root.doNotDisturb && (!root.centerOpen || entry.critical))
                 root.active = [entry].concat(root.active.filter(n => n.id !== entry.id));
             const key = entry.key;
+            // A replacement (replaces_id) changes this same object and is not
+            // announced again, so watch it. Several properties change at once:
+            // callLater folds them into one refresh.
+            const refresh = () => root.refresh(key, notif);
+            const changed = () => Qt.callLater(refresh);
+            for (const signal of [notif.appNameChanged, notif.appIconChanged, notif.summaryChanged, notif.bodyChanged, notif.urgencyChanged, notif.actionsChanged, notif.imageChanged, notif.expireTimeoutChanged])
+                signal.connect(changed);
             notif.closed.connect(reason => {
                 root.active = root.active.filter(n => n.key !== key);
                 // The app took it back (or it expired). The entry stays in the

@@ -109,6 +109,29 @@ Surface {
             m[e.key] = mode;
         leaving = m;
         cursorKey = next ? next.key : "";
+        fold.restart();
+    }
+
+    // Dismiss (or snooze) everything that has folded away. Done here and not by
+    // the cards: the list only builds the ones near the view, and may rebuild
+    // them, so a card cannot be relied on to remove its own entry.
+    function flush(): void {
+        fold.stop();
+        const marked = leaving;
+        const gone = entries.filter(n => marked[n.key] === "dismiss");
+        const later = entries.filter(n => marked[n.key] === "snooze");
+        if (gone.length > 0)
+            NotificationServer.dismissEntries(gone);
+        if (later.length > 0)
+            NotificationServer.snooze(later, 60);
+        leaving = ({});
+    }
+
+    Timer {
+        id: fold
+
+        interval: Tokens.moveMs
+        onTriggered: root.flush()
     }
 
     // What Enter does, and a click on a card that has a default action: run the main action
@@ -129,6 +152,8 @@ Surface {
     // The server keeps the unread count and silences toasts while the centre is open
     Component.onCompleted: NotificationServer.openCenter()
     Component.onDestruction: {
+        // Closed while cards were still folding: finish the job
+        flush();
         NotificationServer.closeCenter();
         NotificationServer.panelGone();
     }
@@ -255,7 +280,18 @@ Surface {
                 clip: true
                 spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
-                model: root.rows
+                // Matched by key, so an update changes its card in place and the
+                // list keeps its scroll position
+                model: ScriptModel {
+                    values: root.rows
+                    objectProp: "key"
+                    onValuesChanged: Qt.callLater(list.syncCursor)
+                }
+                // The list shifts currentIndex itself when rows move: bind it again
+                function syncCursor(): void {
+                    forceLayout();
+                    currentIndex = Qt.binding(() => root.cursor);
+                }
                 // The chosen notification: a soft outline that glides from card to card
                 currentIndex: root.cursor
                 highlightFollowsCurrentItem: true
@@ -341,11 +377,6 @@ Surface {
                             transform: Translate {
                                 y: (1 - note.appear) * 8
                             }
-                            onLeavingChanged: {
-                                if (leaving)
-                                    gone.start();
-                            }
-
                             Behavior on height {
                                 enabled: note.leaving
 
@@ -359,18 +390,6 @@ Surface {
 
                                 NumberAnimation {
                                     duration: Tokens.fadeMs
-                                }
-                            }
-
-                            Timer {
-                                id: gone
-
-                                interval: Tokens.moveMs
-                                onTriggered: {
-                                    if (note.leaveMode === "snooze")
-                                        NotificationServer.snooze([note.e], 60);
-                                    else
-                                        NotificationServer.dismissEntries([note.e]);
                                 }
                             }
 

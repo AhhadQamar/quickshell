@@ -19,6 +19,9 @@ Rectangle {
     // How long it stays, in ms; 0 = until it is clicked
     property int ms: 0
 
+    // Changes when the content is replaced: the countdown starts again
+    property double stamp: 0
+
     // 0..1: the entrance, and the share of the time that is left
     property real appear: 0
     property real remain: 1
@@ -42,7 +45,16 @@ Rectangle {
         duration: Tokens.moveMs
         easing.type: Tokens.easeMove
     }
+    onStampChanged: {
+        if (ms > 0)
+            countdown.restart();
+        else
+            remain = 1;
+    }
+
     NumberAnimation on remain {
+        id: countdown
+
         running: root.ms > 0
         paused: area.containsMouse
         from: 1

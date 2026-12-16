@@ -62,8 +62,6 @@ Item {
         target: OsdState
 
         function onPresented(fresh) {
-            if (!root.active)
-                return;
             if (fresh) {
                 // A level jumps to its value. A switch starts at its other end and slides
                 // across, so the change itself is what you see.
