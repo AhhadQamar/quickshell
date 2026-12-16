@@ -16,41 +16,31 @@ Flow {
     signal copyCode
     signal openLink
 
-    // Toast buttons: bigger, and sharing the width evenly (four go two by two)
-    property bool large: false
     readonly property var shownActions: actions.filter(a => a.text !== "" || a.id !== "default")
     readonly property int count: shownActions.length + (code !== "" ? 1 : 0) + (link !== "" ? 1 : 0)
-    readonly property int columns: count === 4 ? 2 : Math.max(1, Math.min(3, count))
-    readonly property real cell: Math.floor((width - (columns - 1) * spacing) / columns)
 
-    spacing: large ? Tokens.spaceMd : Tokens.spaceSm
+    spacing: Tokens.spaceXl + Tokens.spaceXs
 
     Repeater {
         // A "default" action with no label is what clicking the card does
         model: root.shownActions
 
-        delegate: Pill {
+        delegate: TextAction {
             required property var modelData
             required property int index
 
-            large: root.large
-            solid: root.large && index === 0
-            width: root.large ? root.cell : implicitWidth
-
+            lead: index === 0
+            maxWidth: root.width
             text: modelData.text || modelData.id
             onClicked: root.invoked(modelData.id)
         }
     }
-    Pill {
-        large: root.large
-        width: root.large ? root.cell : implicitWidth
+    TextAction {
         visible: root.code !== ""
         text: "Copy " + root.code
         onClicked: root.copyCode()
     }
-    Pill {
-        large: root.large
-        width: root.large ? root.cell : implicitWidth
+    TextAction {
         visible: root.link !== ""
         text: "Open link"
         onClicked: root.openLink()

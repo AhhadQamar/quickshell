@@ -86,7 +86,5 @@ Item {
         value: root.shownValue
         dimmed: OsdState.dimmed
         over: OsdState.over
-        level: Audio.volume
-        letter: OsdState.letter
     }
 }

@@ -123,9 +123,9 @@ Rectangle {
             id: buttons
 
             Layout.fillWidth: true
+            Layout.leftMargin: 38 + Tokens.spaceXl
             Layout.topMargin: Tokens.spaceXs
             visible: count > 0
-            large: true
             actions: root.actions
             code: root.code
             link: root.link

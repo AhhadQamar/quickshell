@@ -23,6 +23,11 @@ Item {
     // Ticks left of this x (this item's pixels) take a soft accent, so the
     // ruler can show progress; -1 (the default) tints none
     property real fillX: -1
+    // The colour of the lit ticks and the marker, how strongly the lit ticks take
+    // it, and how tall everything stands (1 = the bar's own)
+    property color tint: Tokens.accent
+    property real fillStrength: 0.55
+    property real tall: 1
 
     // Pixels between ticks, how often a tick is a long one, and the room left
     // clear at each end (so ticks stay off the glass's rounded ends)
@@ -64,7 +69,7 @@ Item {
         return Qt.alpha(Qt.tint(base, Qt.alpha(c, 0.9 * (1 - intro))), a);
     }
 
-    implicitHeight: 10
+    implicitHeight: 10 * tall
     Component.onCompleted: intro = 1
 
     Behavior on intro {
@@ -107,13 +112,13 @@ Item {
             x: tx - 0.75
             y: 1 + root.dropAt(tx)
             width: 1.5
-            height: (major ? 4 : 3) + 2.5 * near
+            height: ((major ? 4 : 3) + 2.5 * near) * root.tall
             radius: 0.75
             antialiasing: true
             transformOrigin: Item.Top
             rotation: a * 180 / Math.PI
             opacity: arrive
-            color: Qt.tint(root.spectral(Tokens.text, tx / Math.max(1, root.width), major ? 0.5 : 0.3), Qt.alpha(Tokens.accent, Math.max(0.8 * near, filled ? 0.55 : 0)))
+            color: Qt.tint(root.spectral(Tokens.text, tx / Math.max(1, root.width), major ? 0.5 : 0.3), Qt.alpha(root.tint, Math.max(0.8 * near, filled ? root.fillStrength : 0)))
         }
     }
 
@@ -124,12 +129,12 @@ Item {
         x: root.markX - 1
         y: root.dropAt(root.markX)
         width: 2
-        height: 7
+        height: 7 * root.tall
         radius: 1
         antialiasing: true
         transformOrigin: Item.Top
         rotation: a * 180 / Math.PI
-        color: Tokens.accent
+        color: root.tint
         opacity: root.markOpacity * root.clamp(root.intro * 2 - 0.5, 0, 1)
     }
 }

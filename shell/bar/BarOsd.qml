@@ -67,12 +67,17 @@ RowLayout {
         text: OsdState.letter
     }
 
-    Meter {
+    BarRuler {
         Layout.fillWidth: true
         visible: OsdState.isLevel
-        segmented: true
-        value: root.shownValue
+        flat: true
+        inset: 1
+        glide: false
+        tall: 1.6
+        fillStrength: 1
         tint: root.tone
+        fillX: root.shownValue > 0 ? Math.min(1, root.shownValue) * width : -1
+        markX: Math.max(1, Math.min(1, root.shownValue) * width)
     }
 
     Caption {

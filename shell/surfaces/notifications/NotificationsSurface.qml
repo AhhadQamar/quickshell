@@ -83,7 +83,7 @@ Surface {
     modal: true
     kind: "tab"
     preferredWidth: 420
-    preferredHeight: Math.min(520, Math.max(showHelp ? 400 : 240, Tokens.panelPad * 2 + Tokens.headerH + ruler.implicitHeight + Tokens.spaceMd + Tokens.spaceLg + list.contentHeight + (durations.visible ? durations.implicitHeight + Tokens.spaceMd : 0)))
+    preferredHeight: Math.min(600, Math.max(showHelp ? 400 : 240, Tokens.panelPad * 2 + Tokens.headerH + ruler.implicitHeight + Tokens.spaceMd + Tokens.spaceLg + list.contentHeight + (durations.visible ? durations.implicitHeight + Tokens.spaceMd : 0)))
 
     // Move to the next notification (not a group header, not one already folding away)
     function step(dir: int): void {
@@ -276,7 +276,7 @@ Surface {
                 opacity: root.showHelp ? 0 : 1
                 visible: opacity > 0.01 && root.entries.length > 0
                 clip: true
-                spacing: 2
+                spacing: Tokens.spaceMd
                 boundsBehavior: Flickable.StopAtBounds
                 // Matched by key, so an update changes its card in place and the
                 // list keeps its scroll position
@@ -290,20 +290,12 @@ Surface {
                     forceLayout();
                     currentIndex = Qt.binding(() => root.cursor);
                 }
-                // The chosen notification: a soft outline that glides from card to card
+                // Keeps the chosen card in view
                 currentIndex: root.cursor
-                highlightFollowsCurrentItem: true
                 highlightMoveDuration: Tokens.moveMs
-                highlightResizeDuration: 0
                 highlightRangeMode: ListView.ApplyRange
                 preferredHighlightBegin: 0
                 preferredHighlightEnd: height
-                highlight: Rectangle {
-                    radius: Tokens.rowR
-                    color: Tokens.hoverFill
-                    border.width: 1
-                    border.color: Tokens.outlineHi
-                }
 
                 Behavior on opacity {
                     NumberAnimation {
@@ -333,7 +325,7 @@ Surface {
                         id: groupHead
 
                         Item {
-                            height: cell.index > 0 ? 36 : 26
+                            height: cell.index > 0 ? 30 : 22
 
                             GroupHeader {
                                 anchors.left: parent.left
@@ -349,9 +341,7 @@ Surface {
                         }
                     }
 
-                    // One notification: new ones carry the accent wash, critical ones a red one.
-                    // The pointer moving over it chooses it; the close button is always there, faint
-                    // until the card is chosen
+                    // One notification; folds away when it is dismissed or snoozed
                     Component {
                         id: card
 
@@ -359,17 +349,11 @@ Surface {
                             id: note
 
                             readonly property var e: cell.modelData
-                            readonly property string code: NotificationText.codeOf(e)
-                            readonly property string link: NotificationText.linkOf(e)
-                            readonly property bool fresh: e.time > NotificationServer.newSince
-                            readonly property bool chosen: cell.index === root.cursor
-                            // Set when it is dismissed or snoozed: it fades and folds away, then goes
-                            readonly property string leaveMode: root.leaving[e.key] ?? ""
-                            readonly property bool leaving: leaveMode !== ""
+                            readonly property bool leaving: (root.leaving[e.key] ?? "") !== ""
                             // This card's own entrance, a little later for each one
                             readonly property real appear: Math.max(0, Math.min(1, (root.reveal - 0.22 - Math.min(cell.index, 8) * 0.04) / 0.3))
 
-                            height: leaving ? 0 : content.implicitHeight + 20
+                            height: leaving ? 0 : view.implicitHeight
                             opacity: leaving ? 0 : appear
                             clip: true
                             transform: Translate {
@@ -391,82 +375,31 @@ Surface {
                                 }
                             }
 
-                            WashHighlight {
-                                anchors.fill: parent
-                                visible: note.fresh || note.e.critical
-                                tint: note.e.critical ? Tokens.critical : Tokens.accent
-                                strength: note.e.critical ? 0.16 : 0.09
-                            }
+                            NoteCard {
+                                id: view
 
-                            // Handlers, not a MouseArea: the buttons on the card keep their own clicks.
-                            // Only the pointer really moving chooses the card, so a list that changes
-                            // under a resting pointer cannot steal the choice from the keys.
-                            HoverHandler {
-                                id: hov
-
-                                onPointChanged: {
-                                    if (hovered)
-                                        root.cursorKey = note.e.key;
-                                }
-                            }
-                            // A click does its default action, when the app gave one; a middle click dismisses
-                            TapHandler {
-                                acceptedButtons: Qt.LeftButton
-                                onTapped: {
-                                    if (note.e.actions.some(a => a.id === "default"))
-                                        root.primary(note.e);
-                                }
-                            }
-                            TapHandler {
-                                acceptedButtons: Qt.MiddleButton
-                                onTapped: root.leave([note.e], "dismiss")
-                            }
-
-                            NoteBody {
-                                id: content
-
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                anchors.margins: 10
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 38
+                                width: parent.width
+                                height: implicitHeight
                                 icon: NotificationText.iconSource(note.e)
                                 letter: NotificationText.initial(note.e.appName)
                                 age: NotificationText.ago(note.e.time, root.now)
                                 summary: note.e.summary
                                 body: note.e.body
                                 critical: note.e.critical
-                                hasExtra: note.e.actions.some(a => a.text !== "" || a.id !== "default") || note.code !== "" || note.link !== ""
-
-                                NoteActions {
-                                    Layout.fillWidth: true
-                                    actions: note.e.ref ? note.e.actions : []
-                                    code: note.code
-                                    link: note.link
-                                    onInvoked: id => NotificationServer.invokeAction(note.e, id)
-                                    onCopyCode: Quickshell.execDetached(["wl-copy", note.code])
-                                    onOpenLink: Quickshell.execDetached(["xdg-open", note.link])
+                                fresh: note.e.time > NotificationServer.newSince
+                                chosen: cell.index === root.cursor
+                                actions: note.e.ref ? note.e.actions : []
+                                code: NotificationText.codeOf(note.e)
+                                link: NotificationText.linkOf(note.e)
+                                onPointed: root.cursorKey = note.e.key
+                                onActivated: {
+                                    if (note.e.actions.some(a => a.id === "default"))
+                                        root.primary(note.e);
                                 }
-                            }
-
-                            Chip {
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                anchors.margins: 10
-                                size: 22
-                                opacity: note.chosen || hov.hovered ? 1 : 0.45
-                                onClicked: root.leave([note.e], "dismiss")
-
-                                Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: Tokens.fadeMs
-                                    }
-                                }
-
-                                glyph: Component {
-                                    CloseGlyph {}
-                                }
+                                onDismissed: root.leave([note.e], "dismiss")
+                                onInvoked: id => NotificationServer.invokeAction(note.e, id)
+                                onCopyCode: Quickshell.execDetached(["wl-copy", code])
+                                onOpenLink: Quickshell.execDetached(["xdg-open", link])
                             }
                         }
                     }
