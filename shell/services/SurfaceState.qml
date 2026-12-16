@@ -17,6 +17,8 @@ Singleton {
     property string screenName: ""
     // Where a tab hangs: the x of the bar item that opened it (-1 = no preference)
     property real anchorX: -1
+    // How far the bell's centre is from the bar's right end (toasts and the centre hang there)
+    property real bellInset: 0
     // A word for the surface that opens (the clock reads it as the view to show), then cleared
     property string hint: ""
     readonly property bool isOpen: current !== ""

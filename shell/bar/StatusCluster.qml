@@ -11,6 +11,7 @@
 import QtQuick
 import qs.core
 import qs.components
+import qs.services
 
 Item {
     id: root
@@ -45,6 +46,13 @@ Item {
             return;
         markX = litX;
         placed = true;
+    }
+
+    // The cluster ends at the bar's right edge
+    Binding {
+        target: SurfaceState
+        property: "bellInset"
+        value: root.width - row.x - bellItem.x - bellItem.width / 2
     }
 
     BarRuler {

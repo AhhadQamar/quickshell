@@ -66,12 +66,8 @@ Surface {
             "d": "Snooze it for an hour"
         },
         {
-            "k": ["D"],
-            "d": "Do not disturb on / off"
-        },
-        {
-            "k": ["T"],
-            "d": "Do not disturb for 30 min, 1 h, 3 h, until off"
+            "k": ["D", "T"],
+            "d": "Do not disturb on / off, or for a while"
         },
         {
             "k": ["C"],
@@ -85,7 +81,8 @@ Surface {
 
     title: "Notifications"
     modal: true
-    preferredWidth: Tokens.stageW
+    kind: "tab"
+    preferredWidth: 420
     preferredHeight: Math.min(520, Math.max(showHelp ? 400 : 240, Tokens.panelPad * 2 + Tokens.headerH + ruler.implicitHeight + Tokens.spaceMd + Tokens.spaceLg + list.contentHeight + (durations.visible ? durations.implicitHeight + Tokens.spaceMd : 0)))
 
     // Move to the next notification (not a group header, not one already folding away)

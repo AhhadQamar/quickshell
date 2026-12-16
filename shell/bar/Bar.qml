@@ -10,6 +10,16 @@ Item {
     id: root
 
     property string monitorName: ""
+    // The on-screen display takes the workspaces' place for a moment
+    property bool meter: false
+    property real meterFade: meter ? 1 : 0
+
+    Behavior on meterFade {
+        NumberAnimation {
+            duration: Tokens.moveMs
+            easing.type: Tokens.easeMove
+        }
+    }
 
     // What the right side needs apart from the media chip. The workspaces
     // reserve room for a bare chip (the record); the chip then takes whatever
@@ -54,8 +64,16 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         height: parent.height
         targetMonitor: root.monitorName
+        opacity: 1 - root.meterFade
+        enabled: !root.meter
         // Keep clear of the clock and the right side, which may differ in width
         maxWidth: root.width - 2 * Math.max(leftGroup.width, root.rightFixed + (Music.hasTrack ? root.chipExtra : 0)) - root.centreGap
+    }
+
+    BarOsd {
+        anchors.centerIn: parent
+        visible: root.meterFade > 0
+        opacity: root.meterFade
     }
 
     Row {

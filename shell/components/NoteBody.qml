@@ -21,6 +21,7 @@ RowLayout {
     property bool critical: false
     property int bodyLines: 3
     property bool hasExtra: false
+    property bool roundIcon: false
     default property alias extra: extraCol.data
 
     spacing: Tokens.spaceXl
@@ -28,6 +29,7 @@ RowLayout {
     IconPlate {
         Layout.alignment: Qt.AlignTop
         plate: 38
+        round: root.roundIcon
         glowReach: 8
         source: root.icon
         letter: root.letter

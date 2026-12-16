@@ -9,6 +9,9 @@ import qs.core
 Rectangle {
     id: root
 
+    // Inside the bar's outline: no box, a hairline between neighbours
+    property bool flat: false
+    property bool divided: false
     property string icon: ""
     property string letter: ""
     property string app: ""
@@ -38,12 +41,12 @@ Rectangle {
 
     implicitHeight: col.implicitHeight + 24
     radius: Tokens.barR
-    color: Tokens.surface
-    border.width: 1
+    color: flat ? "transparent" : Tokens.surface
+    border.width: flat ? 0 : 1
     border.color: critical ? Tokens.critical : Tokens.outline
     opacity: appear
     transform: Translate {
-        x: (1 - root.appear) * 28
+        x: root.flat ? 0 : (1 - root.appear) * 28
     }
 
     NumberAnimation on appear {
@@ -82,6 +85,14 @@ Rectangle {
         onClicked: root.clicked()
     }
 
+    Rectangle {
+        visible: root.divided
+        x: 12
+        width: parent.width - 24
+        height: 1
+        color: Tokens.outline
+    }
+
     WashHighlight {
         anchors.fill: parent
         anchors.margins: 1
@@ -105,25 +116,44 @@ Rectangle {
             summary: root.summary
             body: root.body
             critical: root.critical
-            hasExtra: root.code !== "" || root.link !== "" || root.actions.some(a => a.text !== "" || a.id !== "default")
-
-            NoteActions {
-                Layout.fillWidth: true
-                actions: root.actions
-                code: root.code
-                link: root.link
-                onInvoked: id => root.invoked(id)
-                onCopyCode: root.copyCode()
-                onOpenLink: root.openLink()
-            }
+            roundIcon: true
         }
-        BarRuler {
+        // Under the whole card, not beside the icon: four buttons need the room
+        NoteActions {
+            id: buttons
+
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spaceXs
+            visible: count > 0
+            large: true
+            actions: root.actions
+            code: root.code
+            link: root.link
+            onInvoked: id => root.invoked(id)
+            onCopyCode: root.copyCode()
+            onOpenLink: root.openLink()
+        }
+        // The time left: the shell's ruler, its needle riding the end of the lit ticks
+        RowLayout {
             Layout.fillWidth: true
             visible: root.ms > 0
-            flat: true
-            inset: 0
-            markOpacity: 0
-            fillX: root.remain * width
+            spacing: Tokens.spaceMd
+
+            BarRuler {
+                Layout.fillWidth: true
+                flat: true
+                inset: 1
+                glide: false
+                fillX: root.remain * width
+                markX: fillX
+            }
+            Label {
+                Layout.preferredWidth: 36
+                horizontalAlignment: Text.AlignRight
+                text: hover.hovered ? "held" : Math.ceil(root.remain * root.ms / 1000) + "s"
+                color: hover.hovered ? Tokens.accent : Tokens.dim
+                font.pixelSize: Tokens.fsChip
+            }
         }
     }
 }

@@ -28,17 +28,22 @@ Variants {
         readonly property real panelH: curH * reveal
         // Nothing is open, but the on-screen display is: it hangs from the bar as a small tab
         readonly property bool osdUp: !hosting && reveal <= 0.001 && osd.reveal > 0.001
+        readonly property bool toastUp: !hosting && reveal <= 0.001 && toasts.reveal > 0.001
+        // The open (or closing) panel hangs under the bell
+        property bool belled: false
         readonly property bool onThisScreen: SurfaceState.focusedScreen === "" ? modelData === Quickshell.screens[0] : SurfaceState.focusedScreen === modelData.name
-        readonly property real shapeW: osdUp ? osd.wantW : curW
-        readonly property real shapeH: osdUp ? osd.wantH * osd.reveal : panelH
+        readonly property real shapeW: toastUp ? toasts.wantW : (osdUp ? osd.wantW : curW)
+        readonly property real shapeH: toastUp ? toasts.wantH * toasts.reveal : (osdUp ? osd.wantH * osd.reveal : panelH)
 
         function sourceFor(name: string): url {
             return Qt.resolvedUrl("../surfaces/" + name + "/" + name.charAt(0).toUpperCase() + name.slice(1) + "Surface.qml");
         }
 
         function sync(): void {
-            if (hosting)
+            if (hosting) {
+                belled = SurfaceState.current === "notifications";
                 shownSource = sourceFor(SurfaceState.current);
+            }
         }
 
         function animateTo(t: real): void {
@@ -68,7 +73,7 @@ Variants {
         // A modal stage is usually opened from a key bind, while another window has the
         // keyboard: take it at once, or the focus grab below sees "no focus" and closes
         // the stage the moment it opens. Tabs open from a click on the bar and do not need it.
-        WlrLayershell.keyboardFocus: !hosting ? WlrKeyboardFocus.None : (loader.item && loader.item.modal && !tab ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
+        WlrLayershell.keyboardFocus: !hosting ? WlrKeyboardFocus.None : (loader.item && loader.item.modal && (!tab || belled) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
 
         anchors {
             top: true
@@ -177,14 +182,17 @@ Variants {
                 stageW: win.shapeW
                 stageH: win.shapeH
                 // A tab hangs under the item that opened it; a stage is centred
-                centerX: win.tab && !win.osdUp && SurfaceState.anchorX >= 0 ? SurfaceState.anchorX : width / 2
-                neckRadius: win.tab || win.osdUp ? Tokens.tabNeckR : Tokens.neckR
-                cornerRadius: win.tab || win.osdUp ? Tokens.tabR : Tokens.stageR
+                centerX: win.toastUp || (win.belled && !win.osdUp) ? width - SurfaceState.bellInset : (win.tab && !win.osdUp && SurfaceState.anchorX >= 0 ? SurfaceState.anchorX : width / 2)
+                neckRadius: win.tab || win.osdUp || win.toastUp ? Tokens.tabNeckR : Tokens.neckR
+                cornerRadius: win.tab || win.osdUp || win.toastUp ? Tokens.tabR : Tokens.stageR
             }
 
             Bar {
                 id: barHit
                 monitorName: win.modelData.name
+                // With a panel open the OSD shows here. Not over the screenshot
+                // picker, and the volume tab has its own mic control.
+                meter: (win.hosting || win.toastUp) && win.onThisScreen && OsdState.shown && SurfaceState.current !== "screenshot" && !(SurfaceState.current === "volume" && OsdState.kind === "mic")
                 width: parent.width
                 height: Tokens.barH
             }
@@ -248,10 +256,17 @@ Variants {
                     }
                 }
 
+                ToastDrop {
+                    id: toasts
+
+                    active: win.onThisScreen && !win.hosting && win.reveal <= 0.001
+                    x: (parent.width - width) / 2
+                }
+
                 OsdDrop {
                     id: osd
 
-                    active: win.onThisScreen && !win.hosting && win.reveal <= 0.001
+                    active: win.onThisScreen && !win.hosting && win.reveal <= 0.001 && toasts.reveal <= 0.001
                     // Centred in the tab, which is the width of the display itself
                     x: (parent.width - width) / 2
                     y: (opacity - 1) * 8

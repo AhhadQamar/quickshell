@@ -16,6 +16,7 @@ Item {
     property string letter: ""
     property int plate: 64
     property int glowReach: 14
+    property bool round: false
     readonly property int span: plate + glowReach * 2
 
     implicitWidth: plate
@@ -69,7 +70,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: width * 0.28
+        radius: root.round ? width / 2 : width * 0.28
         color: Tokens.fill
         border.width: 1
         border.color: Tokens.outlineHi
