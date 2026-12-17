@@ -19,7 +19,7 @@ Singleton {
             "label": "Log out",
             "icon": Icons.logout,
             "cmd": "loginctl terminate-session \"$XDG_SESSION_ID\"",
-            "critical": false
+            "critical": true
         },
         {
             "label": "Suspend",

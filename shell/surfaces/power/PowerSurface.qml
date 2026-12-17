@@ -1,5 +1,5 @@
-// The power menu: lock, log out, suspend, reboot, shut down. Reboot and shut down are
-// drawn in the critical colour and need a second press, with a line running down the
+// The power menu: lock, log out, suspend, reboot, shut down. Log out, reboot and shut
+// down are drawn in the critical colour and need a second press, with a line running down the
 // time left to confirm.
 //
 // Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
@@ -120,6 +120,10 @@ Surface {
             showHelp = !showHelp;
         } else if (showHelp) {
             // The actions are under the shortcut sheet: Enter or 1-5 must not run one unseen
+            return;
+        } else if (event.isAutoRepeat && (intent === "accept" || event.key >= Qt.Key_1 && event.key <= Qt.Key_9)) {
+            // A held key must not arm an action and then confirm it by itself
+            event.accepted = true;
             return;
         } else if (intent === "down" || intent === "next" || intent === "right") {
             move(1);
