@@ -18,13 +18,15 @@ import qs.host
 Surface {
     id: root
 
-    readonly property int maxRows: 6
+    readonly property int maxRows: 5
     readonly property int rowH: 36
-    readonly property var list: BluetoothState.shown
+    // Everything but the device on the card
+    readonly property var list: BluetoothState.shown.filter(d => d !== heroDevice)
     readonly property bool showList: BluetoothState.powered && list.length > 0
     property bool showHelp: false
-    // The device the keyboard is on
-    property int cursor: 0
+    // The device the keyboard is on, by address: the list reorders as devices change
+    property string chosen: ""
+    readonly property int cursor: Math.max(0, list.findIndex(d => d.address === chosen))
     // The paired device whose "forget?" question is open
     property string forgetAddr: ""
 
@@ -35,7 +37,7 @@ Surface {
     property real sweep: 0
 
     readonly property var cursorDevice: cursor >= 0 && cursor < list.length ? list[cursor] : null
-    readonly property var forgetDevice: forgetAddr === "" ? null : (list.find(d => d.address === forgetAddr) ?? null)
+    readonly property var forgetDevice: forgetAddr === "" ? null : (BluetoothState.shown.find(d => d.address === forgetAddr) ?? null)
 
     readonly property var shortcuts: [
         Nav.rowUpDown("Choose a device"),
@@ -105,7 +107,7 @@ Surface {
         if (list.length === 0)
             return;
         forgetAddr = "";
-        cursor = (cursor + step + list.length) % list.length;
+        chosen = list[(cursor + step + list.length) % list.length].address;
     }
 
     function use(dev): void {
@@ -131,7 +133,6 @@ Surface {
         }
     }
 
-    onListChanged: cursor = Math.max(0, Math.min(cursor, list.length - 1))
     Component.onCompleted: BluetoothState.watching = true
     // Closed: the adapter can stop looking
     Component.onDestruction: BluetoothState.watching = false
@@ -139,7 +140,7 @@ Surface {
     title: "Bluetooth"
     kind: "tab"
     modal: true
-    preferredWidth: 320
+    preferredWidth: 360
     preferredHeight: col.implicitHeight + 28
 
     Keys.onPressed: event => {
@@ -221,7 +222,8 @@ Surface {
                 spacing: Tokens.spaceXl
 
                 IconPlate {
-                    plate: 48
+                    plate: 44
+                    round: true
                     glowReach: 10
                     glyph: root.heroDevice ? root.pictureOf(root.heroDevice) : null
                 }
@@ -264,11 +266,50 @@ Surface {
             // nothing connected, the needle sweeps to and fro. Otherwise it rests out of sight.
             BarRuler {
                 Layout.fillWidth: true
-                inset: 2
+                flat: true
+                inset: 1
                 glide: BluetoothState.batDev !== null
                 markX: inset + (BluetoothState.batDev ? BluetoothState.batLevel : root.sweep) * (width - inset * 2)
                 markOpacity: BluetoothState.batDev || root.sweeping ? 1 : 0
                 fillX: BluetoothState.batDev ? markX : -1
+            }
+
+            // What can be done with the device on the card
+            RowLayout {
+                Layout.fillWidth: true
+                visible: root.heroDevice !== null
+                spacing: Tokens.spaceXl
+
+                Item {
+                    Layout.fillWidth: true
+                }
+                TextAction {
+                    visible: BluetoothState.linked.length > 1
+                    text: "Disconnect all"
+                    onClicked: BluetoothState.dropAll()
+                }
+                TextAction {
+                    visible: root.heroDevice?.paired ?? false
+                    text: "Forget"
+                    onClicked: root.forgetAddr = root.heroDevice.address
+                }
+                TextAction {
+                    text: "Disconnect"
+                    lead: true
+                    enabled: BluetoothState.wantAddr === ""
+                    onClicked: root.use(root.heroDevice)
+                }
+            }
+
+            SectionTitle {
+                text: root.heroDevice ? "Other devices" : "Devices"
+                visible: BluetoothState.powered
+
+                TextAction {
+                    text: BluetoothState.scanning ? "Stop scanning" : "Scan"
+                    active: BluetoothState.scanning
+                    onClicked: BluetoothState.toggleScan()
+                }
             }
 
             SelectList {
@@ -279,7 +320,7 @@ Surface {
                 model: root.list
                 cursor: root.cursor
                 reveal: root.reveal
-                onHoverIndex: index => root.cursor = index
+                onHoverIndex: index => root.chosen = root.list[index].address
                 highlight: WashHighlight {}
 
                 delegate: PanelRow {
@@ -351,10 +392,11 @@ Surface {
                 Label {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    text: !BluetoothState.present ? "No Bluetooth adapter" : (!BluetoothState.powered ? "Bluetooth is off" : (BluetoothState.scanning ? "Looking for devices…" : "No devices"))
+                    text: !BluetoothState.present ? "No Bluetooth adapter" : (!BluetoothState.powered ? "Bluetooth is off" : (BluetoothState.scanning ? "Looking for devices…" : (root.heroDevice ? "No other devices" : "No devices")))
                     color: Tokens.dim
                 }
-                Pill {
+                TextAction {
+                    lead: true
                     Layout.alignment: Qt.AlignHCenter
                     visible: BluetoothState.present && !BluetoothState.powered
                     text: "Turn on"
@@ -369,7 +411,7 @@ Surface {
             RowLayout {
                 Layout.fillWidth: true
                 visible: root.forgetDevice !== null
-                spacing: Tokens.spaceSm
+                spacing: Tokens.spaceXl
 
                 Label {
                     Layout.fillWidth: true
@@ -378,11 +420,11 @@ Surface {
                     color: Tokens.dim
                     font.pixelSize: Tokens.fsMeta
                 }
-                Pill {
+                TextAction {
                     text: "Keep"
                     onClicked: root.forgetAddr = ""
                 }
-                Pill {
+                TextAction {
                     text: "Forget"
                     critical: true
                     onClicked: {
@@ -399,29 +441,6 @@ Surface {
                 text: BluetoothState.error
                 color: Tokens.critical
                 font.pixelSize: Tokens.fsMeta
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spaceSm
-
-                // Stop turns into Scan and back: it is on while the tab is open
-                Pill {
-                    visible: BluetoothState.powered
-                    text: BluetoothState.scanning ? "Stop" : "Scan"
-                    active: BluetoothState.scanning
-                    onClicked: BluetoothState.toggleScan()
-                }
-                Pill {
-                    visible: BluetoothState.connected
-                    text: "Disconnect"
-                    enabled: BluetoothState.wantAddr === ""
-                    opacity: enabled ? 1 : 0.4
-                    onClicked: BluetoothState.dropAll()
-                }
-                Item {
-                    Layout.fillWidth: true
-                }
             }
         }
     }

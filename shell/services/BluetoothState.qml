@@ -154,6 +154,12 @@ Singleton {
             adapter.discovering = !adapter.discovering;
     }
 
+    // A failure is old news once that device has connected after all
+    onLinkedChanged: if (linked.some(d => d.address === errorFor)) {
+        error = "";
+        errorFor = "";
+    }
+
     onListSigChanged: shown = list
     Component.onCompleted: shown = list
 
@@ -174,6 +180,11 @@ Singleton {
         ignoreUnknownSignals: true
 
         function onEnabledChanged(): void {
+            // Switched off: give up on a connect or pair instead of timing out later
+            if (!root.adapter.enabled) {
+                root.clearWant();
+                root.error = "";
+            }
             if (root.watching && root.adapter.enabled)
                 root.adapter.discovering = true;
         }
