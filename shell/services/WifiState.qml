@@ -227,7 +227,8 @@ Singleton {
                 asking = "";
             } else {
                 errorFor = ssid;
-                error = /secrets|password|auth/i.test(msg) ? "Wrong password" : (msg.replace(/^Error:\s*/, "").split("\n")[0] || "Could not connect");
+                const refused = /secrets|password|auth/i.test(msg);
+                error = refused ? "Wrong password" : (msg.replace(/^Error:\s*/, "").split("\n")[0] || "Could not connect");
                 if (actProc.fresh)
                     Quickshell.execDetached(["nmcli", "connection", "delete", "id", ssid]);
             }
@@ -244,6 +245,10 @@ Singleton {
         }
         refresh();
         Network.refresh();
+        // A saved network whose password was changed: ask for the new one (after
+        // the refresh, which holds off while a password is being asked for)
+        if (actProc.kind === "connect" && code !== 0 && !actProc.fresh && errorFor !== "" && error === "Wrong password")
+            asking = errorFor;
     }
 
     onWatchingChanged: {

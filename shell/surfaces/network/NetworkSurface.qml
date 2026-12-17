@@ -27,8 +27,10 @@ Surface {
     readonly property var list: WifiState.networks
     readonly property bool showList: WifiState.radioOn && list.length > 0
     property bool showHelp: false
-    // The network the keyboard is on
-    property int cursor: 0
+    property bool showPassword: false
+    // The network the keyboard is on, by name: a scan can reorder the list
+    property string chosen: ""
+    readonly property int cursor: Math.max(0, list.findIndex(n => n.ssid === chosen))
     // The saved network whose "forget?" question is open
     property string forgetSsid: ""
 
@@ -71,7 +73,7 @@ Surface {
         if (list.length === 0)
             return;
         forgetSsid = "";
-        cursor = (cursor + step + list.length) % list.length;
+        chosen = list[(cursor + step + list.length) % list.length].ssid;
     }
 
     function openSettings(): void {
@@ -84,7 +86,6 @@ Surface {
             WifiState.joinAsked(pw.text);
     }
 
-    onListChanged: cursor = Math.max(0, Math.min(cursor, list.length - 1))
     Component.onCompleted: WifiState.watching = true
     Component.onDestruction: WifiState.watching = false
 
@@ -137,6 +138,7 @@ Surface {
 
         function onAskingChanged(): void {
             pw.text = "";
+            root.showPassword = false;
             if (WifiState.asking !== "")
                 Qt.callLater(() => pw.field.forceActiveFocus());
             else
@@ -256,7 +258,7 @@ Surface {
                 model: root.list
                 cursor: root.cursor
                 reveal: root.reveal
-                onHoverIndex: index => root.cursor = index
+                onHoverIndex: index => root.chosen = root.list[index].ssid
 
                 delegate: PanelRow {
                     id: row
@@ -358,8 +360,12 @@ Surface {
 
                         Layout.fillWidth: true
                         placeholder: "Password"
-                        // Dots instead of letters
-                        Component.onCompleted: field.echoMode = TextInput.Password
+                        // Dots instead of letters, unless asked to show it
+                        Binding {
+                            target: pw.field
+                            property: "echoMode"
+                            value: root.showPassword ? TextInput.Normal : TextInput.Password
+                        }
 
                         onKeyPressed: event => {
                             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -370,6 +376,10 @@ Surface {
                                 event.accepted = true;
                             }
                         }
+                    }
+                    TextAction {
+                        text: root.showPassword ? "Hide" : "Show"
+                        onClicked: root.showPassword = !root.showPassword
                     }
                     Pill {
                         text: "Join"
