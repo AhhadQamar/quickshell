@@ -57,6 +57,8 @@ Column {
             critical: e.critical
             ms: NotificationServer.toastMs(e)
             stamp: e.time
+            initial: ToastClocks.left(e)
+            onRemainChanged: ToastClocks.keep(e, remain)
             actions: e.ref ? e.actions : []
             code: NotificationText.codeOf(e)
             link: NotificationText.linkOf(e)
