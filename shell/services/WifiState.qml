@@ -22,6 +22,8 @@ Singleton {
     property bool radioOn: true
     // The wifi interface (wlan0...), which Disconnect needs
     property string device: ""
+    // Its IPv4 address
+    property string address: ""
     property bool scanning: false
 
     // A surface that shows the list sets this while it is open
@@ -65,6 +67,7 @@ Singleton {
         const known = [];
         let radio = radioOn;
         let dev = "";
+        let ip = "";
         let section = 0;
 
         for (const line of raw.split("\n")) {
@@ -75,8 +78,8 @@ Singleton {
             if (line === "")
                 continue;
             if (section === 0) {
-                const m = line.match(/^([* ]?):(\d+):([^:]*):(.*)$/);
-                const ssid = m ? unesc(m[4]) : "";
+                const m = line.match(/^([* ]?):(\d+):([^:]*):(\d*)[^:]*:(.*)$/);
+                const ssid = m ? unesc(m[5]) : "";
                 if (ssid === "")
                     continue;
                 // The same network seen through several access points is one row:
@@ -91,6 +94,11 @@ Singleton {
                 n.signal = Math.max(n.signal, parseInt(m[2]));
                 n.secure = n.secure || (m[3] !== "" && m[3] !== "--");
                 n.inUse = n.inUse || m[1] === "*";
+                // Band and security of the access point in use, else of any
+                if (m[1] === "*" || !n.freq) {
+                    n.freq = Number(m[4]);
+                    n.security = m[3] === "--" ? "" : m[3];
+                }
                 found.set(ssid, n);
             } else if (section === 1) {
                 const m = line.match(/^(.*):([^:]*)$/);
@@ -102,6 +110,11 @@ Singleton {
                 const f = line.split(":");
                 if (f[1] === "wifi" && dev === "")
                     dev = f[0];
+            } else if (section === 4) {
+                // "3: wlan0    inet 192.168.1.5/24 ..."
+                const f = line.trim().split(/\s+/);
+                if (f[1] === dev)
+                    ip = f[3].split("/")[0];
             }
         }
 
@@ -118,6 +131,7 @@ Singleton {
         }
         radioOn = radio;
         device = dev;
+        address = ip;
     }
 
     // Read the list again. Not while a password is being typed: a new list rebuilds
@@ -270,10 +284,11 @@ Singleton {
         // expects.
         command: ["sh", "-c", `
             d=$(mktemp -d) || exit 1
-            nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list --rescan no >"$d/1" 2>/dev/null &
+            nmcli -t -f IN-USE,SIGNAL,SECURITY,FREQ,SSID device wifi list --rescan no >"$d/1" 2>/dev/null &
             nmcli -t -f NAME,TYPE connection show >"$d/2" 2>/dev/null &
             nmcli radio wifi >"$d/3" 2>/dev/null &
             nmcli -t -f DEVICE,TYPE device >"$d/4" 2>/dev/null &
+            ip -4 -o addr show >"$d/5" 2>/dev/null &
             wait
             cat "$d/1"
             echo ---
@@ -282,6 +297,8 @@ Singleton {
             cat "$d/3"
             echo ---
             cat "$d/4"
+            echo ---
+            cat "$d/5"
             rm -rf "$d"
         `]
 

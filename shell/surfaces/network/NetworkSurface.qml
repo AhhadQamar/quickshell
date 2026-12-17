@@ -12,6 +12,7 @@
 // the full network editor (Config.networkEditor).
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.core
 import qs.components
 import qs.services
@@ -20,11 +21,13 @@ import qs.host
 Surface {
     id: root
 
-    readonly property int maxRows: 6
+    readonly property int maxRows: 5
     readonly property int rowH: 36
     // The height of the "off" message: the tab keeps about the size of a short list
     readonly property int offH: 3 * (rowH + 2)
-    readonly property var list: WifiState.networks
+    // The others (the one in use has its own card), saved ones first
+    readonly property var list: WifiState.networks.filter(n => !n.inUse).sort((a, b) => (b.saved - a.saved) || (b.signal - a.signal))
+    readonly property var current: WifiState.radioOn ? WifiState.current : null
     readonly property bool showList: WifiState.radioOn && list.length > 0
     property bool showHelp: false
     property bool showPassword: false
@@ -35,7 +38,7 @@ Surface {
     property string forgetSsid: ""
 
     readonly property var cursorNet: cursor >= 0 && cursor < list.length ? list[cursor] : null
-    readonly property var forgetNet: forgetSsid === "" ? null : (list.find(n => n.ssid === forgetSsid) ?? null)
+    readonly property var forgetNet: forgetSsid === "" ? null : (WifiState.networks.find(n => n.ssid === forgetSsid) ?? null)
 
     readonly property var shortcuts: [
         Nav.rowUpDown("Choose a network"),
@@ -69,6 +72,13 @@ Surface {
         }
     ]
 
+    // Live speed, only measured while the tab is open and connected
+    NetSpeed {
+        id: speeds
+
+        active: root.current !== null
+    }
+
     function move(step: int): void {
         if (list.length === 0)
             return;
@@ -92,7 +102,7 @@ Surface {
     title: "Wi-Fi"
     kind: "tab"
     modal: true
-    preferredWidth: 320
+    preferredWidth: 360
     preferredHeight: col.implicitHeight + 28
 
     Keys.onPressed: event => {
@@ -159,7 +169,7 @@ Surface {
 
         PanelHeader {
             title: "Wi-Fi"
-            status: WifiState.status
+            status: root.current && !WifiState.working ? "Connected" : WifiState.status
             statusColor: WifiState.working ? Tokens.accent : Tokens.dim
             helpOn: root.showHelp
             onHelpToggled: root.showHelp = !root.showHelp
@@ -194,24 +204,25 @@ Surface {
             spacing: Tokens.spaceMd
 
             Label {
-                Layout.fillWidth: true
-                visible: WifiState.radioOn
-                elide: Text.ElideRight
-                text: WifiState.current ? WifiState.current.ssid : "No Wi-Fi connection"
-                color: WifiState.current ? Tokens.text : Tokens.dim
+                visible: WifiState.radioOn && root.current === null
+                text: "Not connected"
+                color: Tokens.dim
                 font.pixelSize: Tokens.fsTitle
                 font.weight: Font.DemiBold
             }
-
-            // The bar's ruler as a signal meter: the ticks up to the signal are lit
-            // and the marker stands on it
-            BarRuler {
+            NetHero {
                 Layout.fillWidth: true
-                visible: WifiState.radioOn
-                inset: 2
-                markX: inset + (WifiState.current ? WifiState.current.signal : 0) / 100 * (width - inset * 2)
-                markOpacity: WifiState.current ? 1 : 0
-                fillX: WifiState.current ? markX : -1
+                visible: root.current !== null
+                name: root.current?.ssid ?? ""
+                strength: root.current?.signal ?? 0
+                detail: [root.current?.freq > 5900 ? "6 GHz" : (root.current?.freq > 4900 ? "5 GHz" : "2.4 GHz"), root.current?.security || "Open"].join("  ·  ")
+                speed: speeds.text
+                address: WifiState.address
+                saved: root.current?.saved ?? false
+                busy: WifiState.working
+                onCopyAddress: Quickshell.execDetached(["wl-copy", WifiState.address])
+                onForget: root.forgetSsid = root.current.ssid
+                onDisconnect: WifiState.drop()
             }
 
             // Wi-Fi is off: one message, and the one thing to do about it
@@ -237,16 +248,27 @@ Surface {
                     color: Tokens.dim
                     font.pixelSize: Tokens.fsMeta
                 }
-                Pill {
+                TextAction {
                     Layout.alignment: Qt.AlignHCenter
                     text: WifiState.working ? "Turning on…" : "Turn on"
-                    active: true
+                    lead: true
                     enabled: !WifiState.working
-                    opacity: enabled ? 1 : 0.6
                     onClicked: WifiState.toggleRadio()
                 }
                 Item {
                     Layout.fillHeight: true
+                }
+            }
+
+            SectionTitle {
+                text: "Other networks"
+                visible: WifiState.radioOn
+
+                TextAction {
+                    text: WifiState.scanning ? "Scanning…" : "Scan"
+                    active: WifiState.scanning
+                    enabled: !WifiState.scanning && !WifiState.working
+                    onClicked: WifiState.scan()
                 }
             }
 
@@ -334,7 +356,7 @@ Surface {
                 visible: WifiState.radioOn && !root.showList
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
-                text: WifiState.scanning ? "Scanning…" : "No networks found"
+                text: WifiState.scanning ? "Scanning…" : (root.current ? "No other networks" : "No networks found")
                 color: Tokens.dim
             }
 
@@ -381,11 +403,10 @@ Surface {
                         text: root.showPassword ? "Hide" : "Show"
                         onClicked: root.showPassword = !root.showPassword
                     }
-                    Pill {
+                    TextAction {
                         text: "Join"
-                        active: true
+                        lead: true
                         enabled: pw.text !== "" && !WifiState.working
-                        opacity: enabled ? 1 : 0.4
                         onClicked: root.submit()
                     }
                 }
@@ -395,7 +416,7 @@ Surface {
             RowLayout {
                 Layout.fillWidth: true
                 visible: root.forgetNet !== null
-                spacing: Tokens.spaceSm
+                spacing: Tokens.spaceXl
 
                 Label {
                     Layout.fillWidth: true
@@ -404,15 +425,14 @@ Surface {
                     color: Tokens.dim
                     font.pixelSize: Tokens.fsMeta
                 }
-                Pill {
+                TextAction {
                     text: "Keep"
                     onClicked: root.forgetSsid = ""
                 }
-                Pill {
+                TextAction {
                     text: "Forget"
                     critical: true
                     enabled: !WifiState.working
-                    opacity: enabled ? 1 : 0.4
                     onClicked: {
                         WifiState.forget(root.forgetNet.ssid);
                         root.forgetSsid = "";
@@ -429,33 +449,10 @@ Surface {
                 font.pixelSize: Tokens.fsMeta
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spaceSm
-
-                // Lit while a scan is out
-                Pill {
-                    visible: WifiState.radioOn
-                    text: "Scan"
-                    active: WifiState.scanning
-                    enabled: WifiState.radioOn && !WifiState.scanning && !WifiState.working
-                    opacity: enabled ? 1 : 0.4
-                    onClicked: WifiState.scan()
-                }
-                Pill {
-                    visible: WifiState.radioOn && WifiState.current !== null
-                    text: "Disconnect"
-                    enabled: !WifiState.working
-                    opacity: enabled ? 1 : 0.4
-                    onClicked: WifiState.drop()
-                }
-                Item {
-                    Layout.fillWidth: true
-                }
-                Pill {
-                    text: "Settings"
-                    onClicked: root.openSettings()
-                }
+            TextAction {
+                Layout.alignment: Qt.AlignRight
+                text: "Network settings"
+                onClicked: root.openSettings()
             }
         }
     }

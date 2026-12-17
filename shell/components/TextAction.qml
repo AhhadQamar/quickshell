@@ -9,6 +9,7 @@ Item {
     property string text: ""
     property bool lead: false
     property bool active: false
+    property bool critical: false
     property real maxWidth: 220
 
     signal clicked
@@ -16,6 +17,7 @@ Item {
     implicitWidth: Math.min(maxWidth, caption.implicitWidth)
     // Taller than the text, so it is easy to hit
     implicitHeight: 24
+    opacity: enabled ? 1 : 0.4
 
     Label {
         id: caption
@@ -24,7 +26,7 @@ Item {
         width: parent.width
         elide: Text.ElideRight
         text: root.text
-        color: root.lead || root.active ? Tokens.accent : (area.containsMouse ? Tokens.text : Tokens.dim)
+        color: root.critical ? Tokens.critical : root.lead || root.active ? Tokens.accent : (area.containsMouse ? Tokens.text : Tokens.dim)
         font.pixelSize: Tokens.fsMeta
         font.weight: Font.DemiBold
     }

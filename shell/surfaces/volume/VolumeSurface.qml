@@ -74,32 +74,6 @@ Surface {
         DisplayGlyph {}
     }
 
-    // A section's name, a thin line running on from it, then its value and actions
-    component SectionTitle: RowLayout {
-        id: section
-
-        property string text: ""
-        default property alias trailing: extra.data
-
-        Layout.fillWidth: true
-        spacing: Tokens.spaceMd
-
-        Caption {
-            text: section.text
-        }
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
-            height: 1
-            color: Tokens.trackThin
-        }
-        RowLayout {
-            id: extra
-
-            spacing: Tokens.spaceXl
-        }
-    }
-
     // A level at the right end of its line
     component Percent: Label {
         property real value: 0
