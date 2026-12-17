@@ -17,7 +17,7 @@ Surface {
     id: root
 
     readonly property int maxRows: 5
-    readonly property int rowH: 36
+    readonly property int rowH: 28
     readonly property var outputs: Audio.outputs
     // Only with more than one output is there anything to choose
     readonly property bool canChoose: outputs.length > 1
@@ -88,30 +88,41 @@ Surface {
 
     // One application's volume: its name (click to mute it) and a slider. Inline,
     // because Quickshell does not resolve a sibling file in surfaces/volume/.
-    component AppVolumeRow: RowLayout {
+    component AppVolumeRow: ColumnLayout {
         id: appRow
 
         required property var node
         readonly property bool muted: node.audio?.muted ?? false
 
-        spacing: 10
+        spacing: 0
 
-        TextAction {
-            Layout.preferredWidth: 84
-            maxWidth: 84
-            text: Audio.streamName(appRow.node)
-            opacity: appRow.muted ? 0.45 : 1
-            onClicked: Audio.toggleStream(appRow.node)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Tokens.spaceMd
+
+            // The whole line is the name's: click it to mute
+            TextAction {
+                maxWidth: appRow.width - 90
+                text: Audio.streamName(appRow.node)
+                plain: !appRow.muted
+                onClicked: Audio.toggleStream(appRow.node)
+            }
+            Item {
+                Layout.fillWidth: true
+            }
+            Percent {
+                Layout.preferredWidth: 44
+                text: appRow.muted ? "Muted" : Math.round(value) + "%"
+                value: (appRow.node.audio?.volume ?? 0) * 100
+            }
         }
         Slider {
             Layout.fillWidth: true
+            compact: true
+            tint: Tokens.dim
             opacity: appRow.muted ? 0.45 : 1
             value: appRow.node.audio ? appRow.node.audio.volume : 0
             onMoved: v => Audio.setStream(appRow.node, v)
-        }
-        Percent {
-            value: (appRow.node.audio?.volume ?? 0) * 100
-            opacity: appRow.muted ? 0.45 : 1
         }
     }
 
@@ -129,7 +140,7 @@ Surface {
     title: "Volume"
     kind: "tab"
     modal: true
-    preferredWidth: 320
+    preferredWidth: 300
     preferredHeight: col.implicitHeight + 28
 
     Keys.onPressed: event => {
@@ -178,7 +189,7 @@ Surface {
             // Mute: lit while the sound is on
             Chip {
                 size: 26
-                active: !Audio.muted
+                active: false
                 dimmed: Audio.muted
                 onClicked: Audio.toggleMute()
 
@@ -199,7 +210,7 @@ Surface {
         ColumnLayout {
             Layout.fillWidth: true
             visible: !root.showHelp
-            spacing: Tokens.spaceXl
+            spacing: Tokens.spaceMd
 
             // The output in use and the volume, on one line
             RowLayout {
@@ -211,18 +222,18 @@ Surface {
                     elide: Text.ElideRight
                     text: Audio.sink ? Audio.parts(Audio.sink).title : "No audio output"
                     color: Audio.sink ? Tokens.text : Tokens.dim
-                    font.pixelSize: Tokens.fsTitle
-                    font.weight: Font.DemiBold
+                    font.pixelSize: Tokens.fsMeta
                 }
                 Label {
                     text: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
-                    color: Audio.muted ? Tokens.dim : Tokens.accent
+                    color: Audio.muted ? Tokens.dim : Tokens.text
                     font.pixelSize: Tokens.fsTitle
                     font.weight: Font.DemiBold
                 }
             }
 
             Slider {
+                compact: true
                 Layout.fillWidth: true
                 value: Audio.volume
                 enabled: !Audio.muted
@@ -242,6 +253,8 @@ Surface {
                     Layout.preferredHeight: Math.min(root.outputs.length, root.maxRows) * (root.rowH + 2)
                     rowHeight: root.rowH
                     model: root.outputs
+                    glideFill: Tokens.fill
+                    glideBorder: "transparent"
                     cursor: root.cursor
                     reveal: root.reveal
                     onHoverIndex: index => root.chosen = root.outputs[index]
@@ -268,15 +281,8 @@ Surface {
                                 Layout.fillWidth: true
                                 text: Audio.parts(row.modelData).title
                                 elide: Text.ElideRight
-                                color: row.inUse ? Tokens.accent : Tokens.text
-                            }
-                            Label {
-                                visible: Audio.parts(row.modelData).detail !== ""
-                                Layout.maximumWidth: 96
-                                text: Audio.parts(row.modelData).detail
-                                elide: Text.ElideRight
-                                color: Tokens.dim
-                                font.pixelSize: Tokens.fsChip
+                                color: row.inUse ? Tokens.accent : Tokens.dim
+                                font.pixelSize: Tokens.fsMeta
                             }
                             CheckGlyph {
                                 Layout.preferredWidth: 14
@@ -300,7 +306,7 @@ Surface {
                 // All of them, scrolling past four
                 Flickable {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(apps.implicitHeight, 4 * 24 + 3 * Tokens.spaceSm)
+                    Layout.preferredHeight: Math.min(apps.implicitHeight, 3 * 42 + 2 * Tokens.spaceMd)
                     contentHeight: apps.implicitHeight
                     interactive: contentHeight > height
                     boundsBehavior: Flickable.StopAtBounds
@@ -310,7 +316,7 @@ Surface {
                         id: apps
 
                         width: parent.width
-                        spacing: Tokens.spaceSm
+                        spacing: Tokens.spaceMd
 
                         Repeater {
                             // Keeps the other rows (and a drag) when a stream comes or goes
@@ -329,61 +335,61 @@ Surface {
                 }
             }
 
-            ColumnLayout {
+            SectionTitle {
+                text: "More"
+                visible: !!Audio.source?.audio || Brightness.available
+
+                TextAction {
+                    visible: Audio.inputs.length > 1
+                    text: "Switch mic"
+                    onClicked: Audio.nextInput()
+                }
+            }
+            RowLayout {
                 Layout.fillWidth: true
                 visible: !!Audio.source?.audio
-                spacing: Tokens.spaceSm
+                spacing: 10
 
-                SectionTitle {
-                    text: "Microphone"
-
-                    TextAction {
-                        visible: Audio.inputs.length > 1
-                        text: "Switch"
-                        onClicked: Audio.nextInput()
-                    }
-                    TextAction {
-                        text: Audio.micMuted ? "Unmute" : "Mute"
-                        lead: Audio.micMuted
-                        onClicked: Audio.toggleMic()
-                    }
-                    Percent {
-                        value: Audio.micVolume * 100
-                    }
+                // Click to mute it
+                TextAction {
+                    Layout.preferredWidth: 72
+                    text: Audio.micMuted ? "Mic off" : "Mic"
+                    onClicked: Audio.toggleMic()
                 }
-                Label {
+                Slider {
                     Layout.fillWidth: true
-                    text: Audio.source ? Audio.parts(Audio.source).title : ""
-                    elide: Text.ElideRight
+                    compact: true
+                    tint: Tokens.dim
+                    opacity: Audio.micMuted ? 0.45 : 1
+                    value: Audio.micVolume
+                    onMoved: v => Audio.setMic(v)
+                }
+                Percent {
+                    value: Audio.micVolume * 100
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: Brightness.available
+                spacing: 10
+
+                Label {
+                    Layout.preferredWidth: 72
+                    text: "Brightness"
                     color: Tokens.dim
                     font.pixelSize: Tokens.fsMeta
                 }
                 Slider {
                     Layout.fillWidth: true
-                    opacity: Audio.micMuted ? 0.45 : 1
-                    value: Audio.micVolume
-                    onMoved: v => Audio.setMic(v)
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                visible: Brightness.available
-                spacing: Tokens.spaceSm
-
-                SectionTitle {
-                    text: "Brightness"
-
-                    Percent {
-                        value: Brightness.percent
-                    }
-                }
-                Slider {
-                    Layout.fillWidth: true
+                    compact: true
+                    tint: Tokens.dim
                     from: 1
                     to: 100
                     value: Brightness.percent
                     onMoved: v => Brightness.set(v)
+                }
+                Percent {
+                    value: Brightness.percent
                 }
             }
         }

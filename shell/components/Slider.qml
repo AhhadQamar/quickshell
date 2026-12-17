@@ -9,6 +9,9 @@ import qs.core
 Item {
     id: root
 
+    // The lit ticks' colour, and a lower build for panels that stack several
+    property color tint: Tokens.accent
+    property bool compact: false
     property real value: 0
     property real from: 0
     property real to: 1
@@ -24,7 +27,7 @@ Item {
 
     signal moved(real value)
 
-    implicitHeight: 24
+    implicitHeight: compact ? 18 : 24
     opacity: enabled ? 1 : 0.5
 
     Behavior on shown {
@@ -47,10 +50,10 @@ Item {
 
             x: index * 6
             width: 1.5
-            height: 8 + 5 * near
+            height: (root.compact ? 6 : 8) + (root.compact ? 3 : 5) * near
             radius: 0.75
             anchors.verticalCenter: parent.verticalCenter
-            color: (index + 0.5) / root.count <= root.shown ? Tokens.accent : Tokens.rulerOff
+            color: (index + 0.5) / root.count <= root.shown ? root.tint : Tokens.rulerOff
         }
     }
 
@@ -58,7 +61,7 @@ Item {
     Rectangle {
         x: Math.max(0, Math.min(root.width - width, root.shown * root.width - width / 2))
         width: 2
-        height: area.pressed ? 22 : 18
+        height: (area.pressed ? 22 : 18) - (root.compact ? 6 : 0)
         radius: 1
         anchors.verticalCenter: parent.verticalCenter
         color: Tokens.text

@@ -10,6 +10,8 @@ Item {
     property bool lead: false
     property bool active: false
     property bool critical: false
+    // Ordinary bright text, for a name that can also be clicked
+    property bool plain: false
     property real maxWidth: 220
 
     signal clicked
@@ -26,7 +28,7 @@ Item {
         width: parent.width
         elide: Text.ElideRight
         text: root.text
-        color: root.critical ? Tokens.critical : root.lead || root.active ? Tokens.accent : (area.containsMouse ? Tokens.text : Tokens.dim)
+        color: root.critical ? Tokens.critical : root.lead || root.active ? Tokens.accent : (area.containsMouse || root.plain ? Tokens.text : Tokens.dim)
         font.pixelSize: Tokens.fsMeta
         font.weight: Font.DemiBold
     }

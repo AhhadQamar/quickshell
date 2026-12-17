@@ -28,6 +28,8 @@ Rectangle {
     property string link: ""
     // Changes when the content is replaced: the countdown starts again
     property double stamp: 0
+    // How much of the time was left when this card was built
+    property real initial: 1
 
     // 0..1: the entrance, and the share of the time that is left
     property real appear: 0
@@ -55,21 +57,35 @@ Rectangle {
         duration: Tokens.moveMs
         easing.type: Tokens.easeMove
     }
-    onStampChanged: {
-        if (ms > 0)
-            countdown.restart();
-        else
-            remain = 1;
+    // Run down from `from` of the whole time (a card can be built part way through)
+    function run(from: real): void {
+        countdown.stop();
+        remain = from;
+        if (ms <= 0)
+            return;
+        countdown.from = from;
+        countdown.duration = Math.max(1, ms * from);
+        countdown.start();
     }
 
-    NumberAnimation on remain {
+    property bool built: false
+    Component.onCompleted: {
+        built = true;
+        run(initial);
+    }
+    onStampChanged: if (built)
+        run(1)
+    onMsChanged: if (built)
+        run(ms > 0 ? remain : 1)
+
+    NumberAnimation {
         id: countdown
 
-        running: root.ms > 0
+        target: root
+        property: "remain"
+
         paused: hover.hovered
-        from: 1
         to: 0
-        duration: Math.max(1, root.ms)
         onFinished: root.expired()
     }
 
