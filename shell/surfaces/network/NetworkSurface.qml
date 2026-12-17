@@ -248,10 +248,10 @@ Surface {
                     color: Tokens.dim
                     font.pixelSize: Tokens.fsMeta
                 }
-                TextAction {
+                Pill {
                     Layout.alignment: Qt.AlignHCenter
                     text: WifiState.working ? "Turning on…" : "Turn on"
-                    lead: true
+                    active: true
                     enabled: !WifiState.working
                     onClicked: WifiState.toggleRadio()
                 }
@@ -264,7 +264,7 @@ Surface {
                 text: "Other networks"
                 visible: WifiState.radioOn
 
-                TextAction {
+                Pill {
                     text: WifiState.scanning ? "Scanning…" : "Scan"
                     active: WifiState.scanning
                     enabled: !WifiState.scanning && !WifiState.working
@@ -399,13 +399,13 @@ Surface {
                             }
                         }
                     }
-                    TextAction {
+                    Pill {
                         text: root.showPassword ? "Hide" : "Show"
                         onClicked: root.showPassword = !root.showPassword
                     }
-                    TextAction {
+                    Pill {
                         text: "Join"
-                        lead: true
+                        active: true
                         enabled: pw.text !== "" && !WifiState.working
                         onClicked: root.submit()
                     }
@@ -425,11 +425,11 @@ Surface {
                     color: Tokens.dim
                     font.pixelSize: Tokens.fsMeta
                 }
-                TextAction {
+                Pill {
                     text: "Keep"
                     onClicked: root.forgetSsid = ""
                 }
-                TextAction {
+                Pill {
                     text: "Forget"
                     critical: true
                     enabled: !WifiState.working
@@ -449,7 +449,7 @@ Surface {
                 font.pixelSize: Tokens.fsMeta
             }
 
-            TextAction {
+            Pill {
                 Layout.alignment: Qt.AlignRight
                 text: "Network settings"
                 onClicked: root.openSettings()

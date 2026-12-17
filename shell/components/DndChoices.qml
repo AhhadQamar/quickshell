@@ -49,12 +49,12 @@ RowLayout {
     }
 
     visible: on
-    spacing: Tokens.spaceXl + Tokens.spaceXs
+    spacing: Tokens.spaceMd
 
     Repeater {
         model: root.choices
 
-        TextAction {
+        Pill {
             required property var modelData
             required property int index
 

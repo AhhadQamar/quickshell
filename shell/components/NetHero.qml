@@ -77,7 +77,7 @@ ColumnLayout {
             font.pixelSize: Tokens.fsMeta
         }
         // Click the address to copy it
-        TextAction {
+        TextLink {
             visible: root.address !== ""
             text: root.address
             onClicked: root.copyAddress()
@@ -91,15 +91,15 @@ ColumnLayout {
         Item {
             Layout.fillWidth: true
         }
-        TextAction {
+        Pill {
             visible: root.saved
             text: "Forget"
             enabled: !root.busy
             onClicked: root.forget()
         }
-        TextAction {
+        Pill {
             text: "Disconnect"
-            lead: true
+            active: true
             enabled: !root.busy
             onClicked: root.disconnect()
         }

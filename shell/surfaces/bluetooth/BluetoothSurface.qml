@@ -283,19 +283,19 @@ Surface {
                 Item {
                     Layout.fillWidth: true
                 }
-                TextAction {
+                Pill {
                     visible: BluetoothState.linked.length > 1
                     text: "Disconnect all"
                     onClicked: BluetoothState.dropAll()
                 }
-                TextAction {
+                Pill {
                     visible: root.heroDevice?.paired ?? false
                     text: "Forget"
                     onClicked: root.forgetAddr = root.heroDevice.address
                 }
-                TextAction {
+                Pill {
                     text: "Disconnect"
-                    lead: true
+                    active: true
                     enabled: BluetoothState.wantAddr === ""
                     onClicked: root.use(root.heroDevice)
                 }
@@ -305,7 +305,7 @@ Surface {
                 text: root.heroDevice ? "Other devices" : "Devices"
                 visible: BluetoothState.powered
 
-                TextAction {
+                Pill {
                     text: BluetoothState.scanning ? "Stop scanning" : "Scan"
                     active: BluetoothState.scanning
                     onClicked: BluetoothState.toggleScan()
@@ -395,8 +395,8 @@ Surface {
                     text: !BluetoothState.present ? "No Bluetooth adapter" : (!BluetoothState.powered ? "Bluetooth is off" : (BluetoothState.scanning ? "Looking for devices…" : (root.heroDevice ? "No other devices" : "No devices")))
                     color: Tokens.dim
                 }
-                TextAction {
-                    lead: true
+                Pill {
+                    active: true
                     Layout.alignment: Qt.AlignHCenter
                     visible: BluetoothState.present && !BluetoothState.powered
                     text: "Turn on"
@@ -420,11 +420,11 @@ Surface {
                     color: Tokens.dim
                     font.pixelSize: Tokens.fsMeta
                 }
-                TextAction {
+                Pill {
                     text: "Keep"
                     onClicked: root.forgetAddr = ""
                 }
-                TextAction {
+                Pill {
                     text: "Forget"
                     critical: true
                     onClicked: {

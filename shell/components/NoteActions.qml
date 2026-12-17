@@ -19,28 +19,28 @@ Flow {
     readonly property var shownActions: actions.filter(a => a.text !== "" || a.id !== "default")
     readonly property int count: shownActions.length + (code !== "" ? 1 : 0) + (link !== "" ? 1 : 0)
 
-    spacing: Tokens.spaceXl + Tokens.spaceXs
+    spacing: Tokens.spaceMd
 
     Repeater {
         // A "default" action with no label is what clicking the card does
         model: root.shownActions
 
-        delegate: TextAction {
+        delegate: Pill {
             required property var modelData
             required property int index
 
-            lead: index === 0
-            maxWidth: root.width
+            active: index === 0
+            width: Math.min(implicitWidth, root.width)
             text: modelData.text || modelData.id
             onClicked: root.invoked(modelData.id)
         }
     }
-    TextAction {
+    Pill {
         visible: root.code !== ""
         text: "Copy " + root.code
         onClicked: root.copyCode()
     }
-    TextAction {
+    Pill {
         visible: root.link !== ""
         text: "Open link"
         onClicked: root.openLink()

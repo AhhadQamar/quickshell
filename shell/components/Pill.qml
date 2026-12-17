@@ -14,6 +14,7 @@ Item {
 
     implicitWidth: caption.implicitWidth + 20
     implicitHeight: 22
+    opacity: enabled ? 1 : 0.4
 
     Rectangle {
         anchors.fill: parent
@@ -26,6 +27,8 @@ Item {
             id: caption
 
             anchors.centerIn: parent
+            width: Math.min(implicitWidth, root.width - 12)
+            elide: Text.ElideRight
             text: root.text
             color: root.critical || root.active ? root.tone : Tokens.text
             font.pixelSize: Tokens.fsChip

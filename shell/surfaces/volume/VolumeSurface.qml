@@ -101,7 +101,7 @@ Surface {
             spacing: Tokens.spaceMd
 
             // The whole line is the name's: click it to mute
-            TextAction {
+            TextLink {
                 maxWidth: appRow.width - 90
                 text: Audio.streamName(appRow.node)
                 plain: !appRow.muted
@@ -339,7 +339,7 @@ Surface {
                 text: "More"
                 visible: !!Audio.source?.audio || Brightness.available
 
-                TextAction {
+                Pill {
                     visible: Audio.inputs.length > 1
                     text: "Switch mic"
                     onClicked: Audio.nextInput()
@@ -351,7 +351,7 @@ Surface {
                 spacing: 10
 
                 // Click to mute it
-                TextAction {
+                Pill {
                     Layout.preferredWidth: 72
                     text: Audio.micMuted ? "Mic off" : "Mic"
                     onClicked: Audio.toggleMic()
