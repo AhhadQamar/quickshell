@@ -415,7 +415,7 @@ Singleton {
                 Pkgs.tryRun(entry.attr);
             else
                 Pkgs.tryShell(entry.attr);
-        } else if (entry && !entry.web) {
+        } else if (entry && !entry.web && !shift) {
             launch(entry);
             return;
         } else if (text === "") {
