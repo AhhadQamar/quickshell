@@ -64,19 +64,20 @@ Singleton {
                 ]
             };
         }
+        const facts = [];
+        if (infoLoaded) {
+            if (info.license)
+                facts.push(info.license);
+            if (info.unfree)
+                facts.push("unfree");
+            if (info.broken)
+                facts.push("broken");
+            if (listed)
+                facts.push("in home.nix");
+        }
         const parts = [current.version];
         if (!infoLoaded)
             parts.push("checking…");
-        if (infoLoaded) {
-            if (info.license)
-                parts.push(info.license);
-            if (info.unfree)
-                parts.push("unfree");
-            if (info.broken)
-                parts.push("broken");
-            if (listed)
-                parts.push("in home.nix");
-        }
         // The versions are those of the index: say so when it is old
         if (ready && Date.now() / 1000 - indexTime > 14 * 86400)
             parts.push("index built " + age(indexTime));
@@ -109,6 +110,7 @@ Singleton {
             "kicker": "Package  ·  nixpkgs " + refShort,
             "name": current.attr,
             "meta": message !== "" ? message : parts.filter(p => p).join("  ·  "),
+            "tags": facts,
             "body": info.longDescription || current.desc,
             "actions": acts
         };

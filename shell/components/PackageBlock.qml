@@ -1,7 +1,7 @@
 // The card for a package (or for the package index): what it is, a line of facts, what it
 // does, and the things that can be done with it, as quiet lines that light up under the
 // pointer. The surface gives it `card` (see Pkgs.card) and does what a line asks.
-//   card = { kicker, name, meta, body, actions: [{ name, id }] }
+//   card = { kicker, name, meta, tags, body, actions: [{ name, id }] }
 import QtQuick
 import QtQuick.Layouts
 import qs.core
@@ -34,6 +34,23 @@ ColumnLayout {
         elide: Text.ElideRight
         color: Tokens.dim
         font.pixelSize: Tokens.fsChip
+    }
+    // Facts about it: licence, unfree, broken, already in home.nix
+    Flow {
+        Layout.fillWidth: true
+        Layout.topMargin: Tokens.spaceXs
+        visible: (root.card.tags ?? []).length > 0
+        spacing: Tokens.spaceSm
+
+        Repeater {
+            model: root.card.tags ?? []
+
+            Tag {
+                required property string modelData
+
+                text: modelData
+            }
+        }
     }
     Label {
         Layout.fillWidth: true

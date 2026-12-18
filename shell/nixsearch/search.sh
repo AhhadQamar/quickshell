@@ -2,7 +2,9 @@
 # Rank and print matches from the index: attr <TAB> version <TAB> description.
 # Every word must appear in the attribute name or the description. Exact name
 # first, then names that start with the first word, then names containing it,
-# then description-only matches; shorter names win ties.
+# then description-only matches; shorter names win ties. Packages inside a set
+# (python313Packages.x, vimPlugins.x) come after the top-level ones, unless the
+# query itself names a set (has a dot).
 #   $1 index file   $2 query
 export LC_ALL=C
 idx=$1 q=$2
@@ -23,5 +25,6 @@ BEGIN {
   else if (index(a, t[1]) > 0) s += 200
   for (i = 1; i <= m; i++) if (index(a, t[i]) > 0) s += 20
   s -= length(a) / 100
+  if (index(a, ".") > 0 && index(q, ".") == 0) s -= 150
   printf "%.3f\t%s\n", s, $0
 }' "$idx" | sort -t "$(printf '\t')" -k1,1nr | head -80 | cut -f2-
