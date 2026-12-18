@@ -104,8 +104,9 @@ Surface {
     ]
 
     title: "System updates"
-    preferredWidth: Tokens.stageW + 80
-    preferredHeight: Tokens.maxStageH - 120
+    preferredWidth: Tokens.stageW
+    // As tall as what it holds (the log has a fixed height)
+    preferredHeight: Math.min(Tokens.maxStageH - 80, col.implicitHeight + 2 * root.pad)
     focusItem: keys
 
     Component.onCompleted: meta.refresh()
@@ -220,7 +221,6 @@ Surface {
         x: root.pad
         y: root.pad
         width: parent.width - 2 * root.pad
-        height: parent.height - 2 * root.pad
         spacing: Tokens.spaceMd
 
         PanelHeader {
@@ -275,6 +275,33 @@ Surface {
             Layout.fillHeight: true
             spacing: Tokens.spaceMd
 
+            // How things stand, in one look
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: Tokens.spaceSm
+                spacing: Tokens.spaceXl
+
+                Label {
+                    text: up.busy ? "…" : (up.available ? String(up.count) : "✓")
+                    color: up.available && !up.busy ? Tokens.accent : Tokens.dim
+                    font.pixelSize: Tokens.fsDisplay
+                    font.weight: Font.Light
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spaceXs
+
+                    Label {
+                        text: up.busy ? up.summary : (up.available ? (up.count === 1 ? "input behind" : "inputs behind") : "Up to date")
+                        font.pixelSize: Tokens.fsTitle
+                        font.weight: Font.DemiBold
+                    }
+                    Caption {
+                        text: up.previewed ? up.upgraded + " upgraded  ·  " + up.added + " added  ·  " + up.removed + " removed" : (up.lastChecked !== "" ? "Checked " + up.lastChecked : "Not checked yet")
+                    }
+                }
+            }
+
             Repeater {
                 model: root.heads
 
@@ -290,15 +317,16 @@ Surface {
             }
             UpList {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                Layout.preferredHeight: Math.max(1, Math.min(7, root.updateRows.length)) * rowHeight
                 rows: root.updateRows
                 cursor: root.cursorU
                 reveal: root.reveal
-                empty: up.busy ? "" : (up.lastChecked !== "" ? "Up to date. Checked " + up.lastChecked + "." : "Press R to check for updates.")
+                empty: up.busy ? "" : (up.lastChecked !== "" ? "Nothing to update" : "Press R to check for updates.")
                 onHoverIndex: index => root.cursorU = index
                 onPicked: index => root.cursorU = index
             }
             UpActions {
+                Layout.alignment: Qt.AlignRight
                 actions: [
                     {
                         "id": "preview",
@@ -343,7 +371,7 @@ Surface {
 
             UpList {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                Layout.preferredHeight: Math.max(1, Math.min(8, root.genRows.length)) * rowHeight
                 rows: root.genRows
                 cursor: root.cursorG
                 reveal: root.reveal
@@ -352,6 +380,7 @@ Surface {
                 onPicked: index => root.cursorG = index
             }
             UpActions {
+                Layout.alignment: Qt.AlignRight
                 actions: [
                     {
                         "id": "switchto",
@@ -392,10 +421,11 @@ Surface {
 
             UpLog {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                Layout.preferredHeight: 300
                 lines: up.logLines
             }
             UpActions {
+                Layout.alignment: Qt.AlignRight
                 actions: [
                     {
                         "id": "copy",
