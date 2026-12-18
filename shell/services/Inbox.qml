@@ -4,11 +4,13 @@ import Quickshell
 import Quickshell.Io
 import qs.core
 
-// Quick capture into the Obsidian vault: no UI in here. A capture is a Note (a new note in the Inbox folder,
-// titled by its first line), a Daily line ("- 14:32 text" added to today's daily note) or a Task ("- [ ] text"
-// added to the task file, or to today's daily note). It holds what is typed (`draft`, kept when the panel
-// closes), works out where a capture will land and what it will say, writes it with `sh`, and lists the
-// notes in the Inbox folder. The panel is surfaces/inbox; its IPC door is host/InboxIpc.
+// Quick capture into the Obsidian vault (LifeOS layout): no UI in here. A capture is a Note (a new note in
+// 00 Inbox, titled by its first line), a Daily line ("- 14:32 text" added to today's daily note) or a Task
+// ("- [ ] text" added to 00 Inbox/Inbox.md, or to today's daily note if taskFile is empty). It holds what is
+// typed (`draft`, kept when the panel closes), works out where a capture will land and what it will say,
+// writes it with `sh`, and lists the notes in the Inbox folder. If a capture needs today's daily note and it
+// doesn't exist yet, the note is first created from the vault's Daily template so its properties are intact.
+// The panel is surfaces/inbox; its IPC door is host/InboxIpc.
 
 Singleton {
     id: root
@@ -16,13 +18,19 @@ Singleton {
     // ---- Settings -------------------------------------------------------
     // Your vault (Config.vaultDir). Folders and files below are relative to it.
     readonly property string vaultDir: Config.vaultDir
-    readonly property string inboxFolder: "Inbox"
+    readonly property string inboxFolder: "00 Inbox"
     // "" if daily notes live in the vault root
-    readonly property string dailyFolder: "Daily"
+    readonly property string dailyFolder: "10 Journal/Daily"
     // Must match Obsidian's daily note format
     readonly property string dailyFormat: "yyyy-MM-dd"
+    // Template used when a capture has to create today's daily note
+    readonly property string dailyTemplate: "90 System/Templates/Daily.md"
+    // Must match the title line in the template: {{date:dddd, D MMMM YYYY}}
+    readonly property string dailyHeading: "dddd, d MMMM yyyy"
     // Tasks go here, e.g. "Tasks.md". Leave empty to put them in today's daily note.
-    readonly property string taskFile: ""
+    readonly property string taskFile: "00 Inbox/Inbox.md"
+    // Notes in the Inbox folder that are not captures, so the recent list skips them
+    readonly property var inboxIgnore: ["Inbox.md", "Later.md"]
     // Give new notes a `created:` (and `tags:`) property header
     readonly property bool addFrontmatter: true
     readonly property bool notifyOnSave: true
@@ -45,10 +53,13 @@ Singleton {
             "placeholder": "Add a task…"
         }
     ]
-    // Runs as: sh -c <script> sh <text> <file> <append|create> <stamp>
+    // Runs as: sh -c <script> sh <text> <file> <append|create> <stamp> <template> <heading>
     // The text and paths are arguments, never pasted into the script, so
-    // quotes or $ in a note can't break it. Prints the file it wrote.
-    readonly property var writeLines: ['mkdir -p "$(dirname "$2")" || exit 1', 'f="$2"', 'if [ "$3" = append ]; then', '  if [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ]; then printf "\\n" >> "$f"; fi', '  printf "%s\\n" "$1" >> "$f"', 'else', '  if [ -e "$f" ]; then f="${2%.md} $4.md"; fi', '  set -C', '  printf "%s\\n" "$1" > "$f" || exit 1', 'fi', 'printf "%s" "$f"']
+    // quotes or $ in a note can't break it. If appending to a file that
+    // doesn't exist yet and a template is given, the file is first made from
+    // the template (its {{date...}} placeholder replaced by <heading>).
+    // Prints the file it wrote.
+    readonly property var writeLines: ['mkdir -p "$(dirname "$2")" || exit 1', 'f="$2"', 'if [ "$3" = append ]; then', '  if [ ! -e "$f" ] && [ -n "$5" ] && [ -f "$5" ]; then', '    sed "s/{{date[^}]*}}/$6/g" "$5" > "$f" || exit 1', '  fi', '  if [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ]; then printf "\\n" >> "$f"; fi', '  printf "%s\\n" "$1" >> "$f"', 'else', '  if [ -e "$f" ]; then f="${2%.md} $4.md"; fi', '  set -C', '  printf "%s\\n" "$1" > "$f" || exit 1', 'fi', 'printf "%s" "$f"']
 
     // ---- State ----------------------------------------------------------
     property int mode: 0
@@ -113,6 +124,11 @@ Singleton {
         }).join("\n");
     }
 
+    // True when a capture in mode `m` is written to today's daily note
+    function usesDaily(m: int): bool {
+        return m === 1 || (m === 2 && taskFile === "");
+    }
+
     // Vault-relative path a capture in mode `m` will be written to
     function destinationOf(m: int, text: string): string {
         const day = Qt.formatDateTime(new Date(), dailyFormat) + ".md";
@@ -161,7 +177,8 @@ Singleton {
         lastMode = m;
         openAfter = andOpen === true;
         pendingText = clean;
-        writer.command = ["sh", "-c", writeLines.join("\n"), "sh", bodyFor(m, clean), vaultDir + "/" + destinationOf(m, clean), m === 0 ? "create" : "append", Qt.formatDateTime(new Date(), "yyyy-MM-dd HHmmss")];
+        const now = new Date();
+        writer.command = ["sh", "-c", writeLines.join("\n"), "sh", bodyFor(m, clean), vaultDir + "/" + destinationOf(m, clean), m === 0 ? "create" : "append", Qt.formatDateTime(now, "yyyy-MM-dd HHmmss"), usesDaily(m) ? vaultDir + "/" + dailyTemplate : "", Qt.formatDateTime(now, dailyHeading)];
         writer.running = true;
         return true;
     }
@@ -245,11 +262,17 @@ Singleton {
         }
     }
 
-    // Notes in the Inbox folder with when they were last changed, newest first
+    // Notes in the Inbox folder with when they were last changed, newest first.
+    // Inbox.md and Later.md are not captures, so they are left out.
     Process {
         id: lister
 
-        command: ["sh", "-c", 'd="$1"; [ -d "$d" ] && find "$d" -maxdepth 1 -type f -name "*.md" -printf "%T@ %f\\n" | sort -rn', "sh", root.vaultDir + "/" + root.inboxFolder]
+        command: {
+            let skip = "";
+            for (let i = 0; i < root.inboxIgnore.length; i++)
+                skip += ' ! -name "' + root.inboxIgnore[i] + '"';
+            return ["sh", "-c", 'd="$1"; [ -d "$d" ] && find "$d" -maxdepth 1 -type f -name "*.md"' + skip + ' -printf "%T@ %f\\n" | sort -rn', "sh", root.vaultDir + "/" + root.inboxFolder];
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 const out = [];
