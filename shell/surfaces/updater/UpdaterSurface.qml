@@ -29,7 +29,8 @@ Surface {
         const rows = up.changes.map(c => ({
                     "title": c.name,
                     "detail": c.from + " → " + c.to,
-                    "tag": c.days > 0 ? c.days + " d" : ""
+                    "tag": c.days > 0 ? c.days + " d" : "",
+                    "dot": true
                 }));
         for (const r of up.diff)
             rows.push({
@@ -244,10 +245,11 @@ Surface {
             onPicked: i => root.tab = i
         }
 
-        // The ruler: how far a build is, or a quiet line
+        // The ruler: how far a build is, or a quiet line (the Updates tab has its own, when idle)
         Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 12
+            visible: root.tab !== 0 || up.busy || up.error !== ""
 
             ProgressRule {
                 anchors.fill: parent
@@ -275,31 +277,30 @@ Surface {
             Layout.fillHeight: true
             spacing: Tokens.spaceMd
 
-            // How things stand, in one look
+            // What is pending and how long it has been waiting, then the ruler of their ages
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: Tokens.spaceSm
-                spacing: Tokens.spaceXl
 
                 Label {
-                    text: up.busy ? "…" : (up.available ? String(up.count) : "✓")
-                    color: up.available && !up.busy ? Tokens.accent : Tokens.dim
-                    font.pixelSize: Tokens.fsDisplay
-                    font.weight: Font.Light
-                }
-                ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: Tokens.spaceXs
-
-                    Label {
-                        text: up.busy ? up.summary : (up.available ? (up.count === 1 ? "input behind" : "inputs behind") : "Up to date")
-                        font.pixelSize: Tokens.fsTitle
-                        font.weight: Font.DemiBold
-                    }
-                    Caption {
-                        text: up.previewed ? up.upgraded + " upgraded  ·  " + up.added + " added  ·  " + up.removed + " removed" : (up.lastChecked !== "" ? "Checked " + up.lastChecked : "Not checked yet")
-                    }
+                    text: up.busy ? up.summary : (up.available ? up.count + (up.count === 1 ? " input behind" : " inputs behind") : "Up to date")
+                    font.pixelSize: Tokens.fsTitle
+                    font.weight: Font.DemiBold
                 }
+                Caption {
+                    text: up.previewed ? up.upgraded + " up  ·  " + up.added + " new  ·  " + up.removed + " gone" : (up.lastChecked !== "" ? "Checked " + up.lastChecked : "Not checked yet")
+                }
+            }
+            AgeRuler {
+                Layout.fillWidth: true
+                visible: up.available
+                marks: up.changes.map(c => ({
+                            "days": c.days,
+                            "name": c.name
+                        }))
+                selected: root.cursorU < up.changes.length ? root.cursorU : -1
+                onPicked: index => root.cursorU = index
             }
 
             Repeater {

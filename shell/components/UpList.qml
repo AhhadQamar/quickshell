@@ -32,6 +32,14 @@ SelectList {
             anchors.rightMargin: Tokens.spaceLg
             spacing: Tokens.spaceMd
 
+            // A pending update, marked as it is on the ruler
+            Rectangle {
+                visible: row.modelData.dot === true
+                Layout.preferredWidth: 6
+                Layout.preferredHeight: 6
+                radius: 3
+                color: Tokens.accent
+            }
             Label {
                 Layout.fillWidth: true
                 text: row.modelData.title
