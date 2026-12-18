@@ -110,6 +110,10 @@ Surface {
 
     Component.onCompleted: meta.refresh()
 
+    // The lists shrink (a generation deleted, an update applied): keep the pick on a row
+    onUpdateRowsChanged: cursorU = Math.max(0, Math.min(updateRows.length - 1, cursorU))
+    onGenRowsChanged: cursorG = Math.max(0, Math.min(genRows.length - 1, cursorG))
+
     Connections {
         target: Updater
 
