@@ -6,8 +6,8 @@ import qs.core
 
 // The brain of the night light: no UI in here. It keeps `hyprsunset` running (started with
 // --identity, that is "no filter") and tells it the temperature with `hyprctl hyprsunset`. It
-// cannot read the filter's state back, so it keeps track itself: always "off" right after the
-// shell starts. It lives outside the panel so the filter survives the panel closing, and so the
+// cannot read the filter's state back, so it keeps track itself, and keeps it in a file so a
+// restart of the shell picks up where it was. It lives outside the panel so the filter survives the panel closing, and so the
 // hypridle `nightlight reapply` call works with the panel closed.
 // The panel is surfaces/nightlight; its IPC door is host/NightLightIpc.
 
@@ -45,6 +45,24 @@ Singleton {
     readonly property string name: nameFor(temperature)
     // Which preset the temperature is on, -1 for none
     readonly property int activeIndex: presets.findIndex(p => p.temp === temperature)
+
+    // Back from the file once the daemon is up, as it was left
+    property bool loaded: false
+    property bool daemonUp: false
+    property bool restored: false
+
+    function tryRestore(): void {
+        if (loaded && daemonUp && !restored) {
+            restored = true;
+            // The daemon needs a moment before it takes commands
+            settle.start();
+        }
+    }
+
+    onTemperatureChanged: if (loaded)
+        saveTimer.restart()
+    onFilterOnChanged: if (loaded)
+        saveTimer.restart()
 
     // Touch this at startup: it starts the daemon
     function start(): void {
@@ -116,6 +134,46 @@ Singleton {
 
     property bool pending: false
 
+    Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", Config.stateDir])
+
+    FileView {
+        id: stateFile
+
+        path: Config.stateDir + "/nightlight.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const d = JSON.parse(text());
+                root.temperature = root.snap(Number(d.temperature) || root.temperature);
+                // Only on if it was on, and the file is not left over from long ago
+                root.filterOn = d.on === true;
+            } catch (e) {}
+            root.loaded = true;
+            root.tryRestore();
+        }
+        // First run: nothing saved yet
+        onLoadFailed: {
+            root.loaded = true;
+        }
+    }
+
+    Timer {
+        id: saveTimer
+
+        interval: 1000
+        onTriggered: stateFile.setText(JSON.stringify({
+            "on": root.filterOn,
+            "temperature": root.temperature
+        }))
+    }
+
+    Timer {
+        id: settle
+
+        interval: 800
+        onTriggered: root.reapply()
+    }
+
     Timer {
         id: throttle
 
@@ -135,8 +193,13 @@ Singleton {
         id: daemon
 
         command: ["sh", "-c", "pkill -x hyprsunset; exec hyprsunset --identity"]
-        onRunningChanged: if (running)
-            stable.restart()
+        onRunningChanged: {
+            root.daemonUp = running;
+            if (running) {
+                stable.restart();
+                root.tryRestore();
+            }
+        }
         onExited: (exitCode, exitStatus) => {
             stable.stop();
             root.filterOn = false;
