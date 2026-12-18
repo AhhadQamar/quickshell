@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 // Installed apps for the launcher: the index, the ranking of a query, how often each
 // app was started (the tie-break), and starting one. A sum typed as the query is
@@ -369,7 +370,35 @@ Singleton {
         SurfaceState.close();
     }
 
-    function launch(entry): void {
+    // Bring one of the app's open windows to the front, the next one each time there are several.
+    // False when it found none to bring.
+    function focusWindow(entry): bool {
+        const mine = [];
+        const all = WindowTracker.snapshot.windows;
+        for (const ws in all) {
+            for (const w of all[ws]) {
+                const e = WindowTracker.entryFor(w.cls);
+                if (e && e.id === entry.id)
+                    mine.push(w);
+            }
+        }
+        if (mine.length === 0)
+            return false;
+        // After the one in front, so a second press goes round the windows
+        const at = mine.findIndex(w => w.focused);
+        const w = mine[(at + 1) % mine.length];
+        const address = String(w.address).replace(/^0x/, "");
+        for (const t of Hyprland.toplevels.values) {
+            if (t.address === address && t.wayland) {
+                t.wayland.activate();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // `fresh` starts another copy even when the app is open
+    function launch(entry, fresh): void {
         if (!entry)
             return;
         // The rows that are not apps (a click on one, or Alt+number)
@@ -379,6 +408,10 @@ Singleton {
         }
         if (entry.pkg || entry.index) {
             activate(entry, false, false);
+            return;
+        }
+        if (fresh !== true && runningOf(entry) > 0 && focusWindow(entry)) {
+            SurfaceState.close();
             return;
         }
         const c = Object.assign({}, counts);
@@ -416,7 +449,7 @@ Singleton {
             else
                 Pkgs.tryShell(entry.attr);
         } else if (entry && !entry.web && !shift) {
-            launch(entry);
+            launch(entry, ctrl);
             return;
         } else if (text === "") {
             return;

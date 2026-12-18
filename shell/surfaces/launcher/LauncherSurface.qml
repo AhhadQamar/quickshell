@@ -49,7 +49,11 @@ Surface {
         },
         {
             "k": ["↵"],
-            "d": "Start it, copy a sum, search the web, try a package"
+            "d": "Start it (or go to its window), copy a sum, search the web, try a package"
+        },
+        {
+            "k": ["⌃", "↵"],
+            "d": "Start another window of an app that is open"
         },
         {
             "k": ["⇧", "↵"],
@@ -395,7 +399,7 @@ Surface {
                             anchors.left: parent.left
                             anchors.bottom: parent.bottom
                             visible: root.isApp
-                            text: root.current && root.current.runInTerminal ? "↵  Open in a terminal" : "↵  Open"
+                            text: root.current && Apps.runningOf(root.current) > 0 ? "↵  Switch to it    ⌃↵  New window" : (root.current && root.current.runInTerminal ? "↵  Open in a terminal" : "↵  Open")
                         }
 
                         // Why the list is empty: no apps at all (the desktop entries did not load,
