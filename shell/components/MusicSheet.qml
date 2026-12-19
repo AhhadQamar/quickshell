@@ -57,7 +57,7 @@ Nav.rowUpDown("Move"),
             },
             {
                 "k": ["Ctrl", "Y"],
-                "d": "Lyrics (↑↓ move the timing)"
+                "d": "Lyrics (Ctrl+↑↓ move the timing)"
             }
         ]
     }

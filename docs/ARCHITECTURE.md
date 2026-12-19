@@ -178,7 +178,7 @@ Ported in phases from the old `MusicPlayer` (see `docs/IPC.md` for what is still
 - `services/MusicLibrary` reads `~/Music` through `music/scan.sh` and groups it into albums;
   `services/MusicQueue` hands lists to mpv, edits the queue and resumes the last session;
   `services/MusicSleep` is the fading sleep timer. Services read one way only: Queue and Sleep read Music, never the reverse.
-- `components/NowPlaying`, `MusicRow`, `TabPill` and `MusicSheet` are plain-value pieces; `surfaces/music/` composes them.
+- `components/NowPlaying`, `MusicRow`, `TabText` and `MusicSheet` are plain-value pieces; `surfaces/music/` composes them.
 - Online, playlists, downloads: `services/MusicNet` (YouTube Music search through `music/search.py`), `MusicLists` (m3u8 playlists and Liked Songs through `lists.py`) and `MusicDownloads` (yt-dlp through `dl.sh`, one at a time). The surface is split into `MusicBrowser` (the rows) and `MusicActions` (what keys do), both in `services/` because Quickshell cannot resolve sibling files in a nested folder, and `MusicSurface` (layout and keys).
 
 - Lyrics: `services/MusicLyrics` fetches them with `music/lyrics.py` (a .lrc next to the file, a cache, then LRCLIB), follows the song and keeps a per-song timing offset. The panel shows them over the list (`components/MusicLyricsView`, Ctrl+Y or the ≡ chip) and the bar chip shows the line being sung (`Config.musicBarLyrics`).

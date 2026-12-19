@@ -16,7 +16,9 @@ Item {
     property real scroll: 0
     // What to say when there are no lines
     property string emptyText: ""
-    readonly property real lineH: 44
+    // In a narrow column (beside the list) a line wraps to two and the type is smaller
+    readonly property bool narrow: width < 400
+    readonly property real lineH: narrow ? 58 : 44
     readonly property real focusIdx: synced ? Math.max(0, current) : scroll
 
     signal seek(real sec)
@@ -57,8 +59,8 @@ Item {
     Column {
         id: col
 
-        x: 56
-        width: parent.width - 56 - Tokens.spaceLg
+        x: root.narrow ? 34 : 56
+        width: parent.width - x - Tokens.spaceLg
         y: root.height / 2 - (root.focusIdx + 0.5) * root.lineH
 
         Behavior on y {
@@ -86,9 +88,11 @@ Item {
                     anchors.fill: parent
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
+                    wrapMode: root.narrow ? Text.WordWrap : Text.NoWrap
+                    maximumLineCount: root.narrow ? 2 : 1
                     text: ln.modelData.text !== "" ? ln.modelData.text : "♪"
                     color: ln.cur ? Tokens.text : Tokens.dim
-                    font.pixelSize: ln.cur ? Tokens.fsReadoutSm : Tokens.fsTitle
+                    font.pixelSize: root.narrow ? (ln.cur ? Tokens.fsTitle : Tokens.fsBody) : (ln.cur ? Tokens.fsReadoutSm : Tokens.fsTitle)
                     font.weight: ln.cur ? Font.DemiBold : Font.Light
 
                     Behavior on color {

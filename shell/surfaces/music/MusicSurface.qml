@@ -25,10 +25,11 @@ Surface {
     focusItem: search.field
     title: "Music"
     modal: true
-    preferredWidth: Tokens.stageW
-    // The header, the player, the tab row and six rows of the list, always, so the panel
-    // keeps its size while you search
-    preferredHeight: Tokens.panelPad * 2 + Tokens.headerH + 72 + 30 + 3 * Tokens.spaceLg + 6 * (Tokens.rowH + 2)
+    // Two columns: the player and the lyrics on the left, the search, tabs and list on the right.
+    // The size never changes while you search
+    readonly property int leftW: 264
+    preferredWidth: 2 * Tokens.panelPad + leftW + 2 * Tokens.spaceXl + 1 + 400
+    preferredHeight: 2 * Tokens.panelPad + Tokens.headerH + Tokens.spaceLg + player.implicitHeight
 
     readonly property string status: {
         if (note !== "")
@@ -102,6 +103,8 @@ Surface {
                 MusicSleep.cycle();
             else if (k === Qt.Key_Y)
                 toggleLyrics();
+            else if ((k === Qt.Key_Up || k === Qt.Key_Down) && lyricsOn)
+                moveLyrics(k === Qt.Key_Up ? -1 : 1);
             else if (k === Qt.Key_J)
                 browser.jumpToPlaying();
             else if (k === Qt.Key_Z)
@@ -185,18 +188,12 @@ Surface {
         } else if (chord(event)) {
             // handled
         } else if (intent === "up" || intent === "prev") {
-            if (lyricsOn)
-                moveLyrics(-1);
-            else
-                browser.move(-1);
+            browser.move(-1);
         } else if (intent === "down" || intent === "next") {
-            if (lyricsOn)
-                moveLyrics(1);
-            else
-                browser.move(1);
-        } else if ((intent === "left" || intent === "right") && empty && !lyricsOn) {
+            browser.move(1);
+        } else if ((intent === "left" || intent === "right") && empty) {
             browser.setTab(browser.tab + (intent === "right" ? 1 : -1));
-        } else if (intent === "accept" && !lyricsOn) {
+        } else if (intent === "accept") {
             actions.activate();
         } else if (k === Qt.Key_PageDown) {
             browser.move(5);
@@ -300,128 +297,166 @@ Surface {
             }
         }
 
-        NowPlaying {
-            Layout.fillWidth: true
-            Layout.topMargin: Tokens.spaceLg
-            title: Music.title
-            artist: Music.artist
-            album: Music.album
-            cover: Music.cover
-            position: Music.position
-            duration: Music.duration
-            hasTrack: Music.hasTrack
-            playing: Music.playing
-            shuffle: Music.shuffle
-            repeat: Music.repeat
-            onSeek: sec => Music.seekTo(sec)
-            onPlayPause: Music.playPause()
-            onPrev: Music.prev()
-            onNext: Music.next()
-            onShuffleClicked: Music.toggleShuffle()
-            onRepeatClicked: Music.cycleRepeat()
-        }
-
         RowLayout {
-            Layout.fillWidth: true
-            Layout.topMargin: Tokens.spaceLg
-            spacing: Tokens.spaceSm
-
-            Repeater {
-                model: browser.tabNames
-
-                delegate: TabPill {
-                    required property int index
-                    required property string modelData
-
-                    text: modelData
-                    active: browser.tab === index
-                    onClicked: browser.setTab(index)
-                }
-            }
-            SearchPill {
-                id: search
-
-                Layout.fillWidth: true
-                Layout.leftMargin: Tokens.spaceXs
-                led: MusicNet.busy && browser.tab === 3
-                placeholder: root.placeholder
-                trailing: root.query !== "" ? browser.items.length + "" : ""
-                onKeyPressed: event => root.handleKey(event)
-            }
-        }
-
-        // The list and the shortcut sheet lie on top of each other and cross-fade, so the
-        // panel never changes size when the sheet opens
-        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: Tokens.spaceLg
+            spacing: Tokens.spaceXl
 
-            SelectList {
-                id: list
+            // Left: the cover, with the lyrics over it when asked, and the player under it
+            Item {
+                Layout.preferredWidth: root.leftW
+                Layout.fillHeight: true
 
-                anchors.fill: parent
-                opacity: root.showHelp ? 0 : 1
-                visible: opacity > 0.01
-                model: browser.items
-                cursor: browser.cursor
-                reveal: root.reveal
-                empty: browser.emptyText
-                onHoverIndex: index => browser.cursor = index
+                NowPlaying {
+                    id: player
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Tokens.fadeMs
-                    }
+                    width: parent.width
+                    title: Music.title
+                    artist: Music.artist
+                    album: Music.album
+                    cover: Music.cover
+                    position: Music.position
+                    duration: Music.duration
+                    hasTrack: Music.hasTrack
+                    playing: Music.playing
+                    shuffle: Music.shuffle
+                    repeat: Music.repeat
+                    onSeek: sec => Music.seekTo(sec)
+                    onPlayPause: Music.playPause()
+                    onPrev: Music.prev()
+                    onNext: Music.next()
+                    onShuffleClicked: Music.toggleShuffle()
+                    onRepeatClicked: Music.cycleRepeat()
                 }
 
-                delegate: PanelRow {
-                    id: row
+                // Over the cover, as big as it is
+                Rectangle {
+                    width: parent.width
+                    height: player.coverSize
+                    radius: Tokens.rowR + 4
+                    color: Tokens.surface
+                    border.width: 1
+                    border.color: Tokens.outlineHi
+                    opacity: root.lyricsOn ? 1 : 0
+                    visible: opacity > 0.01
 
-                    required property var modelData
-
-                    onClicked: {
-                        browser.cursor = index;
-                        actions.activate();
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Tokens.fadeMs
+                        }
                     }
 
-                    MusicRow {
+                    MusicLyricsView {
                         anchors.fill: parent
-                        title: browser.titleOf(row.modelData)
-                        sub: browser.subOf(row.modelData)
-                        meta: browser.metaOf(row.modelData)
-                        playing: browser.isPlaying(row.modelData)
+                        anchors.margins: 1
+                        lines: MusicLyrics.lines
+                        synced: MusicLyrics.synced
+                        current: MusicLyrics.index
+                        scroll: root.lyricsScroll
+                        emptyText: MusicLyrics.emptyText
+                        onSeek: sec => Music.seekTo(sec)
+                        onScrolled: delta => root.moveLyrics(delta)
                     }
                 }
             }
 
-            MusicLyricsView {
-                anchors.fill: parent
-                opacity: root.lyricsOn && !root.showHelp ? 1 : 0
-                visible: opacity > 0.01
-                lines: MusicLyrics.lines
-                synced: MusicLyrics.synced
-                current: MusicLyrics.index
-                scroll: root.lyricsScroll
-                emptyText: MusicLyrics.emptyText
-                onSeek: sec => Music.seekTo(sec)
-                onScrolled: delta => root.moveLyrics(delta)
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Tokens.fadeMs
-                    }
-                }
+            Rectangle {
+                Layout.fillHeight: true
+                Layout.preferredWidth: 1
+                color: Tokens.outline
             }
 
-            MusicSheet {
-                anchors.fill: parent
-                opacity: root.showHelp ? 1 : 0
-                visible: opacity > 0.01
+            // Right: search, the tabs, the list
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: Tokens.spaceLg
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Tokens.fadeMs
+                SearchPill {
+                    id: search
+
+                    Layout.fillWidth: true
+                    led: MusicNet.busy && browser.tab === 3
+                    placeholder: root.placeholder
+                    trailing: root.query !== "" ? browser.items.length + "" : ""
+                    onKeyPressed: event => root.handleKey(event)
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    Repeater {
+                        model: browser.tabNames
+
+                        delegate: TabText {
+                            required property int index
+                            required property string modelData
+
+                            Layout.fillWidth: true
+                            text: modelData
+                            active: browser.tab === index
+                            onClicked: browser.setTab(index)
+                        }
+                    }
+                }
+
+                // The list and the shortcut sheet lie on top of each other and cross-fade, so the
+                // panel never changes size when the sheet opens
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    SelectList {
+                        id: list
+
+                        anchors.fill: parent
+                        opacity: root.showHelp ? 0 : 1
+                        visible: opacity > 0.01
+                        model: browser.items
+                        cursor: browser.cursor
+                        reveal: root.reveal
+                        empty: browser.emptyText
+                        onHoverIndex: index => browser.cursor = index
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Tokens.fadeMs
+                            }
+                        }
+
+                        delegate: PanelRow {
+                            id: row
+
+                            required property var modelData
+
+                            onClicked: {
+                                browser.cursor = index;
+                                actions.activate();
+                            }
+
+                            MusicRow {
+                                anchors.fill: parent
+                                title: browser.titleOf(row.modelData)
+                                sub: browser.subOf(row.modelData)
+                                meta: browser.metaOf(row.modelData)
+                                playing: browser.isPlaying(row.modelData)
+                                live: Music.playing
+                            }
+                        }
+                    }
+
+                    MusicSheet {
+                        anchors.fill: parent
+                        opacity: root.showHelp ? 1 : 0
+                        visible: opacity > 0.01
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Tokens.fadeMs
+                            }
+                        }
                     }
                 }
             }

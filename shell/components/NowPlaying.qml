@@ -1,6 +1,6 @@
-// The top of the music surface: the cover, what plays, a ruler that shows how far it has got
-// (click or drag it to seek), and the transport buttons. It takes plain values and sends
-// signals, so it has no idea where the music comes from.
+// The left column of the music surface: the cover as wide as the column, what plays, a ruler that
+// shows how far it has got (click or drag it to seek), and the transport buttons. It takes plain
+// values and sends signals, so it has no idea where the music comes from.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Widgets
@@ -35,17 +35,24 @@ Item {
         return m + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
     }
 
-    implicitHeight: 72
+    // The cover is a square: the lyrics lie over it, so the panel can size to it
+    readonly property real coverSize: width
 
-    RowLayout {
-        anchors.fill: parent
-        spacing: Tokens.spaceLg
+    implicitHeight: col.implicitHeight
+
+    ColumnLayout {
+        id: col
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        spacing: Tokens.spaceMd
 
         ClippingRectangle {
-            Layout.preferredWidth: 64
-            Layout.preferredHeight: 64
-            Layout.alignment: Qt.AlignVCenter
-            radius: Tokens.rowR
+            id: cover
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: root.coverSize
+            radius: Tokens.rowR + 4
             color: Tokens.fill
             border.width: 1
             border.color: Tokens.outlineHi
@@ -55,27 +62,34 @@ Item {
                 source: root.cover
                 asynchronous: true
                 fillMode: Image.PreserveAspectCrop
-                visible: status === Image.Ready
+                // The old cover goes at once and the new one fades in when it is loaded
+                opacity: status === Image.Ready ? 1 : 0
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.baseMs
+                    }
+                }
             }
             Label {
                 anchors.centerIn: parent
                 visible: root.cover === ""
                 text: "♪"
                 color: Tokens.dim
-                font.pixelSize: Tokens.fsDisplay
+                font.pixelSize: 64
             }
         }
 
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
+            Layout.topMargin: Tokens.spaceXs
             spacing: 2
 
             Label {
                 Layout.fillWidth: true
                 text: root.hasTrack ? root.title : "Nothing playing"
                 color: root.hasTrack ? Tokens.text : Tokens.dim
-                font.pixelSize: Tokens.fsTitle
+                font.pixelSize: Tokens.fsReadoutSm
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
@@ -84,79 +98,83 @@ Item {
                 visible: root.hasTrack
                 text: root.artist !== "" && root.album !== "" ? root.artist + "  ·  " + root.album : root.artist + root.album
                 color: Tokens.dim
-                font.pixelSize: Tokens.fsMeta
+                font.pixelSize: Tokens.fsBody
                 elide: Text.ElideRight
             }
+        }
 
-            RowLayout {
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Tokens.spaceMd
+
+            Label {
+                text: root.clock(root.position)
+                color: Tokens.dim
+                font.pixelSize: Tokens.fsCaption
+            }
+            BarRuler {
+                id: ruler
+
                 Layout.fillWidth: true
-                Layout.topMargin: Tokens.spaceXs
-                spacing: Tokens.spaceMd
+                flat: true
+                inset: 0
+                fillX: root.progress * width
+                markX: root.progress * width
+                markOpacity: root.hasTrack ? 1 : 0
 
-                Label {
-                    text: root.clock(root.position)
-                    color: Tokens.dim
-                    font.pixelSize: Tokens.fsCaption
-                }
-                BarRuler {
-                    id: ruler
-
-                    Layout.fillWidth: true
-                    flat: true
-                    inset: 0
-                    fillX: root.progress * width
-                    markX: root.progress * width
-                    markOpacity: root.hasTrack ? 1 : 0
-
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.topMargin: -6
-                        anchors.bottomMargin: -6
-                        enabled: root.hasTrack && root.duration > 0
-                        cursorShape: Qt.PointingHandCursor
-                        onPressed: mouse => root.seek(Math.max(0, Math.min(1, mouse.x / width)) * root.duration)
-                        onPositionChanged: mouse => {
-                            if (pressed)
-                                root.seek(Math.max(0, Math.min(1, mouse.x / width)) * root.duration);
-                        }
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.topMargin: -6
+                    anchors.bottomMargin: -6
+                    enabled: root.hasTrack && root.duration > 0
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: mouse => root.seek(Math.max(0, Math.min(1, mouse.x / width)) * root.duration)
+                    onPositionChanged: mouse => {
+                        if (pressed)
+                            root.seek(Math.max(0, Math.min(1, mouse.x / width)) * root.duration);
                     }
                 }
-                Label {
-                    text: root.clock(root.duration)
-                    color: Tokens.dim
-                    font.pixelSize: Tokens.fsCaption
-                }
+            }
+            Label {
+                text: root.clock(root.duration)
+                color: Tokens.dim
+                font.pixelSize: Tokens.fsCaption
             }
         }
 
         Row {
-            Layout.alignment: Qt.AlignVCenter
-            spacing: Tokens.spaceSm
+            Layout.alignment: Qt.AlignHCenter
+            spacing: Tokens.spaceLg
 
             Chip {
-                size: 26
+                anchors.verticalCenter: parent.verticalCenter
+                size: 28
                 text: "⇄"
                 active: root.shuffle
                 onClicked: root.shuffleClicked()
             }
             Chip {
-                size: 28
+                anchors.verticalCenter: parent.verticalCenter
+                size: 32
                 icon: Icons.prev
                 onClicked: root.prev()
             }
             Chip {
-                size: 28
+                anchors.verticalCenter: parent.verticalCenter
+                size: 38
                 icon: root.playing ? Icons.pause : Icons.play
                 active: root.playing
                 onClicked: root.playPause()
             }
             Chip {
-                size: 28
+                anchors.verticalCenter: parent.verticalCenter
+                size: 32
                 icon: Icons.next
                 onClicked: root.next()
             }
             Chip {
-                size: 26
+                anchors.verticalCenter: parent.verticalCenter
+                size: 28
                 text: root.repeat === "one" ? "1" : "↻"
                 active: root.repeat !== "off"
                 onClicked: root.repeatClicked()

@@ -125,6 +125,12 @@ Singleton {
     function ensure(): void {
         if (online)
             return;
+        // The last try never got an answer: whatever was started is stuck or gone, so clear it
+        // away and start a new one, instead of waiting again for an mpv that is not coming
+        if (failed) {
+            launched = false;
+            Quickshell.execDetached(["pkill", "-f", "--", "--input-ipc-server=" + sockPath]);
+        }
         attempts = 0;
         failed = false;
         connectTimer.restart();
@@ -228,10 +234,15 @@ Singleton {
             cover = remote[p].cover;
         } else if (isRemote(p)) {
             title = p;
+            artist = "";
+            album = "";
             cover = "";
         } else {
-            // Until the tags arrive, show the file name
+            // Until the tags arrive, show the file name, and nothing of the song before it
             title = baseName(p);
+            artist = "";
+            album = "";
+            cover = "";
             fetchCover();
         }
         requestQueue();
@@ -384,6 +395,7 @@ Singleton {
             sock.connected = true;
             if (root.attempts > 25) {
                 root.failed = true;
+                console.warn("Music: mpv did not answer on " + root.sockPath + ". Try it by hand: " + root.mpvCommand.join(" "));
                 stop();
             }
         }
