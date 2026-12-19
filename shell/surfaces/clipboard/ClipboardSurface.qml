@@ -139,6 +139,8 @@ Surface {
         return parts.filter(p => p !== "").join("  ·  ");
     }
     readonly property var curActions: ClipText.actionsFor(cur)
+    // Only text can be pinned, and not a secret
+    readonly property bool canPin: cur !== null && !cur.binary && cur.kind !== "secret"
 
     kind: "stage"
     modal: true
@@ -351,7 +353,7 @@ Surface {
                     model: root.shown
                     cursor: root.cursor
                     reveal: root.reveal
-                    empty: ClipboardState.loaded ? (search.text !== "" ? "Nothing matches" : (root.filter === "pinned" ? "Nothing pinned" : "Nothing copied yet")) : "Loading…"
+                    empty: ClipboardState.loaded ? (search.text !== "" ? "Nothing matches" : (root.filter === "pinned" ? "Nothing pinned yet. Pick an entry in All and press Pin" : "Nothing copied yet")) : "Loading…"
                     onHoverIndex: index => root.pick(index)
                     highlight: WashHighlight {}
 
@@ -409,7 +411,7 @@ Surface {
                     Flow {
                         Layout.fillWidth: true
                         spacing: Tokens.spaceSm
-                        visible: root.curActions.length > 0
+                        visible: root.curActions.length > 0 || root.canPin
 
                         Repeater {
                             model: root.curActions
@@ -420,6 +422,13 @@ Surface {
                                 text: modelData.label
                                 onClicked: ClipboardActions.runAction(modelData.id, root.cur)
                             }
+                        }
+                        // Kept for good, outside the history's size limit
+                        Pill {
+                            visible: root.canPin
+                            text: root.cur && (root.cur.pinned || root.cur.pid !== "") ? "Unpin" : "Pin"
+                            active: root.cur !== null && (root.cur.pinned || root.cur.pid !== "")
+                            onClicked: ClipboardActions.togglePin(root.cur)
                         }
                     }
                     Caption {
