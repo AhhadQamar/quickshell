@@ -11,6 +11,7 @@ Hyprland binds call `qs ipc call <target> <function>`. The targets and what answ
 | `notifications` | toggle open close clear dnd dndfor unread | toasts are `standalone/Toasts.qml` |
 | `wallpaper` | toggle open close rescan | surface `wallpaper` |
 | `nightlight` | toggle open close power reapply | `host/NightLightIpc.qml` |
+| `osd` | volume (up down mute) brightness (up down) mic (mute) | `host/OsdIpc.qml`: for the media keys; answers a press even at the limit |
 | `screentime` | toggle open close show | `host/ScreenTimeIpc.qml` |
 | `lock` | lock | `standalone/Lock.qml`; there is no unlock command, the password is the only way out |
 | `capture` | toggle open close show add daily task | `surfaces/inbox`: quick capture into the Obsidian vault, `Config.vaultDir` |
