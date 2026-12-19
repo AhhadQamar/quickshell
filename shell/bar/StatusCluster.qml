@@ -60,6 +60,7 @@ Item {
         anchors.right: parent.right
         y: 2
         inset: root.padding
+        flat: true
         markX: root.markX
         markOpacity: root.lit ? 1 : 0
         glide: root.placed
