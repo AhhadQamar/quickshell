@@ -187,6 +187,7 @@ Singleton {
         function onPathChanged(): void {
             root.tryResumeSeek();
             root.saveSoon();
+            root.warmNext();
         }
 
         function onDurationChanged(): void {
@@ -195,6 +196,60 @@ Singleton {
 
         function onQueueChanged(): void {
             root.saveSoon();
+            root.warmNext();
+        }
+    }
+
+    // ---- Getting the next online songs ready ------------------------------------
+    // mpv asks yt-dlp where a stream is only when its song starts, which is seconds of silence
+    // for every online song (mpv's own prefetch does not work for those). So while one plays,
+    // the next few are asked for: music/ytdl-cache.sh keeps the answers and hands them to mpv
+    // at once when it asks.
+    readonly property int warmAhead: 2
+    readonly property int warmKeepMs: 100 * 60000
+    property var warmed: ({})
+    property var warmQueue: []
+
+    function warmNext(): void {
+        const cur = currentIndex();
+        if (!Music.hasTrack || cur < 0)
+            return;
+        const now = Date.now();
+        for (let i = cur + 1; i <= cur + warmAhead && i < Music.queue.length; i++) {
+            const url = Music.queue[i].filename;
+            if (Music.isRemote(url) && !(warmed[url] > now - warmKeepMs) && warmQueue.indexOf(url) < 0)
+                warmQueue = warmQueue.concat([url]);
+        }
+        pumpWarm();
+    }
+
+    // One at a time, so YouTube is not asked for everything together
+    function pumpWarm(): void {
+        if (warmProc.running || warmQueue.length === 0)
+            return;
+        const url = warmQueue[0];
+        warmQueue = warmQueue.slice(1);
+        warmProc.url = url;
+        warmProc.command = ["sh", Music.ytdlWrapper, "--warm", url];
+        warmProc.running = true;
+        const w = Object.assign({}, warmed);
+        w[url] = Date.now();
+        warmed = w;
+    }
+
+    Process {
+        id: warmProc
+
+        property string url: ""
+
+        onExited: code => {
+            // It did not work: let the next change of song try again
+            if (code !== 0) {
+                const w = Object.assign({}, root.warmed);
+                delete w[url];
+                root.warmed = w;
+            }
+            root.pumpWarm();
         }
     }
 

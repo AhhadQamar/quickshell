@@ -184,6 +184,7 @@ Ported in phases from the old `MusicPlayer` (see `docs/IPC.md` for what is still
 - `components/NowPlaying`, `MusicRow`, `TabText` and `MusicSheet` are plain-value pieces; `surfaces/music/` composes them.
 - Online, playlists, downloads: `services/MusicNet` (YouTube Music search through `music/search.py`), `MusicLists` (m3u8 playlists and Liked Songs through `lists.py`) and `MusicDownloads` (yt-dlp through `dl.sh`, one at a time). The surface is split into `MusicBrowser` (the rows) and `MusicActions` (what keys do), both in `services/` because Quickshell cannot resolve sibling files in a nested folder, and `MusicSurface` (layout and keys).
 
+- Online songs start slowly because mpv asks yt-dlp for the stream address only when a song starts (its `--prefetch-playlist` does not work for those). `music/ytdl-cache.sh` stands in for yt-dlp (`ytdl_hook-ytdl_path`) and keeps the answers for two hours; `MusicQueue.warmNext` asks it for the next two online songs while one plays. `music/mpv-start.sh` starts mpv (ending a stuck one first) and logs to `~/.local/state/quickshell/mpv-launch.log` and `mpv.log`.
 - Lyrics: `services/MusicLyrics` fetches them with `music/lyrics.py` (a .lrc next to the file, a cache, then LRCLIB), follows the song and keeps a per-song timing offset. The panel shows them over the list (`components/MusicLyricsView`, Ctrl+Y or the ≡ chip) and the bar chip shows the line being sung (`Config.musicBarLyrics`).
 
 ## Downloads

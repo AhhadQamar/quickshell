@@ -30,7 +30,7 @@ programs.licht-quickshell.enable = true;
 | `programs.licht-quickshell.liveReload` | `false` | Link to a working copy so QML edits reload with no rebuild |
 | `programs.licht-quickshell.liveReloadPath` | `null` | Absolute path to this repo's `shell/` folder; required with `liveReload` |
 
-Other tools it expects from the host: `aria2`, `yt-dlp`, `nh` and the root helper (`hosts/licht/system/updater.nix`),
+Other tools it expects from the host: `mpv`, `aria2`, `yt-dlp`, `nh` and the root helper (`hosts/licht/system/updater.nix`),
 `hyprsunset`, `wl-clipboard`, `matugen`, a PAM service `qs-lock`, and in Hyprland
 `misc { allow_session_lock_restore = true }`.
 
@@ -40,4 +40,5 @@ Other tools it expects from the host: `aria2`, `yt-dlp`, `nh` and the root helpe
 nix develop            # or direnv, with `use flake` in .envrc
 qs -p shell            # run from this folder
 python3 tools/arch-lint.py shell
+sh tools/test-music-scripts.sh   # the scripts behind the music player (fake yt-dlp and mpv)
 ```

@@ -34,7 +34,7 @@ Item {
 
     // The song's time as a ruler: the line that is sung stands on the marker
     Repeater {
-        model: Math.floor(root.height / 8)
+        model: Math.max(0, Math.floor(root.height / 8))
 
         Rectangle {
             required property int index

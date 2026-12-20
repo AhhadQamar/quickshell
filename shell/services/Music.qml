@@ -19,6 +19,10 @@ Singleton {
     // --no-config: your normal mpv.conf (uosc, night mode, resume) is for video
     readonly property var mpvCommand: ["mpv", "--no-config", "--idle=yes", "--no-video", "--force-window=no", "--no-terminal", "--audio-display=no", "--load-scripts=no", "--load-unsafe-playlists=yes", "--keep-open=no", "--audio-client-name=quickshell-music", "--ytdl=yes", "--ytdl-format=ba[ext=m4a]/ba", "--prefetch-playlist=yes", "--gapless-audio=yes", "--cache=yes", "--demuxer-readahead-secs=30", "--volume=70", "--volume-max=130", "--input-ipc-server=" + sockPath]
 
+    // Where music/ytdl-cache.sh is copied to when mpv starts: mpv, which outlives the shell, asks
+    // yt-dlp through it (it remembers the answers, so a song that was asked for early starts at once)
+    readonly property string ytdlWrapper: Config.stateDir + "/ytdl-cache.sh"
+
     // Mirrored from mpv
     property bool online: false
     // mpv could not be started or never answered (not installed, say)
@@ -50,6 +54,8 @@ Singleton {
     signal playbackFailed(string message, bool remote)
 
     property var pending: []
+    property double pendingSince: 0
+    property double launchedAt: 0
     property bool launched: false
     property int attempts: 0
     property bool loopAll: false
@@ -111,6 +117,8 @@ Singleton {
 
     function send(cmd: var): void {
         if (!online) {
+            if (pending.length === 0)
+                pendingSince = Date.now();
             pending.push(cmd);
             ensure();
             return;
@@ -125,15 +133,21 @@ Singleton {
     function ensure(): void {
         if (online)
             return;
-        // The last try never got an answer: whatever was started is stuck or gone, so clear it
-        // away and start a new one, instead of waiting again for an mpv that is not coming
-        if (failed) {
+        // The last try never got an answer: whatever was started is stuck or gone, so start a
+        // new one (music/mpv-start.sh ends the stuck one first) instead of waiting again for an mpv
+        // that is not coming
+        if (failed)
             launched = false;
-            Quickshell.execDetached(["pkill", "-f", "--", "--input-ipc-server=" + sockPath]);
-        }
         attempts = 0;
         failed = false;
         connectTimer.restart();
+    }
+
+    // Start mpv, detached. The script ends an mpv that holds the socket without answering, and
+    // logs to <state>/mpv-launch.log (and mpv's own warnings to mpv.log)
+    function launchMpv(): void {
+        launchedAt = Date.now();
+        Quickshell.execDetached(["sh", Quickshell.shellPath("music/mpv-start.sh"), Quickshell.shellPath("music/ytdl-cache.sh"), ytdlWrapper, sockPath, Config.stateDir].concat(mpvCommand));
     }
 
     function requestQueue(): void {
@@ -340,6 +354,8 @@ Singleton {
     Component.onCompleted: {
         sock.connected = true;
         Quickshell.execDetached(["mkdir", "-p", Config.stateDir]);
+        // Answers kept for the online songs that are too old to be used again
+        Quickshell.execDetached(["sh", Quickshell.shellPath("music/ytdl-cache.sh"), "--sweep"]);
     }
 
     Socket {
@@ -356,9 +372,15 @@ Singleton {
                 root.failed = false;
                 root.observe();
                 root.requestQueue();
-                const p = root.pending;
+                // What was asked for while mpv was starting is done, unless that was long ago
+                const p = Date.now() - root.pendingSince < 60000 ? root.pending : [];
                 root.pending = [];
                 p.forEach(c => root.send(c));
+                if (root.launchedAt > 0) {
+                    const secs = ((Date.now() - root.launchedAt) / 1000).toFixed(1);
+                    Quickshell.execDetached(["sh", "-c", "echo \"$(date '+%F %T') mpv answered " + secs + " s after it was started\" >>\"$1\"", "sh", Config.stateDir + "/mpv-launch.log"]);
+                    root.launchedAt = 0;
+                }
             } else if (root.online) {
                 // mpv went away
                 root.online = false;
@@ -389,13 +411,14 @@ Singleton {
             root.attempts++;
             if (root.attempts === 2 && !root.launched) {
                 root.launched = true;
-                Quickshell.execDetached(root.mpvCommand);
+                root.launchMpv();
             }
             sock.connected = false;
             sock.connected = true;
             if (root.attempts > 25) {
                 root.failed = true;
-                console.warn("Music: mpv did not answer on " + root.sockPath + ". Try it by hand: " + root.mpvCommand.join(" "));
+                report.running = true;
+                console.warn("Music: mpv did not answer on " + root.sockPath + ". See " + Config.stateDir + "/mpv-launch.log, or try it by hand: " + root.mpvCommand.join(" "));
                 stop();
             }
         }
@@ -409,6 +432,16 @@ Singleton {
         onTriggered: {
             sock.connected = false;
             sock.connected = true;
+        }
+    }
+
+    // Why mpv did not answer, in the shell's log (see music/mpv-report.sh)
+    Process {
+        id: report
+
+        command: ["sh", Quickshell.shellPath("music/mpv-report.sh"), Config.stateDir, root.sockPath]
+        stdout: StdioCollector {
+            onStreamFinished: console.warn("Music: what mpv left behind\n" + text)
         }
     }
 
