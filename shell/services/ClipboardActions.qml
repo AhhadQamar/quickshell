@@ -78,10 +78,10 @@ Singleton {
     function togglePin(e): void {
         if (!e)
             return;
-        if (e.pid !== "" || e.pinned) {
-            ClipboardState.pins = ClipboardState.pins.filter(p => e.pid !== "" ? p.pid !== e.pid : p.src !== e.id);
-            ClipboardState.scheduleSave();
-            ClipboardState.rebuild();
+        const mine = ClipboardState.pinsOf(e);
+        if (mine.length > 0) {
+            ClipboardState.pins = ClipboardState.pins.filter(p => mine.indexOf(p.pid) < 0);
+            ClipboardState.commitPins();
             ClipboardState.say("Unpinned", false);
             return;
         }
@@ -91,8 +91,10 @@ Singleton {
         }
         const text = ClipboardState.textOf(e);
         if (text === "") {
+            // Not read yet: read it, and pin as soon as it is there
+            pinWait.target = e.id;
             ClipboardState.ensureText(e);
-            ClipboardState.say("Still loading, try again", true);
+            pinWait.restart();
             return;
         }
         if (unescape(encodeURIComponent(text)).length >= ClipboardState.textBytes) {
@@ -107,8 +109,7 @@ Singleton {
                 "src": e.id
             }
         ].concat(ClipboardState.pins);
-        ClipboardState.scheduleSave();
-        ClipboardState.rebuild();
+        ClipboardState.commitPins();
         ClipboardState.say("Pinned", false);
     }
 
@@ -119,7 +120,7 @@ Singleton {
         const e = ClipboardState.entries[0];
         if (e.binary)
             return "error: only text can be pinned";
-        if (e.pinned)
+        if (ClipboardState.isPinned(e))
             return "ok: already pinned";
         // The text has to be read first
         pinWait.target = e.id;

@@ -23,6 +23,19 @@ ListView {
 
     signal hoverIndex(int index)
 
+    // Where the pointer was at its last real move (the window's pixels). A row under a resting
+    // pointer also gets "position changed" when the list scrolls beneath it; this tells the two apart.
+    property real lastPointerX: -1
+    property real lastPointerY: -1
+
+    function pointerMoved(x: real, y: real): bool {
+        if (Math.abs(x - lastPointerX) < 0.5 && Math.abs(y - lastPointerY) < 0.5)
+            return false;
+        lastPointerX = x;
+        lastPointerY = y;
+        return true;
+    }
+
     currentIndex: cursor
     clip: true
     spacing: 2

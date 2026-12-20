@@ -74,7 +74,7 @@ Singleton {
     }
 
     // ---- Building the list --------------------------------------------------
-    function makeEntry(line, pinSrc) {
+    function makeEntry(line) {
         const m = /^(\d+)\s+([\s\S]*)$/.exec(line);
         if (!m)
             return null;
@@ -93,8 +93,7 @@ Singleton {
             "imgFmt": im[0],
             "imgSize": im[1],
             "imgDims": im[2],
-            "pid": "",
-            "pinned": pinSrc[m[1]] === true
+            "pid": ""
         };
     }
 
@@ -111,18 +110,37 @@ Singleton {
             "imgFmt": "",
             "imgSize": "",
             "imgDims": "",
-            "pid": p.pid,
-            "pinned": true
+            "pid": p.pid
         };
     }
 
+    // The pins that stand for an entry: the pin made from this very entry, or one with the same
+    // text (copying a pinned text again gives it a new id, so the id alone loses track of it).
+    // Pinning is kept out of the entries on purpose: when a pin changes, the history list must
+    // not be rebuilt, or it jumps back to the top.
+    function pinsOf(e): var {
+        if (!e)
+            return [];
+        if (e.pid !== "")
+            return [e.pid];
+        return pins.filter(p => p.src === e.id || (!e.binary && ClipText.oneLine(p.text).slice(0, 400) === e.preview)).map(p => p.pid);
+    }
+
+    function isPinned(e): bool {
+        return pinsOf(e).length > 0;
+    }
+
+    // After the pins changed: the Pinned list and its count, and the file. The history stays as it is.
+    function commitPins(): void {
+        pinEntries = pins.map(makePinEntry);
+        const c = Object.assign({}, counts);
+        c.pinned = pins.length;
+        counts = c;
+        saveState();
+    }
+
     function rebuild(): void {
-        const pinSrc = {};
-        pins.forEach(p => {
-            if (p.src)
-                pinSrc[p.src] = true;
-        });
-        const list = rawLines.map(l => makeEntry(l, pinSrc)).filter(e => e !== null);
+        const list = rawLines.map(l => makeEntry(l)).filter(e => e !== null);
         entries = list;
         pinEntries = pins.map(makePinEntry);
         counts = {

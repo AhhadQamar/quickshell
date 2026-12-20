@@ -30,9 +30,14 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onPositionChanged: {
-            if (root.ListView.view)
-                root.ListView.view.hoverIndex(root.index);
+        onPositionChanged: mouse => {
+            const view = root.ListView.view;
+            if (!view)
+                return;
+            // Keys scrolling the list slide rows under a resting pointer: that is not a move
+            const p = mapToItem(null, mouse.x, mouse.y);
+            if (view.pointerMoved(p.x, p.y))
+                view.hoverIndex(root.index);
         }
         onClicked: root.clicked()
     }

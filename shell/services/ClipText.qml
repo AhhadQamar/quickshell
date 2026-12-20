@@ -16,6 +16,29 @@ Singleton {
             "image": "Image",
             "secret": "Secret"
         })
+    // The filters of the clipboard panel, in the order the arrow keys step through them
+    readonly property var filters: [
+        {
+            "id": "all",
+            "label": "All"
+        },
+        {
+            "id": "text",
+            "label": "Text"
+        },
+        {
+            "id": "link",
+            "label": "Links"
+        },
+        {
+            "id": "image",
+            "label": "Images"
+        },
+        {
+            "id": "pinned",
+            "label": "Pinned"
+        }
+    ]
     // Query parameters that only track you: "clean link" drops them
     readonly property var trackingParams: /^(utm_[a-z_]+|fbclid|gclid|dclid|msclkid|mc_eid|mc_cid|igshid|ref_src|spm|yclid|_hsenc|_hsmi|vero_id|oly_enc_id|oly_anon_id)$/i
 

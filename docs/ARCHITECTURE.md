@@ -62,6 +62,9 @@ Every panel is made from the same parts, so they look and move alike:
   row of buttons under a notification, `GroupHeader` the line that opens a group in a list (name, count, a "Clear" button).
   The centre chooses one notification (by its key, so the choice stays put when others go): Delete/X dismisses it, Shift
   its whole app, Enter its main action, Y/O copy its code / open its link, Z snoozes it.
+- `SyncedModel` is a `ListModel` that follows a plain array of `{id, ...}` objects in place (`source: root.shown`; the
+  delegate reads `entry`). Give a `SelectList` that instead of the array when the list changes while it is open (a
+  delete, a search, a new copy), or it rebuilds every row and jumps back to the top.
 - `ShortcutSheet` lies over the content and cross-fades, so the panel never changes size when it opens.
 - `GlyphSlot` holds a drawn picture and colours it. Prefer a `*Glyph` to a font `Icon`.
 - Size: a panel's height follows its content, but stays still while you type (the launcher always

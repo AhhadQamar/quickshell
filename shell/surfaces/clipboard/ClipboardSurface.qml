@@ -20,28 +20,6 @@ import qs.host
 Surface {
     id: root
 
-    readonly property var filters: [
-        {
-            "id": "all",
-            "label": "All"
-        },
-        {
-            "id": "text",
-            "label": "Text"
-        },
-        {
-            "id": "link",
-            "label": "Links"
-        },
-        {
-            "id": "image",
-            "label": "Images"
-        },
-        {
-            "id": "pinned",
-            "label": "Pinned"
-        }
-    ]
     readonly property var shortcuts: [
         {
             "k": ["↑", "↓"],
@@ -155,8 +133,9 @@ Surface {
     }
 
     function stepFilter(dir: int): void {
-        const i = filters.findIndex(f => f.id === filter);
-        filter = filters[(i + dir + filters.length) % filters.length].id;
+        const all = ClipText.filters;
+        const i = all.findIndex(f => f.id === filter);
+        filter = all[(i + dir + all.length) % all.length].id;
         cursorId = "";
     }
 
@@ -189,6 +168,14 @@ Surface {
         cursorId = at >= 0 ? keep[at].id : "";
     }
 
+    // Ctrl+P and the Pin button. Unpinning inside the Pinned list takes the row away, so the
+    // cursor stays about where it was, as it does for Delete
+    function togglePin(): void {
+        const next = filter === "pinned" ? shown.filter(e => e !== cur)[Math.min(cursor, shown.length - 2)] : null;
+        ClipboardActions.togglePin(cur);
+        cursorId = next ? next.id : cursorId;
+    }
+
     function keyed(event): void {
         const intent = Nav.read(event, true);
         const ctrl = event.modifiers & Qt.ControlModifier;
@@ -216,12 +203,10 @@ Surface {
             stepFilter(intent === "right" ? 1 : -1);
         } else if (intent === "accept") {
             copyCurrent(event.modifiers & Qt.ShiftModifier);
-        } else if (k === Qt.Key_Delete && search.text === "") {
-            remove();
-        } else if (ctrl && k === Qt.Key_D) {
+        } else if ((k === Qt.Key_Delete && search.text === "") || (ctrl && k === Qt.Key_D)) {
             remove();
         } else if (ctrl && k === Qt.Key_P) {
-            ClipboardActions.togglePin(cur);
+            togglePin();
         } else if (ctrl && k === Qt.Key_Space && cur) {
             tick(cur);
         } else if (ctrl && k === Qt.Key_A && (event.modifiers & Qt.ShiftModifier)) {
@@ -250,6 +235,13 @@ Surface {
     onShownChanged: {
         if (cursorId === "" && shown.length > 0)
             cursorId = shown[0].id;
+    }
+
+    // The history list's rows, kept in step with `shown` without rebuilding the list
+    SyncedModel {
+        id: rows
+
+        source: root.shown
     }
 
     Timer {
@@ -308,7 +300,7 @@ Surface {
         FilterBar {
             Layout.fillWidth: true
             Layout.topMargin: Tokens.spaceMd
-            filters: root.filters
+            filters: ClipText.filters
             current: root.filter
             counts: ClipboardState.counts
             paused: ClipboardState.paused
@@ -350,7 +342,7 @@ Surface {
                     anchors.bottom: parent.bottom
                     width: 316
                     rowHeight: 42
-                    model: root.shown
+                    model: rows
                     cursor: root.cursor
                     reveal: root.reveal
                     empty: ClipboardState.loaded ? (search.text !== "" ? "Nothing matches" : (root.filter === "pinned" ? "Nothing pinned yet. Pick an entry in All and press Pin" : "Nothing copied yet")) : "Loading…"
@@ -360,19 +352,19 @@ Surface {
                     delegate: PanelRow {
                         id: row
 
-                        required property var modelData
+                        required property var entry
 
-                        onClicked: ClipboardActions.copyEntry(modelData, false)
+                        onClicked: ClipboardActions.copyEntry(entry, false)
 
                         ClipRow {
-                            kind: row.modelData.kind
+                            kind: row.entry.kind
                             lit: row.current
-                            thumb: ClipboardState.thumbUrl(row.modelData)
-                            swatch: row.modelData.preview.trim()
-                            text: row.modelData.kind === "secret" ? "••••••••••" : (row.modelData.kind === "image" ? "Image  " + row.modelData.imgDims : ClipText.oneLine(row.modelData.preview))
-                            ticked: root.ticked[row.modelData.id] === true
-                            pinned: row.modelData.pinned
-                            age: ClipText.ago(row.modelData.t)
+                            thumb: ClipboardState.thumbUrl(row.entry)
+                            swatch: row.entry.preview.trim()
+                            text: row.entry.kind === "secret" ? "••••••••••" : (row.entry.kind === "image" ? "Image  " + row.entry.imgDims : ClipText.oneLine(row.entry.preview))
+                            ticked: root.ticked[row.entry.id] === true
+                            pinned: ClipboardState.isPinned(row.entry)
+                            age: ClipText.ago(row.entry.t)
                         }
                     }
                 }
@@ -426,9 +418,9 @@ Surface {
                         // Kept for good, outside the history's size limit
                         Pill {
                             visible: root.canPin
-                            text: root.cur && (root.cur.pinned || root.cur.pid !== "") ? "Unpin" : "Pin"
-                            active: root.cur !== null && (root.cur.pinned || root.cur.pid !== "")
-                            onClicked: ClipboardActions.togglePin(root.cur)
+                            text: ClipboardState.isPinned(root.cur) ? "Unpin" : "Pin"
+                            active: ClipboardState.isPinned(root.cur)
+                            onClicked: root.togglePin()
                         }
                     }
                     Caption {
