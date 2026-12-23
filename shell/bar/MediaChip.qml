@@ -174,7 +174,7 @@ Item {
 
     // Breath, only while the pointer is on the chip
     SequentialAnimation {
-        running: hover.hovered
+        running: hover.hovered && !Tokens.reduceMotion
         loops: Animation.Infinite
 
         NumberAnimation {
@@ -273,9 +273,9 @@ Item {
                     target: disc
                     from: 0
                     to: 360
-                    duration: 5000
+                    duration: Tokens.ms(5000)
                     loops: Animation.Infinite
-                    running: root.visible
+                    running: root.visible && !Tokens.reduceMotion
                     paused: running && !Music.playing
                 }
 

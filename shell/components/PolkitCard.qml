@@ -64,25 +64,25 @@ Rectangle {
             target: nudge
             property: "x"
             to: -10
-            duration: 60
+            duration: Tokens.ms(60)
         }
         NumberAnimation {
             target: nudge
             property: "x"
             to: 8
-            duration: 80
+            duration: Tokens.ms(80)
         }
         NumberAnimation {
             target: nudge
             property: "x"
             to: -4
-            duration: 70
+            duration: Tokens.ms(70)
         }
         NumberAnimation {
             target: nudge
             property: "x"
             to: 0
-            duration: 70
+            duration: Tokens.ms(70)
         }
     }
 

@@ -52,7 +52,7 @@ Item {
 
     // Breath, only while the pointer is on the chip
     SequentialAnimation {
-        running: hover.hovered && root.visible
+        running: hover.hovered && root.visible && !Tokens.reduceMotion
         loops: Animation.Infinite
 
         NumberAnimation {

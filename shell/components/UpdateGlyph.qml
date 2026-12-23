@@ -36,7 +36,7 @@ Glyph {
     NumberAnimation {
         target: root
         property: "spin"
-        running: root.mode === "busy"
+        running: root.mode === "busy" && !Tokens.reduceMotion
         loops: Animation.Infinite
         from: 0
         to: 360

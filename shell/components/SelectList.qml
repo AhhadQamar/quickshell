@@ -8,7 +8,7 @@
 import QtQuick
 import qs.core
 
-ListView {
+GlideList {
     id: root
 
     property int cursor: 0

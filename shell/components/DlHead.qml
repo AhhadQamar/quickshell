@@ -50,7 +50,7 @@ Item {
         }
 
         SequentialAnimation on drift {
-            running: root.visible && root.speed > 0
+            running: root.visible && root.speed > 0 && !Tokens.reduceMotion
             loops: Animation.Infinite
 
             NumberAnimation {

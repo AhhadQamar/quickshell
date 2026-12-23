@@ -16,11 +16,14 @@ Item {
         return Math.max(0, Math.min(1, (r - 0.22 - Math.min(index, 8) * 0.045) / 0.3));
     }
 
+    // Driven by the list's add and remove transitions
+    property real fade: 1
+
     signal clicked
 
     width: ListView.view ? ListView.view.width : implicitWidth
     height: ListView.view ? ListView.view.rowHeight : implicitHeight
-    opacity: appear
+    opacity: appear * fade
     transform: Translate {
         y: (1 - root.appear) * 8
     }

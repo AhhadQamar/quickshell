@@ -252,7 +252,9 @@ Surface {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(root.outputs.length, root.maxRows) * (root.rowH + 2)
                     rowHeight: root.rowH
-                    model: root.outputs
+                    model: ScriptModel {
+                        values: root.outputs
+                    }
                     glideFill: Tokens.fill
                     glideBorder: "transparent"
                     cursor: root.cursor

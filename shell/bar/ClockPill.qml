@@ -72,7 +72,7 @@ Item {
 
     // Breath, only while a panel is open
     SequentialAnimation {
-        running: root.open
+        running: root.open && !Tokens.reduceMotion
         loops: Animation.Infinite
 
         NumberAnimation {

@@ -93,20 +93,25 @@ Singleton {
     readonly property real selectedAlpha: 0.20
 
     // motion
-    readonly property int enterMs: 420
-    readonly property int exitMs: 260
-    readonly property int resizeMs: 240
+    // QS_REDUCE_MOTION=1 turns it off: every duration goes through ms(), and endless loops also check reduceMotion
+    readonly property bool reduceMotion: Quickshell.env("QS_REDUCE_MOTION") === "1"
+    function ms(duration: real): int {
+        return reduceMotion ? 0 : duration;
+    }
+    readonly property int enterMs: ms(420)
+    readonly property int exitMs: ms(260)
+    readonly property int resizeMs: ms(240)
     readonly property real enterOvershoot: 0.5
-    readonly property int tabEnterMs: 260
-    readonly property int tabExitMs: 180
+    readonly property int tabEnterMs: ms(260)
+    readonly property int tabExitMs: ms(180)
     readonly property real tabOvershoot: 0.2
-    readonly property int baseMs: 200
-    readonly property int fadeMs: 150
-    readonly property int moveMs: 260
-    readonly property int pressMs: 100
-    readonly property int sweepMs: 600
-    readonly property int ambientMs: 800
-    readonly property int popMs: 340
+    readonly property int baseMs: ms(200)
+    readonly property int fadeMs: ms(150)
+    readonly property int moveMs: ms(260)
+    readonly property int pressMs: ms(100)
+    readonly property int sweepMs: ms(600)
+    readonly property int ambientMs: ms(800)
+    readonly property int popMs: ms(340)
     readonly property int easeMove: Easing.OutCubic
     readonly property int easePress: Easing.OutQuad
     readonly property int easeEnter: Easing.OutQuint

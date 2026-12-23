@@ -269,7 +269,7 @@ Surface {
                 dnd: NotificationServer.doNotDisturb
             }
 
-            ListView {
+            GlideList {
                 id: list
 
                 anchors.fill: parent
@@ -309,8 +309,10 @@ Surface {
                     required property int index
                     required property var modelData
                     readonly property bool isHeader: modelData.header === true
+                    property real fade: 1
 
                     width: list.width
+                    opacity: fade
                     height: body.item ? body.item.height : 0
 
                     Loader {

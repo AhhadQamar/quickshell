@@ -42,7 +42,7 @@ Item {
 
                     text: shot.current.label
                     color: Matugen.foreground
-                    font.pixelSize: 22
+                    font.pixelSize: Tokens.fsHero
                     font.bold: true
                     font.letterSpacing: -0.2
                 }

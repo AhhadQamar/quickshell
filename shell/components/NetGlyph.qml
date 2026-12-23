@@ -355,17 +355,17 @@ Glyph {
     // ---- The motion ------------------------------------------------------------------
     // The arrow drops in and rises again
     SequentialAnimation on bob {
-        running: root.mode === "drop" && root.visible
+        running: root.mode === "drop" && root.visible && !Tokens.reduceMotion
         loops: Animation.Infinite
 
         NumberAnimation {
             to: 1
-            duration: 520
+            duration: Tokens.ms(520)
             easing.type: Easing.InOutSine
         }
         NumberAnimation {
             to: 0
-            duration: 520
+            duration: Tokens.ms(520)
             easing.type: Easing.InOutSine
         }
     }
@@ -384,7 +384,7 @@ Glyph {
         property: "checkP"
         from: 0
         to: 1
-        duration: 420
+        duration: Tokens.ms(420)
         easing.type: Tokens.easeMove
     }
 
@@ -396,31 +396,31 @@ Glyph {
             target: root
             property: "shake"
             to: 1
-            duration: 60
+            duration: Tokens.ms(60)
         }
         NumberAnimation {
             target: root
             property: "shake"
             to: -0.8
-            duration: 110
+            duration: Tokens.ms(110)
         }
         NumberAnimation {
             target: root
             property: "shake"
             to: 0.55
-            duration: 100
+            duration: Tokens.ms(100)
         }
         NumberAnimation {
             target: root
             property: "shake"
             to: -0.3
-            duration: 90
+            duration: Tokens.ms(90)
         }
         NumberAnimation {
             target: root
             property: "shake"
             to: 0
-            duration: 80
+            duration: Tokens.ms(80)
         }
     }
 }

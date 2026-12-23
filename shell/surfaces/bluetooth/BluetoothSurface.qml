@@ -9,6 +9,7 @@
 // it is open. Shortcuts are not printed on the tab; the "?" chip shows them (see
 // ShortcutSheet).
 import QtQuick
+import Quickshell
 import QtQuick.Layouts
 import qs.core
 import qs.components
@@ -118,17 +119,17 @@ Surface {
     }
 
     SequentialAnimation on sweep {
-        running: root.sweeping
+        running: root.sweeping && !Tokens.reduceMotion
         loops: Animation.Infinite
 
         NumberAnimation {
             to: 1
-            duration: 1400
+            duration: Tokens.ms(1400)
             easing.type: Easing.InOutSine
         }
         NumberAnimation {
             to: 0
-            duration: 1400
+            duration: Tokens.ms(1400)
             easing.type: Easing.InOutSine
         }
     }
@@ -317,7 +318,10 @@ Surface {
                 Layout.preferredHeight: Math.min(root.list.length, root.maxRows) * (root.rowH + 2)
                 visible: root.showList
                 rowHeight: root.rowH
-                model: root.list
+                model: ScriptModel {
+                    values: root.list
+                    objectProp: "address"
+                }
                 cursor: root.cursor
                 reveal: root.reveal
                 onHoverIndex: index => root.chosen = root.list[index].address

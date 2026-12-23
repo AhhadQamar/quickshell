@@ -282,7 +282,7 @@ Surface {
                 bad: Downloads.noteIsError
             }
 
-            ListView {
+            GlideList {
                 id: list
 
                 anchors.fill: parent

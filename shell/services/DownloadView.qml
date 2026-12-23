@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import qs.core
 import Quickshell
 
 // What the downloads panel is looking at: the rows as it draws them, the tab and the
@@ -70,7 +71,7 @@ Singleton {
 
     Behavior on speedNow {
         NumberAnimation {
-            duration: 600
+            duration: Tokens.ms(600)
             easing.type: Easing.OutCubic
         }
     }

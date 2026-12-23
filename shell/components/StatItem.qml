@@ -129,7 +129,7 @@ Item {
 
     // Breath, only while the pointer is on the disc
     SequentialAnimation {
-        running: root.selected
+        running: root.selected && !Tokens.reduceMotion
         loops: Animation.Infinite
 
         NumberAnimation {

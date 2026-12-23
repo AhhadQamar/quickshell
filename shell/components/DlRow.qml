@@ -22,6 +22,10 @@ Item {
     property int captionN: 0
     property bool first: false
     property bool last: false
+    // Driven by the list's add and remove transitions
+    property real fade: 1
+
+    opacity: fade
 
     signal clicked(bool ctrl)
     signal pauseClicked
@@ -118,7 +122,7 @@ Item {
     }
 
     SequentialAnimation on pulse {
-        running: row.node === "live" && row.visible
+        running: row.node === "live" && row.visible && !Tokens.reduceMotion
         loops: Animation.Infinite
 
         NumberAnimation {

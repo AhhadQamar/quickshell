@@ -89,14 +89,14 @@ Item {
                     target: card
                     property: "pulse"
                     to: 1.035
-                    duration: 90
+                    duration: Tokens.ms(90)
                     easing.type: Easing.OutQuad
                 }
                 NumberAnimation {
                     target: card
                     property: "pulse"
                     to: 1
-                    duration: 260
+                    duration: Tokens.ms(260)
                     easing.type: Easing.OutBack
                 }
             }

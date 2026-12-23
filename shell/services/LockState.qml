@@ -226,28 +226,28 @@ Singleton {
             target: root
             property: "shakeX"
             to: -5
-            duration: 90
+            duration: Tokens.ms(90)
             easing.type: Easing.InOutSine
         }
         NumberAnimation {
             target: root
             property: "shakeX"
             to: 5
-            duration: 120
+            duration: Tokens.ms(120)
             easing.type: Easing.InOutSine
         }
         NumberAnimation {
             target: root
             property: "shakeX"
             to: -3
-            duration: 120
+            duration: Tokens.ms(120)
             easing.type: Easing.InOutSine
         }
         NumberAnimation {
             target: root
             property: "shakeX"
             to: 0
-            duration: 140
+            duration: Tokens.ms(140)
             easing.type: Easing.InOutSine
         }
     }

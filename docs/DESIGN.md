@@ -63,7 +63,8 @@ are what the mockup showed with its sample wallpaper.
 - Stage grows with a small (about 2.6%) overshoot and settles; closes faster.
 - Ticks pop in left to right (scaleY 0 -> 1.4 -> .94 -> 1) with a warm colour
   sweep before settling to accent or light. Rows slide in staggered by .08s.
-- Everything respects prefers-reduced-motion: no animation, instant states.
+- Reduced motion: `QS_REDUCE_MOTION=1` in the shell's environment gives instant states. New durations are
+  `Tokens` values or go through `Tokens.ms()`; an endless loop also checks `!Tokens.reduceMotion`.
 
 ## Mapping to the code
 

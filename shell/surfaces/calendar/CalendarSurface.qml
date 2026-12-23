@@ -140,7 +140,7 @@ Surface {
 
     // Slow breath for the ring round today
     SequentialAnimation {
-        running: true
+        running: !Tokens.reduceMotion
         loops: Animation.Infinite
 
         NumberAnimation {

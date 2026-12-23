@@ -184,7 +184,7 @@ Item {
             color: Qt.alpha(Tokens.critical, Tokens.selectedAlpha)
 
             SequentialAnimation on opacity {
-                running: root.isUrgent
+                running: root.isUrgent && !Tokens.reduceMotion
                 loops: Animation.Infinite
 
                 NumberAnimation {

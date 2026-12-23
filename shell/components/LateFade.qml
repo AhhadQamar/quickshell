@@ -15,7 +15,7 @@ SequentialAnimation {
         property: "opacity"
         from: 0
         to: 0
-        duration: root.delay
+        duration: Tokens.ms(root.delay)
     }
     NumberAnimation {
         target: root.target

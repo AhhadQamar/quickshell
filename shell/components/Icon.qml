@@ -9,7 +9,7 @@ Text {
     textFormat: Text.PlainText
     color: tint
     font.family: Tokens.iconFont
-    font.pixelSize: 16
+    font.pixelSize: Tokens.fsXl
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
 }

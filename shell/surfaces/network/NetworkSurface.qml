@@ -277,7 +277,10 @@ Surface {
                 Layout.preferredHeight: Math.min(root.list.length, root.maxRows) * (root.rowH + 2)
                 visible: root.showList
                 rowHeight: root.rowH
-                model: root.list
+                model: ScriptModel {
+                    values: root.list
+                    objectProp: "ssid"
+                }
                 cursor: root.cursor
                 reveal: root.reveal
                 onHoverIndex: index => root.chosen = root.list[index].ssid

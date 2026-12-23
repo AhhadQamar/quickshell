@@ -57,7 +57,7 @@ Surface {
 
     // Slow breath, only while the tab is open
     SequentialAnimation {
-        running: true
+        running: !Tokens.reduceMotion
         loops: Animation.Infinite
 
         NumberAnimation {

@@ -88,7 +88,7 @@ Item {
         property: "crawlU"
         from: 0
         to: 1
-        duration: 1200
+        duration: Tokens.ms(1200)
         loops: Animation.Infinite
         easing.type: Easing.Linear
     }
@@ -149,7 +149,8 @@ Item {
         if (checking) {
             crawlSettle.stop();
             crawlU = 0;
-            crawlAnim.restart();
+            if (!Tokens.reduceMotion)
+                crawlAnim.restart();
         } else {
             crawlAnim.stop();
             crawlSettle.from = crawlU;

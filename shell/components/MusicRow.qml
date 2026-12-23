@@ -43,17 +43,17 @@ Item {
                     anchors.bottom: parent.bottom
 
                     SequentialAnimation on height {
-                        running: root.live
+                        running: root.live && !Tokens.reduceMotion
                         loops: Animation.Infinite
 
                         NumberAnimation {
                             to: 14
-                            duration: 420 + bar.index * 110
+                            duration: Tokens.ms(420 + bar.index * 110)
                             easing.type: Easing.InOutSine
                         }
                         NumberAnimation {
                             to: 4
-                            duration: 380 + bar.index * 90
+                            duration: Tokens.ms(380 + bar.index * 90)
                             easing.type: Easing.InOutSine
                         }
                     }

@@ -245,7 +245,7 @@ PanelWindow {
 
     // Slow breath for the ring around the selected disc
     SequentialAnimation {
-        running: shot.isOpen && !shot.dragging
+        running: shot.isOpen && !shot.dragging && !Tokens.reduceMotion
         loops: Animation.Infinite
 
         NumberAnimation {
@@ -296,10 +296,10 @@ PanelWindow {
         property: "orbit"
         from: 0
         to: 100000
-        duration: 300000
+        duration: Tokens.ms(300000)
         loops: Animation.Infinite
-        running: shot.isOpen
-        paused: !shot.hasTarget || shot.dragging
+        running: shot.isOpen && !Tokens.reduceMotion
+        paused: running && (!shot.hasTarget || shot.dragging)
     }
 
     // The scan line crosses the frozen picture once as it arrives
@@ -332,9 +332,9 @@ PanelWindow {
         property: "chase"
         from: 0
         to: 1
-        duration: 5000
+        duration: Tokens.ms(5000)
         loops: Animation.Infinite
-        running: shot.isOpen && shot.heat > 0.01
+        running: shot.isOpen && shot.heat > 0.01 && !Tokens.reduceMotion
     }
 
     // A different mode is chosen: the words fade up
