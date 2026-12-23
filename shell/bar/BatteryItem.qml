@@ -1,4 +1,5 @@
 // Battery: the fill glides by itself; only plugging in swells the picture.
+// Middle click opens quick settings.
 import QtQuick
 import qs.core
 import qs.components
@@ -10,6 +11,7 @@ StatItem {
     readonly property color tone: Power.charging ? Tokens.ok : (Power.percent <= 15 ? Tokens.critical : Tokens.text)
 
     present: Power.present
+    onMiddleClicked: SurfaceState.toggleAt("quick", stat.centerX())
     label: Power.percent + "%"
     iconColor: tone
     labelColor: tone

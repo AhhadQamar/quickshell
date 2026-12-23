@@ -32,6 +32,9 @@ ShellRoot {
         surface: "launcher"
         seed: "pkg "
     }
+    SurfaceIpc {
+        target: "quick"
+    }
     NotificationsIpc {}
     WallpaperIpc {}
     InboxIpc {}

@@ -136,6 +136,8 @@ Singleton {
     readonly property string brightness: String.fromCodePoint(0xF00DF)
     readonly property string mic: String.fromCodePoint(0xF036C)
     readonly property string micOff: String.fromCodePoint(0xF036D)
+    // night light (md-weather-night)
+    readonly property string night: String.fromCodePoint(0xF0594)
 
     // ---- Adding an icon -------------------------------------------------
     // 1. Find the glyph on https://pictogrammers.com/library/mdi/ (or the
