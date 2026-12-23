@@ -16,11 +16,6 @@ Singleton {
         return v === 0 ? "Unlimited" : Aria2.bytes(v) + "/s";
     }
 
-    // For a chip: "∞" for no limit
-    function limitShort(v: real): string {
-        return v === 0 ? "\u221e" : Aria2.bytes(v) + "/s";
-    }
-
     // how: "top" | "up" | "down". Only waiting or paused aria2 downloads have a place in the queue.
     function move(gid: string, how: string): void {
         const r = Downloads.rowMap[gid];

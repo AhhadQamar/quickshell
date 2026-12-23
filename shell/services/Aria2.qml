@@ -186,15 +186,6 @@ Singleton {
         }
     }
 
-    // The row's status as the panel's rows used to know it: running | paused | done
-    function panelStatus(state: string): string {
-        if (state === "done" || state === "seeding")
-            return "done";
-        if (state === "paused" || state === "queued" || state === "failed" || state === "cancelled")
-            return "paused";
-        return "running";
-    }
-
     // A path with the home folder written as ~
     function tidy(path: string): string {
         const h = Config.home;

@@ -45,12 +45,6 @@ Singleton {
         return m ? m[1].replace(/[.,;:!?]+$/, "") : "";
     }
 
-    // The first line of the body, for a one-line preview
-    function firstLine(e) {
-        const lines = String(e.body).split("\n").map(l => l.trim()).filter(l => l !== "");
-        return lines.length > 0 ? lines[0] : "";
-    }
-
     // Icon to show for an entry: its picture, else its app icon, else the icon
     // of the app's desktop entry, else one named after the app, else ""
     // (the letter badge). Names the icon theme does not have are skipped, so

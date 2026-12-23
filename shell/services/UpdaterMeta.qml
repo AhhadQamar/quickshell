@@ -22,8 +22,6 @@ Singleton {
     // [{ id, time, version, kernel, current, running }], newest first
     property var generations: []
 
-    readonly property var currentGen: generations.find(g => g.current) ?? null
-    readonly property var runningGen: generations.find(g => g.running) ?? null
     // Everything but the current generation can go
     readonly property int removable: generations.filter(g => !g.current).length
 

@@ -39,10 +39,6 @@ Rectangle {
     property bool flat: false
     readonly property alias field: field
 
-    function focusField(): void {
-        field.forceActiveFocus();
-    }
-
     onPromptTickChanged: {
         field.text = "";
         field.forceActiveFocus();

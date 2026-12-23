@@ -41,9 +41,6 @@ Singleton {
             specials: []
         })
 
-    // Kept for the code that still reads it. A binding that returns the same
-    // object as before does not notify anyone.
-    readonly property var byWorkspace: snapshot.windows
 
     property bool _pending: false
     property bool _reported: false

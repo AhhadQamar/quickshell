@@ -28,7 +28,6 @@ Singleton {
     property string tempPath: ""
 
     readonly property int cpuPercent: Math.round(cpu * 100)
-    readonly property real memFraction: memTotal > 0 ? memUsed / memTotal : 0
 
     // /proc/stat: the line that starts with "cpu " holds the totals
     function parseStat(text) {

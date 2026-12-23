@@ -281,13 +281,6 @@ Singleton {
         save();
     }
 
-    function swRemoveLap(i: int): void {
-        if (i < 0 || i >= laps.length)
-            return;
-        laps = laps.filter((_, k) => k !== i);
-        save();
-    }
-
     // ---- Countdowns -----------------------------------------------------
     function check(): void {
         const t = Date.now();

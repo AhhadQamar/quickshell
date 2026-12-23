@@ -256,22 +256,6 @@ Singleton {
         return i % 2 === 0 ? "focus" : (i === cycle - 1 ? "long" : "short");
     }
 
-    function pickChip(i: int): void {
-        if (view === 0) {
-            const was = Clocks.tmrRunning;
-            Clocks.tmrSet(Config.timerPresetsMin[i] * 60000);
-            if (was)
-                Clocks.tmrStart();
-        } else if (view === 1) {
-            Clocks.pomSetPhase(phaseOf(i));
-        } else if (view === 3) {
-            if (i >= Alarms.alarms.length)
-                addAlarm();
-            else
-                selAlarm = i;
-        }
-    }
-
     // Move one chip along (timer lengths, Pomodoro phases, alarms)
     function stepChip(dir: int): void {
         if (view === 0) {

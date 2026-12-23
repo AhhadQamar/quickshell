@@ -128,16 +128,6 @@ Singleton {
         active = active.filter(n => !(n.id === entry.id && n.time === entry.time));
     }
 
-    function dismissHistory(id) {
-        for (const n of history) {
-            if (n.id === id)
-                release(n);
-        }
-        history = history.filter(n => {
-            return n.id !== id;
-        });
-    }
-
     // Remove these entries from the log (and the toasts), telling their apps
     function dismissEntries(list) {
         const keys = {};
@@ -149,10 +139,6 @@ Singleton {
         }
         history = history.filter(n => !keys[n.key]);
         active = active.filter(n => !keys[n.key]);
-    }
-
-    function clearApp(appName) {
-        dismissEntries(history.filter(n => n.appName === appName));
     }
 
     // Snoozed entries are not on screen, so they are kept and still come back
@@ -218,22 +204,6 @@ Singleton {
                 "snoozeUntil": until
             }) : n);
         active = active.filter(n => !keys[n.key]);
-    }
-
-    // Snooze until the next time the clock says `hour` o'clock
-    function snoozeUntilHour(list, hour) {
-        const d = new Date();
-        d.setHours(hour, 0, 0, 0);
-        if (d.getTime() <= Date.now() + 60000)
-            d.setDate(d.getDate() + 1);
-        snooze(list, Math.max(1, Math.round((d.getTime() - Date.now()) / 60000)));
-    }
-
-    function unsnooze(list) {
-        const keys = {};
-        for (const e of list)
-            keys[e.key] = true;
-        wake(history.filter(n => keys[n.key]));
     }
 
     function wakeDue() {

@@ -54,7 +54,6 @@ Singleton {
     readonly property color warn: "#e0a84a"
     readonly property color trackLine: Qt.alpha(Matugen.foreground, 0.20)
     readonly property color trackThin: Qt.alpha(Matugen.foreground, 0.12)
-    readonly property color rulerOn: Qt.alpha(Matugen.accent, 0.55)
     readonly property color rulerOff: Qt.alpha(Matugen.foreground, 0.30)
     // the record on the media chip
     readonly property color vinyl: "#0b0b10"

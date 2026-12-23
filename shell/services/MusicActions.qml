@@ -387,13 +387,6 @@ QtObject {
         }
     }
 
-    // The IPC and the header chips: what plays now
-    function downloadPlaying(): void {
-        const e = MusicLists.playingEntry();
-        if (e !== null)
-            downloadOne(e);
-    }
-
     property Timer armTimer: Timer {
         interval: 3000
         onTriggered: root.clearArmed = false

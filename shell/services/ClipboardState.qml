@@ -277,11 +277,6 @@ Singleton {
         say("History cleared  ·  pins kept", false);
     }
 
-    // Save the pins and notes a little later (several changes become one write)
-    function scheduleSave(): void {
-        saveTimer.restart();
-    }
-
     // ---- Private mode -------------------------------------------------------
     function setPaused(on: bool): void {
         if (on === paused)
