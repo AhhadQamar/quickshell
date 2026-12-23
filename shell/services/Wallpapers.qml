@@ -28,7 +28,7 @@ Singleton {
         if (!entry)
             return;
         // Paths go in as arguments, never pasted into the script, so odd file names are safe
-        Quickshell.execDetached(["bash", "-c", "matugen image \"$1\" -m dark --source-color-index 0; luciole-palette; ln -sf \"$1\" \"$2/.current_wallpaper\"; awww img \"$1\" --transition-type simple --transition-fps 30; hyprctl reload", "_", entry.path, Config.wallpaperDir]);
+        Quickshell.execDetached(["bash", "-c", "matugen image \"$1\" -m dark --source-color-index 0; ln -sf \"$1\" \"$2/.current_wallpaper\"; awww img \"$1\" --transition-type simple --transition-fps 30; hyprctl reload", "_", entry.path, Config.wallpaperDir]);
         currentPath = entry.path;
     }
 
