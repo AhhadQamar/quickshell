@@ -105,7 +105,7 @@ Surface {
     readonly property string curMeta: {
         if (!cur)
             return "";
-        const parts = [ClipText.kindLabels[cur.kind]];
+        const parts = [];
         if (cur.kind === "image")
             parts.push(cur.imgDims, cur.imgSize);
         else if (cur.kind === "text" && ClipboardState.textOf(cur) !== "")
@@ -181,7 +181,10 @@ Surface {
         const ctrl = event.modifiers & Qt.ControlModifier;
         const alt = event.modifiers & Qt.AltModifier;
         const k = event.key;
-        if (showHelp) {
+        // "?" is text once you have typed something, as in the launcher
+        if (event.text === "?" && (search.text === "" || showHelp)) {
+            showHelp = !showHelp;
+        } else if (showHelp) {
             if (k === Qt.Key_Escape)
                 showHelp = false;
         } else if (k === Qt.Key_Escape) {
@@ -274,10 +277,17 @@ Surface {
             Layout.bottomMargin: Tokens.spaceMd
             flat: true
             inset: 0
+            // Only while a search narrows the history
+            opacity: search.text === "" ? 0 : 1
             fillX: root.share < 1 ? width * root.share : -1
             markX: root.shown.length > 0 ? width * root.share * (root.cursor + 0.5) / root.shown.length : 0
             markOpacity: root.shown.length > 0 ? 1 : 0
 
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Tokens.fadeMs
+                }
+            }
             Behavior on fillX {
                 NumberAnimation {
                     duration: Tokens.moveMs
@@ -343,16 +353,6 @@ Surface {
                     border.width: 1
                     border.color: Tokens.outline
                 }
-                Rectangle {
-                    anchors.fill: detail
-                    anchors.margins: -Tokens.spaceMd
-                    visible: detail.visible
-                    radius: Tokens.rowR
-                    color: Tokens.well
-                    border.width: 1
-                    border.color: Tokens.outline
-                }
-
                 SelectList {
                     id: history
 
@@ -361,7 +361,7 @@ Surface {
                     anchors.bottom: parent.bottom
                     anchors.margins: Tokens.spaceSm
                     width: 312
-                    rowHeight: 42
+                    rowHeight: 50
                     model: rows
                     cursor: root.cursor
                     reveal: root.reveal
@@ -391,6 +391,7 @@ Surface {
                             ticked: root.ticked[row.entry.id] === true
                             pinned: ClipboardState.isPinned(row.entry)
                             age: ClipText.ago(row.entry.t)
+                            detail: ClipText.kindLabels[row.entry.kind] + (row.entry.app !== "" && row.entry.app !== "Pinned" ? "  ·  " + row.entry.app : "")
                         }
                     }
                 }
@@ -399,15 +400,14 @@ Surface {
                     id: detail
 
                     anchors.left: history.right
-                    anchors.leftMargin: Tokens.spaceXl + Tokens.spaceSm
+                    anchors.leftMargin: Tokens.spaceXl
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    anchors.topMargin: Tokens.spaceMd
-                    anchors.rightMargin: Tokens.spaceMd
-                    anchors.bottomMargin: Tokens.spaceMd
-                    visible: root.cur !== null
+                                        visible: root.cur !== null
                     kind: root.cur ? root.cur.kind : "text"
+                    title: root.cur ? ClipText.kindLabels[root.cur.kind] : ""
+                    thumb: ClipboardState.thumbUrl(root.cur)
                     text: root.fullText
                     image: ClipboardState.thumbUrl(root.cur)
                     revealed: root.revealed

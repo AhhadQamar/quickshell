@@ -63,6 +63,8 @@ Variants {
         onHostingChanged: {
             if (!hosting)
                 grabReady = false;
+            if (hosting)
+                claim();
             sync();
             animateTo(hosting ? 1 : 0);
         }
@@ -73,10 +75,23 @@ Variants {
         // The bar's height only: the compositor adds the top margin to the zone itself (the window is
         // taller than the bar, so it is set by hand), which keeps the gap below the bar at 8px as before
         exclusiveZone: Tokens.barH
-        // A modal stage is usually opened from a key bind, while another window has the
-        // keyboard: take it at once, or the focus grab below sees "no focus" and closes
-        // the stage the moment it opens. Tabs open from a click on the bar and do not need it.
-        WlrLayershell.keyboardFocus: !hosting ? WlrKeyboardFocus.None : (loader.item && loader.item.modal && (!tab || belled) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
+        // Every panel takes the keyboard as it opens: "on demand" would wait for the pointer to
+        // enter it. A modal one (and the password prompt) keeps it; one that stays open beside
+        // your work only claims it for a moment, so you can move back to a window.
+        property bool claiming: false
+        WlrLayershell.keyboardFocus: !hosting ? WlrKeyboardFocus.None : (claiming || (loader.item && loader.item.modal) || SurfaceState.current === "polkit" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
+
+        function claim(): void {
+            claiming = true;
+            claimTime.restart();
+        }
+
+        Timer {
+            id: claimTime
+
+            interval: 250
+            onTriggered: win.claiming = false
+        }
 
         anchors {
             top: true
@@ -141,6 +156,8 @@ Variants {
             target: SurfaceState
 
             function onCurrentChanged(): void {
+                if (win.hosting)
+                    win.claim();
                 win.sync();
             }
         }

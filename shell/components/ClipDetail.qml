@@ -13,6 +13,8 @@ ColumnLayout {
     property bool revealed: false
     property var notations: []
     property string meta: ""
+    property string title: ""
+    property string thumb: ""
     // What this kind of entry offers: [{ id, label }]
     property var actions: []
     property bool canPin: false
@@ -30,6 +32,36 @@ ColumnLayout {
 
     spacing: Tokens.spaceMd
 
+    // What it is, before what it says
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spaceLg
+
+        KindPlate {
+            size: 32
+            lit: true
+            kind: root.kind
+            thumb: root.thumb
+            swatch: root.text.trim()
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 1
+
+            Label {
+                Layout.fillWidth: true
+                text: root.title
+                font.weight: Font.DemiBold
+            }
+            Label {
+                Layout.fillWidth: true
+                text: root.note !== "" ? root.note : root.meta
+                color: root.note === "" ? Tokens.dim : (root.noteBad ? Tokens.critical : Tokens.accent)
+                elide: Text.ElideRight
+                font.pixelSize: Tokens.fsMeta
+            }
+        }
+    }
     EntryPreview {
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -38,12 +70,6 @@ ColumnLayout {
         image: root.image
         revealed: root.revealed
         notations: root.notations
-    }
-    Caption {
-        Layout.fillWidth: true
-        text: root.note !== "" ? root.note : root.meta
-        color: root.note === "" ? Tokens.dim : (root.noteBad ? Tokens.critical : Tokens.accent)
-        elide: Text.ElideRight
     }
     Flow {
         Layout.fillWidth: true
@@ -73,6 +99,7 @@ ColumnLayout {
         spacing: Tokens.spaceSm
 
         TextButton {
+            glyph: Icons.trash
             text: root.ticked > 0 ? "Delete " + root.ticked : "Delete"
             onClicked: root.removePressed()
         }
@@ -80,6 +107,7 @@ ColumnLayout {
             Layout.fillWidth: true
         }
         TextButton {
+            glyph: Icons.copy
             primary: root.ticked > 0
             text: root.ticked > 0 ? "Join " + root.ticked : "Copy"
             onClicked: root.copyPressed()
@@ -87,6 +115,7 @@ ColumnLayout {
         TextButton {
             visible: root.ticked === 0
             primary: true
+            glyph: Icons.paste
             text: "Paste"
             onClicked: root.pastePressed()
         }

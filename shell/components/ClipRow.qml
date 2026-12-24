@@ -12,6 +12,8 @@ RowLayout {
     property string swatch: ""
     property string text: ""
     property string age: ""
+    // The second, quieter line: what it is and where it came from
+    property string detail: ""
     property bool lit: false
     property bool ticked: false
     property bool pinned: false
@@ -22,17 +24,29 @@ RowLayout {
     spacing: Tokens.spaceLg
 
     KindPlate {
-        size: 28
+        size: 32
         kind: root.kind
         lit: root.lit
         thumb: root.thumb
         swatch: root.swatch
     }
-    Label {
+    ColumnLayout {
         Layout.fillWidth: true
-        text: root.text
-        elide: Text.ElideRight
-        color: root.lit ? Tokens.text : Qt.alpha(Tokens.text, 0.8)
+        spacing: 1
+
+        Label {
+            Layout.fillWidth: true
+            text: root.text
+            elide: Text.ElideRight
+            color: root.lit ? Tokens.text : Qt.alpha(Tokens.text, 0.85)
+        }
+        Label {
+            Layout.fillWidth: true
+            text: root.detail
+            elide: Text.ElideRight
+            color: Tokens.dim
+            font.pixelSize: Tokens.fsChip
+        }
     }
     CheckGlyph {
         Layout.preferredWidth: 14
