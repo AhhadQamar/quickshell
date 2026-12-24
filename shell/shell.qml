@@ -1,3 +1,5 @@
+//@ pragma UseQApplication
+// ^ Tray apps' own menus (Quit, Settings) are platform menus and need it.
 // Entry point of the shell:  qs -p /path/to/shell
 // Everything else lives in the folders next to this file; see docs/ARCHITECTURE.md.
 import QtQuick

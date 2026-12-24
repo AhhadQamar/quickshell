@@ -21,7 +21,7 @@ ListView {
         elide: Text.ElideRight
         font.family: "monospace"
         font.pixelSize: Tokens.fsMeta
-        color: modelData.startsWith("==>") ? Tokens.accent : Qt.alpha(Tokens.text, 0.8)
+        color: modelData.startsWith("==>") ? Tokens.accent : /^\s*error\b/.test(modelData) ? Tokens.critical : /^\s*warning\b/.test(modelData) ? Tokens.warn : Qt.alpha(Tokens.text, 0.8)
     }
 
     Label {

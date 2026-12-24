@@ -249,6 +249,11 @@ Surface {
             Layout.fillHeight: true
             spacing: Tokens.spaceMd
 
+            UpStats {
+                Layout.fillWidth: true
+                visible: !up.busy && UpdaterView.facts.length > 0 && UpdaterView.notices.length < 3  // room is short then
+                stats: UpdaterView.facts
+            }
             Repeater {
                 model: UpdaterView.notices
 
@@ -353,6 +358,11 @@ Surface {
                     onHoverIndex: index => root.cursorG = index
                     onPicked: index => root.cursorG = index
                 }
+            }
+            // Why there is nothing to do with the picked row
+            Caption {
+                visible: !!root.genPick() && root.genPick().current
+                text: "Running now. Pick an older one to switch or delete."
             }
             RowLayout {
                 Layout.fillWidth: true

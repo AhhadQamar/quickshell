@@ -40,8 +40,8 @@ StatItem {
     }
 
     onClicked: {
-        // udiskie has a menu but no "activate" action, so a click opens the menu
-        if (app.onlyMenu || /udiskie/i.test(app.id + " " + app.title)) {
+        // udiskie and Discord have a menu but do nothing on "activate", so a click opens the menu
+        if (app.onlyMenu || /udiskie|discord/i.test(app.id + " " + app.title + " " + app.tooltipTitle)) {
             openMenu();
         } else {
             app.activate();

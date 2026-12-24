@@ -13,7 +13,47 @@ Singleton {
     // What the status card says
     readonly property string mode: up.error !== "" ? "failed" : (up.busy ? "busy" : (up.available ? "available" : (meta.rebootPending ? "reboot" : "ok")))
     readonly property string headline: up.error !== "" ? "Something went wrong" : (up.busy ? up.summary : (up.available ? up.count + (up.count === 1 ? " input behind" : " inputs behind") : (meta.rebootPending ? "Restart to finish" : (up.lastChecked !== "" ? "Up to date" : "Not checked yet"))))
-    readonly property string subline: up.error !== "" ? up.error : up.busy ? "The Log tab shows the output" : (up.previewed ? up.upgraded + " upgraded  ·  " + up.added + " new  ·  " + up.removed + " removed" : (up.available ? "Preview to see which packages change" : (up.lastChecked !== "" ? "" : "Press R to check for updates")))
+    readonly property string subline: up.error !== "" ? up.error : up.busy ? running : (up.previewed ? up.upgraded + " upgraded  ·  " + up.added + " new  ·  " + up.removed + " removed" : (up.available ? "Preview to see which packages change" : (up.lastChecked !== "" ? "" : "Press R to check for updates")))
+    // While something runs: how many steps, how long so far, how long it took last time
+    readonly property string running: {
+        const p = UpdaterProgress;
+        const parts = [];
+        if (p.planTotal > 0)
+            parts.push(p.stepsDone + " of " + p.planTotal + " steps");
+        if (p.elapsedSec >= 1)
+            parts.push(span(p.elapsedSec));
+        if (p.lastBuildSec > 0)
+            parts.push("last build took " + span(p.lastBuildSec));
+        return parts.length > 0 ? parts.join("  ·  ") : "The Log tab shows the output";
+    }
+    // The system running now, as facts for the tiles
+    readonly property var facts: {
+        const g = meta.generations.find(x => x.current);
+        const out = [];
+        if (g) {
+            out.push({
+                "name": "Generation",
+                "value": "#" + g.id
+            });
+            if (g.kernel !== "")
+                out.push({
+                    "name": "Kernel",
+                    "value": g.kernel
+                });
+        }
+        if (UpdaterProgress.lastBuildSec > 0)
+            out.push({
+                "name": "Last build",
+                "value": span(UpdaterProgress.lastBuildSec)
+            });
+        return out;
+    }
+
+    function span(seconds: real): string {
+        const s = Math.round(seconds);
+        return (s >= 60 ? Math.floor(s / 60) + " min " : "") + s % 60 + " s";
+    }
+
     // Things to know, under the status card
     readonly property var notices: {
         const h = [];
