@@ -92,8 +92,18 @@ Surface {
     // As tall as what it holds (the log has a fixed height)
     preferredHeight: Math.min(Tokens.maxStageH - 80, col.implicitHeight + 2 * root.pad)
     focusItem: keys
+    // Modal, so it keeps the keyboard and a click outside closes it. Once a build is under way
+    // it stays open beside your work instead, for as long as it is open.
+    property bool longRun: up.phase === "building" || up.phase === "applying"
+    property bool stays: false
+    modal: !stays
+    onLongRunChanged: if (longRun)
+        stays = true
 
-    Component.onCompleted: meta.refresh()
+    Component.onCompleted: {
+        stays = longRun;
+        meta.refresh();
+    }
 
     // The lists shrink (a generation deleted, an update applied): keep the pick on a row
     onUpdateRowsChanged: cursorU = Math.max(0, Math.min(updateRows.length - 1, cursorU))
