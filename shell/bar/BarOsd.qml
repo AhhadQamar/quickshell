@@ -40,39 +40,12 @@ RowLayout {
         }
     }
 
-    Component {
-        id: speaker
-
-        VolumeGlyph {
-            level: Audio.volume
-            muted: OsdState.dimmed
-        }
-    }
-
-    Component {
-        id: sun
-
-        BrightnessGlyph {
-            level: root.shownValue
-        }
-    }
-
-    Component {
-        id: bell
-
-        BellGlyph {
-            dnd: !OsdState.dimmed
-        }
-    }
-
-    Chip {
-        size: 24
-        active: !OsdState.dimmed
-        underline: false
+    OsdChip {
+        kind: OsdState.kind
+        level: root.shownValue
+        off: OsdState.dimmed
+        letter: OsdState.letter
         tint: root.tone
-        glyph: OsdState.kind === "volume" ? speaker : (OsdState.kind === "brightness" ? sun : (OsdState.kind === "dnd" ? bell : null))
-        icon: OsdState.kind === "mic" ? (OsdState.dimmed ? Icons.micOff : Icons.mic) : ""
-        text: OsdState.letter
     }
 
     BarRuler {

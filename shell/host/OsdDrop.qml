@@ -80,6 +80,7 @@ Item {
         x: Tokens.spaceXl
         y: Tokens.spaceLg
         kind: OsdState.kind
+        letter: OsdState.letter
         title: OsdState.title
         detail: OsdState.detail
         reading: OsdState.reading

@@ -23,6 +23,8 @@ Item {
     property bool dimmed: false
     // Volume past 100%: the colour says the meter has run out
     property bool over: false
+    // Caps and Num Lock: the letter in the chip
+    property string letter: ""
     readonly property color tone: dimmed ? Tokens.dim : (over ? Tokens.critical : Tokens.accent)
 
     function pulse(): void {
@@ -43,6 +45,13 @@ Item {
             Layout.fillWidth: true
             spacing: Tokens.spaceMd
 
+            OsdChip {
+                kind: root.kind
+                level: root.value
+                off: root.dimmed
+                letter: root.letter
+                tint: root.tone
+            }
             Caption {
                 text: root.title
                 color: Tokens.text
