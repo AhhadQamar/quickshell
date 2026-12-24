@@ -6,7 +6,7 @@ Hyprland binds call `qs ipc call <target> <function>`. The targets and what answ
 |---|---|---|
 | `downloads` | toggle open close add addx grab schedule whendone cancelaction usage pause resume | `host/DownloadsIpc.qml` |
 | `launcher` | toggle open close | surface `launcher` |
-| `quick` | toggle open close | surface `quick`: quick settings, also a middle click on the battery |
+| `quick` | toggle open close | surface `quick`: quick settings, also a click on the battery |
 | `powermenu` | toggle open close | surface `power` |
 | `clipboard` | toggle open close clear pin incognito | `host/ClipboardIpc.qml` |
 | `notifications` | toggle open close clear dnd dndfor unread | toasts are `standalone/Toasts.qml` |

@@ -84,7 +84,7 @@ One rule for the whole shell. Nothing is an exception.
 - Right click is the chip's quick action: volume mutes, Wi-Fi turns the radio on or off,
   Bluetooth turns the adapter on or off, the bell toggles do-not-disturb, the media chip
   plays or pauses.
-- Middle click is a second panel where a chip has one (Wi-Fi: Downloads, battery: Quick settings).
+- Middle click is a second panel where a chip has one (Wi-Fi: Downloads; the battery opens Quick settings on left or middle click).
 - Scroll adjusts a value where the chip has one (volume, music).
 - A chip with no panel or no quick action simply has no such click.
 
