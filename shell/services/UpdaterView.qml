@@ -1,0 +1,48 @@
+// What the updater panel says: the state for its status card and the notices under it.
+// Derived from services/Updater and UpdaterMeta; nothing here acts.
+pragma Singleton
+import QtQuick
+import Quickshell
+
+Singleton {
+    id: root
+
+    readonly property var up: Updater
+    readonly property var meta: UpdaterMeta
+
+    // What the status card says
+    readonly property string mode: up.error !== "" ? "failed" : (up.busy ? "busy" : (up.available ? "available" : (meta.rebootPending ? "reboot" : "ok")))
+    readonly property string headline: up.error !== "" ? "Something went wrong" : (up.busy ? up.summary : (up.available ? up.count + (up.count === 1 ? " input behind" : " inputs behind") : (meta.rebootPending ? "Restart to finish" : (up.lastChecked !== "" ? "Up to date" : "Not checked yet"))))
+    readonly property string subline: up.error !== "" ? up.error : up.busy ? "The Log tab shows the output" : (up.previewed ? up.upgraded + " upgraded  ·  " + up.added + " new  ·  " + up.removed + " removed" : (up.available ? "Preview to see which packages change" : (up.lastChecked !== "" ? "" : "Press R to check for updates")))
+    // Things to know, under the status card
+    readonly property var notices: {
+        const h = [];
+        if (meta.rebootPending)
+            h.push({
+                "text": "The running kernel is not the installed one.",
+                "action": "Reboot"
+            });
+        else if (meta.bootDiffers)
+            h.push({
+                "text": "The next boot differs from the system running now."
+            });
+        if (up.kernelChange)
+            h.push({
+                "text": "The preview has a new kernel."
+            });
+        if (meta.failedUnits > 0)
+            h.push({
+                "text": meta.failedUnits + " failed " + (meta.failedUnits === 1 ? "unit" : "units") + ": " + meta.failedNames.slice(0, 3).join(", "),
+                "bad": true
+            });
+        if (meta.dirtyFiles > 0)
+            h.push({
+                "text": meta.dirtyFiles + " uncommitted " + (meta.dirtyFiles === 1 ? "file" : "files") + " in the flake."
+            });
+        if (up.skipped !== "")
+            h.push({
+                "text": "Last scheduled check skipped: " + up.skipped + "."
+            });
+        return h;
+    }
+}

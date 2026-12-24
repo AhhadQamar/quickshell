@@ -170,7 +170,7 @@ Surface {
         }
 
         // The battery: a big number, the estimate and a bar
-        QuickCard {
+        Card {
             visible: !root.showHelp && Power.present
             reveal: root.reveal
 
@@ -223,7 +223,7 @@ Surface {
             }
         }
 
-        QuickCard {
+        Card {
             visible: !root.showHelp
             reveal: root.reveal
             at: 1
@@ -284,7 +284,7 @@ Surface {
             }
         }
 
-        QuickCard {
+        Card {
             visible: !root.showHelp
             reveal: root.reveal
             at: 2
@@ -319,7 +319,7 @@ Surface {
             }
         }
 
-        QuickCard {
+        Card {
             visible: !root.showHelp && Music.hasTrack
             reveal: root.reveal
             at: 3

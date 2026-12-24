@@ -47,23 +47,6 @@ Surface {
                 "tag": g.current ? "current" : (g.running ? "running" : ""),
                 "tone": g.current ? "ok" : ""
             }))
-    // Heads-up lines under the summary
-    readonly property var heads: {
-        const h = [];
-        if (meta.rebootPending)
-            h.push("Reboot needed: the running kernel is not the installed one.");
-        else if (meta.bootDiffers)
-            h.push("The next boot differs from the system running now.");
-        if (up.kernelChange)
-            h.push("The preview has a new kernel.");
-        if (meta.dirtyFiles > 0)
-            h.push(meta.dirtyFiles + " uncommitted " + (meta.dirtyFiles === 1 ? "file" : "files") + " in the flake.");
-        if (meta.failedUnits > 0)
-            h.push(meta.failedUnits + " failed " + (meta.failedUnits === 1 ? "unit" : "units") + ": " + meta.failedNames.slice(0, 3).join(", "));
-        if (up.skipped !== "")
-            h.push("Last scheduled check skipped: " + up.skipped + ".");
-        return h;
-    }
     readonly property var shortcuts: [
         {
             "k": ["R"],
@@ -226,8 +209,7 @@ Surface {
 
         PanelHeader {
             title: "System updates"
-            status: up.summary
-            statusColor: up.error !== "" ? Tokens.critical : (up.busy ? Tokens.accent : Tokens.dim)
+            status: up.lastChecked !== "" ? "Checked " + up.lastChecked : ""
             helpOn: root.showHelp
             onHelpToggled: root.showHelp = !root.showHelp
 
@@ -245,24 +227,14 @@ Surface {
             onPicked: i => root.tab = i
         }
 
-        // The ruler: how far a build is, or a quiet line (the Updates tab has its own, when idle)
-        Item {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 12
-            visible: root.tab !== 0 || up.busy || up.error !== ""
-
-            ProgressRule {
-                anchors.fill: parent
-                visible: up.busy && UpdaterProgress.progress >= 0
-                value: Math.max(0, UpdaterProgress.progress)
-            }
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
-                height: 1
-                color: up.error !== "" ? Qt.alpha(Tokens.critical, 0.6) : Tokens.outline
-                visible: !(up.busy && UpdaterProgress.progress >= 0)
-            }
+        // Always on Updates; elsewhere only while there is something to follow
+        UpHero {
+            visible: !root.showHelp && (root.tab === 0 || up.busy || up.error !== "")
+            reveal: root.reveal
+            mode: UpdaterView.mode
+            title: UpdaterView.headline
+            detail: UpdaterView.subline
+            progress: up.busy ? UpdaterProgress.progress : -1
         }
 
         ShortcutSheet {
@@ -277,58 +249,52 @@ Surface {
             Layout.fillHeight: true
             spacing: Tokens.spaceMd
 
-            // What is pending and how long it has been waiting, then the ruler of their ages
+            Repeater {
+                model: UpdaterView.notices
+
+                UpNotice {
+                    required property var modelData
+
+                    text: modelData.text
+                    bad: modelData.bad === true
+                    action: up.busy ? "" : (modelData.action ?? "")
+                    armed: up.armed === "reboot"
+                    onTriggered: root.action("reboot")
+                }
+            }
+            // How long each input has been waiting, then what would change
+            Card {
+                visible: root.updateRows.length > 0
+                reveal: root.reveal
+                at: 1
+                gap: Tokens.spaceMd
+
+                AgeRuler {
+                    Layout.fillWidth: true
+                    visible: up.available
+                    marks: up.changes.map(c => ({
+                                "days": c.days,
+                                "name": c.name
+                            }))
+                    selected: root.cursorU < up.changes.length ? root.cursorU : -1
+                    onPicked: index => root.cursorU = index
+                }
+                UpList {
+                    Layout.fillWidth: true
+                    // Fewer rows when notices take the room
+                    Layout.preferredHeight: Math.min(UpdaterView.notices.length > 1 ? 4 : 6, root.updateRows.length) * rowHeight
+                    rows: root.updateRows
+                    cursor: root.cursorU
+                    reveal: root.reveal
+                    onHoverIndex: index => root.cursorU = index
+                    onPicked: index => root.cursorU = index
+                }
+            }
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: Tokens.spaceSm
 
-                Label {
-                    Layout.fillWidth: true
-                    text: up.busy ? up.summary : (up.available ? up.count + (up.count === 1 ? " input behind" : " inputs behind") : "Up to date")
-                    font.pixelSize: Tokens.fsTitle
-                    font.weight: Font.DemiBold
-                }
-                Caption {
-                    text: up.previewed ? up.upgraded + " up  ·  " + up.added + " new  ·  " + up.removed + " gone" : (up.lastChecked !== "" ? "Checked " + up.lastChecked : "Not checked yet")
-                }
-            }
-            AgeRuler {
-                Layout.fillWidth: true
-                visible: up.available
-                marks: up.changes.map(c => ({
-                            "days": c.days,
-                            "name": c.name
-                        }))
-                selected: root.cursorU < up.changes.length ? root.cursorU : -1
-                onPicked: index => root.cursorU = index
-            }
-
-            Repeater {
-                model: root.heads
-
-                Label {
-                    required property string modelData
-
-                    Layout.fillWidth: true
-                    text: modelData
-                    wrapMode: Text.Wrap
-                    color: Tokens.dim
-                    font.pixelSize: Tokens.fsMeta
-                }
-            }
-            UpList {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(1, Math.min(7, root.updateRows.length)) * rowHeight
-                rows: root.updateRows
-                cursor: root.cursorU
-                reveal: root.reveal
-                empty: up.busy ? "" : (up.lastChecked !== "" ? "Nothing to update" : "Press R to check for updates.")
-                onHoverIndex: index => root.cursorU = index
-                onPicked: index => root.cursorU = index
-            }
-            UpActions {
-                Layout.alignment: Qt.AlignRight
-                actions: [
+                UpActions {
+                    actions: [
                     {
                         "id": "preview",
                         "label": "Preview",
@@ -338,28 +304,31 @@ Surface {
                         "id": "test",
                         "label": "Test",
                         "enabled": !up.busy
-                    },
+                    }
+                    ]
+                    onTriggered: id => root.action(id)
+                }
+                Item {
+                    Layout.fillWidth: true
+                }
+                UpActions {
+                    actions: [
                     {
                         "id": "boot",
-                        "label": "Boot",
+                        "label": "On next boot",
                         "enabled": !up.busy,
                         "armed": up.armed === "boot"
                     },
                     {
                         "id": "apply",
-                        "label": "Apply",
+                        "label": "Apply now",
                         "kind": "primary",
                         "enabled": !up.busy,
                         "armed": up.armed === "apply"
-                    },
-                    {
-                        "id": "reboot",
-                        "label": "Reboot",
-                        "enabled": meta.rebootPending && !up.busy,
-                        "armed": up.armed === "reboot"
                     }
-                ]
-                onTriggered: id => root.action(id)
+                    ]
+                    onTriggered: id => root.action(id)
+                }
             }
         }
 
@@ -370,26 +339,26 @@ Surface {
             Layout.fillHeight: true
             spacing: Tokens.spaceMd
 
-            UpList {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(1, Math.min(8, root.genRows.length)) * rowHeight
-                rows: root.genRows
-                cursor: root.cursorG
+            Card {
                 reveal: root.reveal
-                empty: "No generations found."
-                onHoverIndex: index => root.cursorG = index
-                onPicked: index => root.cursorG = index
+                at: 1
+
+                UpList {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.max(1, Math.min(8, root.genRows.length)) * rowHeight
+                    rows: root.genRows
+                    cursor: root.cursorG
+                    reveal: root.reveal
+                    empty: "No generations found."
+                    onHoverIndex: index => root.cursorG = index
+                    onPicked: index => root.cursorG = index
+                }
             }
-            UpActions {
-                Layout.alignment: Qt.AlignRight
-                actions: [
-                    {
-                        "id": "switchto",
-                        "label": "Switch to",
-                        "kind": "primary",
-                        "enabled": !up.busy && !!root.genPick() && !root.genPick().current,
-                        "armed": !!root.genPick() && up.armed === "roll:" + root.genPick().id
-                    },
+            RowLayout {
+                Layout.fillWidth: true
+
+                UpActions {
+                    actions: [
                     {
                         "id": "delete",
                         "label": "Delete",
@@ -398,18 +367,34 @@ Surface {
                     },
                     {
                         "id": "older",
-                        "label": "Remove older than " + Config.generationKeepDays + " days",
+                        "label": "Delete over " + Config.generationKeepDays + " days old",
                         "enabled": !up.busy && meta.removable > 0,
                         "armed": up.armed === "clean"
                     },
                     {
                         "id": "all",
-                        "label": "Delete all but current",
+                        "label": "Delete all old",
                         "enabled": !up.busy && meta.removable > 0,
                         "armed": up.armed === "all"
                     }
-                ]
-                onTriggered: id => root.action(id)
+                    ]
+                    onTriggered: id => root.action(id)
+                }
+                Item {
+                    Layout.fillWidth: true
+                }
+                UpActions {
+                    actions: [
+                    {
+                        "id": "switchto",
+                        "label": "Switch to",
+                        "kind": "primary",
+                        "enabled": !up.busy && !!root.genPick() && !root.genPick().current,
+                        "armed": !!root.genPick() && up.armed === "roll:" + root.genPick().id
+                    }
+                    ]
+                    onTriggered: id => root.action(id)
+                }
             }
         }
 
@@ -420,10 +405,16 @@ Surface {
             Layout.fillHeight: true
             spacing: Tokens.spaceMd
 
-            UpLog {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 300
-                lines: up.logLines
+            Card {
+                reveal: root.reveal
+                at: 1
+
+                UpLog {
+                    Layout.fillWidth: true
+                    Layout.margins: Tokens.spaceSm
+                    Layout.preferredHeight: 300
+                    lines: up.logLines
+                }
             }
             UpActions {
                 Layout.alignment: Qt.AlignRight

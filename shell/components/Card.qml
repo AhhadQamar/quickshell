@@ -1,4 +1,4 @@
-// A soft card that groups related controls in quick settings. It is as tall as what is
+// A soft card that groups related controls in a panel. It is as tall as what is
 // put in it, and fades up as the panel grows (`at` staggers one card after another).
 import QtQuick
 import QtQuick.Layouts
