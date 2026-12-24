@@ -69,7 +69,9 @@ Item {
                 root.shownValue = OsdState.isLevel ? OsdState.value : 1 - OsdState.value;
                 root.snap = false;
             }
-            root.shownValue = OsdState.value;
+            // Bound, not copied: this runs from the change's own signal, so `value` may
+            // not have caught up yet
+            root.shownValue = Qt.binding(() => OsdState.value);
             pill.pulse();
         }
     }
