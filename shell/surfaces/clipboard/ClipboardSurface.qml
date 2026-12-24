@@ -39,7 +39,7 @@ Surface {
         },
         {
             "k": ["Ctrl", "Space"],
-            "d": "Tick a row (Ctrl+Shift+A: all)"
+            "d": "Tick a row, or right click (Ctrl+Shift+A: all)"
         },
         {
             "k": ["Del"],
@@ -123,8 +123,8 @@ Surface {
     kind: "stage"
     modal: true
     preferredWidth: 720
-    preferredHeight: Tokens.panelPad * 2 + ruler.implicitHeight + Tokens.spaceMd + Tokens.searchH + Tokens.spaceMd + 24 + Tokens.spaceLg + bodyH
-    readonly property int bodyH: 300
+    preferredHeight: Tokens.panelPad * 2 + header.implicitHeight + Tokens.spaceMd + ruler.implicitHeight + Tokens.spaceMd + Tokens.searchH + Tokens.spaceMd + 24 + Tokens.spaceLg + bodyH
+    readonly property int bodyH: 340
     focusItem: search.field
 
     function pick(i: int): void {
@@ -255,6 +255,17 @@ Surface {
         anchors.margins: Tokens.panelPad
         spacing: 0
 
+        PanelHeader {
+            id: header
+
+            Layout.bottomMargin: Tokens.spaceMd
+            title: "Clipboard"
+            status: ClipboardState.paused ? "Private" : ""
+            statusColor: Tokens.accent
+            helpOn: root.showHelp
+            onHelpToggled: root.showHelp = !root.showHelp
+        }
+
         // How far the search narrowed the history, and where the cursor is in it
         BarRuler {
             id: ruler
@@ -275,25 +286,14 @@ Surface {
             }
         }
 
-        RowLayout {
+        SearchPill {
+            id: search
+
             Layout.fillWidth: true
-            spacing: Tokens.spaceLg
-
-            SearchPill {
-                id: search
-
-                Layout.fillWidth: true
-                led: true
-                placeholder: ClipboardState.paused ? "Private: new copies are not kept" : "Search what you copied"
-                trailing: root.shown.length + " / " + root.total
-                onKeyPressed: event => root.keyed(event)
-            }
-            Chip {
-                size: 26
-                text: "?"
-                active: root.showHelp
-                onClicked: root.showHelp = !root.showHelp
-            }
+            led: true
+            placeholder: ClipboardState.paused ? "Private: new copies are not kept" : "Search what you copied"
+            trailing: root.shown.length + " / " + root.total
+            onKeyPressed: event => root.keyed(event)
         }
 
         // The filters, and the two switches at the right end
@@ -334,13 +334,33 @@ Surface {
                     }
                 }
 
+                // The two wells the list and the entry rest in
+                Rectangle {
+                    width: history.width + 2 * Tokens.spaceSm
+                    height: parent.height
+                    radius: Tokens.rowR
+                    color: Tokens.well
+                    border.width: 1
+                    border.color: Tokens.outline
+                }
+                Rectangle {
+                    anchors.fill: detail
+                    anchors.margins: -Tokens.spaceMd
+                    visible: detail.visible
+                    radius: Tokens.rowR
+                    color: Tokens.well
+                    border.width: 1
+                    border.color: Tokens.outline
+                }
+
                 SelectList {
                     id: history
 
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    width: 316
+                    anchors.margins: Tokens.spaceSm
+                    width: 312
                     rowHeight: 42
                     model: rows
                     cursor: root.cursor
@@ -356,6 +376,12 @@ Surface {
 
                         onClicked: ClipboardActions.copyEntry(entry, false)
 
+                        // Right click ticks the row for joining
+                        TapHandler {
+                            acceptedButtons: Qt.RightButton
+                            onTapped: root.tick(row.entry)
+                        }
+
                         ClipRow {
                             kind: row.entry.kind
                             lit: row.current
@@ -369,65 +395,35 @@ Surface {
                     }
                 }
 
-                FadeRule {
-                    anchors.left: history.right
-                    anchors.leftMargin: Tokens.spaceXl
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                }
+                ClipDetail {
+                    id: detail
 
-                // The entry in full, and what can be done with it
-                ColumnLayout {
                     anchors.left: history.right
-                    anchors.leftMargin: Tokens.spaceXl * 2
+                    anchors.leftMargin: Tokens.spaceXl + Tokens.spaceSm
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    spacing: Tokens.spaceMd
+                    anchors.topMargin: Tokens.spaceMd
+                    anchors.rightMargin: Tokens.spaceMd
+                    anchors.bottomMargin: Tokens.spaceMd
                     visible: root.cur !== null
-
-                    EntryPreview {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        kind: root.cur ? root.cur.kind : "text"
-                        text: root.fullText
-                        image: ClipboardState.thumbUrl(root.cur)
-                        revealed: root.revealed
-                        notations: root.cur && root.cur.kind === "color" ? [ClipText.colorAs("rgb", root.fullText), ClipText.colorAs("hsl", root.fullText)] : []
-                    }
-                    Caption {
-                        Layout.fillWidth: true
-                        text: root.curMeta
-                        elide: Text.ElideRight
-                    }
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Tokens.spaceSm
-                        visible: root.curActions.length > 0 || root.canPin
-
-                        Repeater {
-                            model: root.curActions
-
-                            delegate: Pill {
-                                required property var modelData
-
-                                text: modelData.label
-                                onClicked: ClipboardActions.runAction(modelData.id, root.cur)
-                            }
-                        }
-                        // Kept for good, outside the history's size limit
-                        Pill {
-                            visible: root.canPin
-                            text: ClipboardState.isPinned(root.cur) ? "Unpin" : "Pin"
-                            active: ClipboardState.isPinned(root.cur)
-                            onClicked: root.togglePin()
-                        }
-                    }
-                    Caption {
-                        Layout.fillWidth: true
-                        text: ClipboardState.note !== "" ? ClipboardState.note : (root.tickedCount > 0 ? "↵  Join " + root.tickedCount + " into one" : "↵  Copy      ⇧↵  Paste")
-                        color: ClipboardState.note !== "" && ClipboardState.noteIsError ? Tokens.critical : (ClipboardState.note !== "" ? Tokens.accent : Tokens.dim)
-                    }
+                    kind: root.cur ? root.cur.kind : "text"
+                    text: root.fullText
+                    image: ClipboardState.thumbUrl(root.cur)
+                    revealed: root.revealed
+                    notations: root.cur && root.cur.kind === "color" ? [ClipText.colorAs("rgb", root.fullText), ClipText.colorAs("hsl", root.fullText)] : []
+                    meta: root.curMeta
+                    actions: root.curActions
+                    canPin: root.canPin
+                    pinned: root.cur !== null && ClipboardState.isPinned(root.cur)
+                    ticked: root.tickedCount
+                    note: ClipboardState.note
+                    noteBad: ClipboardState.noteIsError
+                    onPicked: id => ClipboardActions.runAction(id, root.cur)
+                    onPinPressed: root.togglePin()
+                    onCopyPressed: root.copyCurrent(false)
+                    onPastePressed: root.copyCurrent(true)
+                    onRemovePressed: root.remove()
                 }
             }
 
