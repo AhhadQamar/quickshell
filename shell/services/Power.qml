@@ -15,4 +15,6 @@ Singleton {
     }
     readonly property int percent: Math.round(level * 100)
     readonly property bool charging: device ? device.state === UPowerDeviceState.Charging : false
+    // Seconds to empty, or to full while charging; 0 when UPower has no estimate
+    readonly property real timeLeft: (charging ? device?.timeToFull : device?.timeToEmpty) ?? 0
 }

@@ -1,6 +1,6 @@
-// Quick settings, a tab under the battery chip: four switches, volume and brightness,
-// and what is playing. Each switch also leads to its full panel.
-// Keyboard: the cursor walks tiles 0..3, then volume (4), brightness (5) and music (6).
+// Quick settings, a tab under the battery chip: the battery first, then four quiet switch
+// rows, volume and brightness, and what is playing. Each switch leads to its full panel.
+// Keyboard: the cursor walks rows 0..3, then volume (4), brightness (5) and music (6).
 import QtQuick
 import QtQuick.Layouts
 import qs.core
@@ -15,12 +15,21 @@ Surface {
     property int cursor: 0
     // The panel each tile leads to
     readonly property var panels: ["network", "bluetooth", "notifications", "nightlight"]
-    // The rows below the tiles that exist right now
-    readonly property var rows: [4].concat(Brightness.available ? [5] : [], Music.hasTrack ? [6] : [])
+    // Every row that exists right now, top to bottom
+    readonly property var rows: [0, 1, 2, 3, 4].concat(Brightness.available ? [5] : [], Music.hasTrack ? [6] : [])
+
+    // "3 h 10 min left", or "" while UPower has no estimate
+    readonly property string estimate: {
+        const m = Math.round(Power.timeLeft / 60);
+        if (m <= 0)
+            return Power.charging ? "Charging" : "";
+        const span = (m >= 60 ? Math.floor(m / 60) + " h " : "") + m % 60 + " min";
+        return span + (Power.charging ? " to full" : " left");
+    }
 
     readonly property var shortcuts: [
         Nav.rowUpDown("Move"),
-        Nav.rowLeftRight("Move, or change a level"),
+        Nav.rowLeftRight("Change a level or track"),
         {
             "k": ["↵"],
             "d": "Switch, mute or play / pause"
@@ -55,45 +64,30 @@ Surface {
         SurfaceState.openAt(name, SurfaceState.anchorX);
     }
 
-    function vertical(step: int): void {
-        if (cursor < 4 && cursor + 2 * step >= 0 && cursor + 2 * step < 4) {
-            cursor += 2 * step;
-        } else if (cursor < 4) {
-            if (step > 0)
-                cursor = rows[0];
-        } else {
-            const i = rows.indexOf(cursor) + step;
-            cursor = i < 0 ? 2 : rows[Math.min(i, rows.length - 1)];
-        }
+    function walk(step: int): void {
+        cursor = rows[(rows.indexOf(cursor) + step + rows.length) % rows.length];
     }
 
     function horizontal(step: int): void {
-        if (cursor < 4)
-            cursor = cursor - cursor % 2 + (step > 0 ? 1 : 0);
-        else if (cursor === 4)
+        if (cursor === 4)
             Audio.nudge(step);
         else if (cursor === 5)
             Brightness.step(step * 5);
-        else if (step > 0)
+        else if (cursor === 6 && step > 0)
             Music.next();
-        else
+        else if (cursor === 6)
             Music.prev();
-    }
-
-    function walk(step: int): void {
-        const all = [0, 1, 2, 3].concat(rows);
-        cursor = all[(all.indexOf(cursor) + step + all.length) % all.length];
     }
 
     title: "Quick settings"
     kind: "tab"
     modal: true
-    preferredWidth: 320
-    preferredHeight: col.implicitHeight + 28
+    preferredWidth: 340
+    preferredHeight: col.implicitHeight + 2 * Tokens.spaceLg + 4
 
     // The radio's state is only read on demand
     Component.onCompleted: WifiState.refresh()
-    onRowsChanged: if (cursor >= 4 && rows.indexOf(cursor) < 0)
+    onRowsChanged: if (rows.indexOf(cursor) < 0)
         cursor = 4
 
     Keys.onPressed: event => {
@@ -102,18 +96,14 @@ Surface {
             root.showHelp = !root.showHelp;
         else if (root.showHelp)
             return;
-        else if (intent === "up")
-            vertical(-1);
-        else if (intent === "down")
-            vertical(1);
+        else if (intent === "up" || intent === "prev")
+            walk(-1);
+        else if (intent === "down" || intent === "next")
+            walk(1);
         else if (intent === "left")
             horizontal(-1);
         else if (intent === "right")
             horizontal(1);
-        else if (intent === "next")
-            walk(1);
-        else if (intent === "prev")
-            walk(-1);
         else if (intent === "accept")
             toggle(cursor);
         else if (Nav.plain(event) && event.key === Qt.Key_O)
@@ -169,33 +159,76 @@ Surface {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.leftMargin: Tokens.spaceXl
-        anchors.rightMargin: Tokens.spaceXl
+        anchors.leftMargin: Tokens.spaceLg
+        anchors.rightMargin: Tokens.spaceLg
         anchors.topMargin: Tokens.spaceLg + 2
         spacing: Tokens.spaceMd
-
-        PanelHeader {
-            title: "Quick settings"
-            status: Power.present ? Power.percent + "%" + (Power.charging ? " charging" : "") : ""
-            helpOn: root.showHelp
-            onHelpToggled: root.showHelp = !root.showHelp
-        }
 
         ShortcutSheet {
             visible: root.showHelp
             shortcuts: root.shortcuts
         }
 
-        GridLayout {
-            Layout.fillWidth: true
-            visible: !root.showHelp
-            columns: 2
-            columnSpacing: Tokens.spaceMd
-            rowSpacing: Tokens.spaceMd
-            uniformCellWidths: true
+        // The battery: a big number, the estimate and a bar
+        QuickCard {
+            visible: !root.showHelp && Power.present
+            reveal: root.reveal
 
-            QuickTile {
+            RowLayout {
                 Layout.fillWidth: true
+                Layout.leftMargin: Tokens.spaceSm
+                Layout.rightMargin: Tokens.spaceSm
+
+                Label {
+                    Layout.fillWidth: true
+                    text: Power.percent + "%"
+                    font.pixelSize: Tokens.fsDisplay
+                    font.weight: Font.DemiBold
+                }
+                ColumnLayout {
+                    spacing: 0
+
+                    Caption {
+                        Layout.alignment: Qt.AlignRight
+                        text: Power.charging ? "Charging" : "Battery"
+                        color: Power.charging ? Tokens.accent : Tokens.dim
+                    }
+                    Label {
+                        Layout.alignment: Qt.AlignRight
+                        text: root.estimate
+                        font.pixelSize: Tokens.fsMeta
+                    }
+                }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.margins: Tokens.spaceSm
+                implicitHeight: 6
+                radius: 3
+                color: Tokens.strongFill
+
+                Rectangle {
+                    width: parent.width * Power.level
+                    height: parent.height
+                    radius: parent.radius
+                    color: !Power.charging && Power.percent <= 15 ? Tokens.critical : Tokens.accent
+
+                    Behavior on width {
+                        NumberAnimation {
+                            duration: Tokens.moveMs
+                            easing.type: Tokens.easeMove
+                        }
+                    }
+                }
+            }
+        }
+
+        QuickCard {
+            visible: !root.showHelp
+            reveal: root.reveal
+            at: 1
+
+            QuickRow {
                 title: "Wi-Fi"
                 on: WifiState.radioOn
                 detail: !on ? "Off" : (Network.kind === "wifi" ? Network.label : "On")
@@ -210,8 +243,7 @@ Surface {
                     }
                 }
             }
-            QuickTile {
-                Layout.fillWidth: true
+            QuickRow {
                 title: "Bluetooth"
                 on: BluetoothState.powered
                 detail: !on ? "Off" : (BluetoothState.connected ? BluetoothState.linked[0].name : "On")
@@ -226,8 +258,7 @@ Surface {
                     }
                 }
             }
-            QuickTile {
-                Layout.fillWidth: true
+            QuickRow {
                 title: "Do not disturb"
                 on: NotificationServer.doNotDisturb
                 detail: on ? "On" : "Off"
@@ -241,81 +272,92 @@ Surface {
                     }
                 }
             }
-            QuickTile {
-                Layout.fillWidth: true
+            QuickRow {
                 title: "Night light"
                 on: NightLight.filterOn
                 detail: on ? NightLight.temperature + " K" : "Off"
-                icon: Icons.night
                 cursor: root.cursor === 3
                 onToggled: root.toggle(3)
                 onOpened: root.openPanel(3)
                 onHovered: root.cursor = 3
+                icon: Icons.night
             }
         }
 
-        Level {
+        QuickCard {
             visible: !root.showHelp
-            glyph: Component {
-                VolumeGlyph {
-                    level: Audio.volume
-                    muted: Audio.muted
+            reveal: root.reveal
+            at: 2
+            gap: Tokens.spaceMd
+
+            Level {
+                glyph: Component {
+                    VolumeGlyph {
+                        level: Audio.volume
+                        muted: Audio.muted
+                    }
                 }
+                value: Audio.volume
+                shown: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
+                cursor: root.cursor === 4
+                onPicked: Audio.toggleMute()
+                onMoved: v => Audio.set(v)
             }
-            value: Audio.volume
-            shown: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
-            cursor: root.cursor === 4
-            onPicked: Audio.toggleMute()
-            onMoved: v => Audio.set(v)
-        }
-        Level {
-            visible: !root.showHelp && Brightness.available
-            icon: Icons.brightness
-            from: 1
-            to: 100
-            value: Brightness.percent
-            shown: Brightness.percent + "%"
-            cursor: root.cursor === 5
-            onMoved: v => Brightness.set(v)
+            Level {
+                visible: Brightness.available
+                icon: Icons.brightness
+                from: 1
+                to: 100
+                value: Brightness.percent
+                shown: Brightness.percent + "%"
+                cursor: root.cursor === 5
+                onMoved: v => Brightness.set(v)
+            }
         }
 
-        RowLayout {
-            Layout.fillWidth: true
+        QuickCard {
             visible: !root.showHelp && Music.hasTrack
-            spacing: Tokens.spaceSm
+            reveal: root.reveal
+            at: 3
 
-            ColumnLayout {
+            RowLayout {
                 Layout.fillWidth: true
-                spacing: 0
+                Layout.leftMargin: Tokens.spaceSm
+                spacing: Tokens.spaceSm
 
-                TextLink {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    maxWidth: 190
-                    plain: true
-                    text: Music.title
-                    onClicked: root.openPanel(6)
+                    spacing: 0
+
+                    TextLink {
+                        Layout.fillWidth: true
+                        maxWidth: 190
+                        plain: true
+                        text: Music.title
+                        onClicked: root.openPanel(6)
+                    }
+                    Caption {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: Music.artist
+                    }
                 }
-                Caption {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: Music.artist
+                Chip {
+                    size: 26
+                    icon: Icons.prev
+                    onClicked: Music.prev()
                 }
-            }
-            Chip {
-                size: 26
-                icon: Icons.prev
-                onClicked: Music.prev()
-            }
-            Chip {
-                size: 26
-                icon: Music.playing ? Icons.pause : Icons.play
-                active: root.cursor === 6
-                onClicked: Music.playPause()
-            }
-            Chip {
-                size: 26
-                icon: Icons.next
-                onClicked: Music.next()
+                Chip {
+                    size: 26
+                    icon: Music.playing ? Icons.pause : Icons.play
+                    active: root.cursor === 6
+                    onClicked: Music.playPause()
+                }
+                Chip {
+                    size: 26
+                    icon: Icons.next
+                    onClicked: Music.next()
+                }
             }
         }
     }
