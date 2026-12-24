@@ -305,7 +305,11 @@ Surface {
             }
             Level {
                 visible: Brightness.available
-                icon: Icons.brightness
+                glyph: Component {
+                    BrightnessGlyph {
+                        level: Brightness.percent / 100
+                    }
+                }
                 from: 1
                 to: 100
                 value: Brightness.percent

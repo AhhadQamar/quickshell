@@ -50,6 +50,14 @@ RowLayout {
     }
 
     Component {
+        id: sun
+
+        BrightnessGlyph {
+            level: root.shownValue
+        }
+    }
+
+    Component {
         id: bell
 
         BellGlyph {
@@ -62,8 +70,8 @@ RowLayout {
         active: !OsdState.dimmed
         underline: false
         tint: root.tone
-        glyph: OsdState.kind === "volume" ? speaker : (OsdState.kind === "dnd" ? bell : null)
-        icon: OsdState.kind === "brightness" ? Icons.brightness : (OsdState.kind === "mic" ? (OsdState.dimmed ? Icons.micOff : Icons.mic) : "")
+        glyph: OsdState.kind === "volume" ? speaker : (OsdState.kind === "brightness" ? sun : (OsdState.kind === "dnd" ? bell : null))
+        icon: OsdState.kind === "mic" ? (OsdState.dimmed ? Icons.micOff : Icons.mic) : ""
         text: OsdState.letter
     }
 
