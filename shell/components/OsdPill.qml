@@ -31,7 +31,7 @@ Item {
         kick.restart();
     }
 
-    implicitWidth: 300
+    implicitWidth: 320
     implicitHeight: col.implicitHeight
 
     ColumnLayout {
@@ -39,37 +39,51 @@ Item {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        spacing: Tokens.spaceMd
+        spacing: Tokens.spaceLg
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: Tokens.spaceMd
+            spacing: Tokens.spaceLg
 
             OsdChip {
+                size: 36
                 kind: root.kind
                 level: root.value
                 off: root.dimmed
                 letter: root.letter
                 tint: root.tone
             }
-            Caption {
-                text: root.title
-                color: Tokens.text
-            }
-            Label {
+            // The name over the device; alone, it sits in the middle of the chip
+            ColumnLayout {
                 Layout.fillWidth: true
-                text: root.detail
-                color: Tokens.dim
-                font.pixelSize: Tokens.fsMeta
-                elide: Text.ElideRight
+                spacing: 1
+
+                Label {
+                    Layout.fillWidth: true
+                    text: root.title
+                    elide: Text.ElideRight
+                    font.pixelSize: Tokens.fsLg
+                    font.weight: Font.DemiBold
+                }
+                Label {
+                    Layout.fillWidth: true
+                    visible: root.detail !== ""
+                    text: root.detail
+                    color: Tokens.dim
+                    font.pixelSize: Tokens.fsMeta
+                    elide: Text.ElideRight
+                }
             }
             Label {
                 id: number
 
                 text: root.reading
                 color: root.dimmed ? Tokens.dim : (root.over ? Tokens.critical : Tokens.text)
-                font.pixelSize: Tokens.fsTitle
+                font.pixelSize: Tokens.fsHero
                 font.weight: Font.DemiBold
+                font.features: {
+                    "tnum": 1
+                }
                 transformOrigin: Item.Right
             }
         }
@@ -80,7 +94,7 @@ Item {
             flat: true
             inset: 1
             glide: false
-            tall: 1.8
+            tall: 2.2
             fillStrength: 1
             tint: root.tone
             fillX: root.value > 0 ? Math.min(1, root.value) * width : -1
@@ -94,7 +108,7 @@ Item {
         NumberAnimation {
             target: number
             property: "scale"
-            to: 1.14
+            to: 1.1
             duration: Tokens.pressMs
         }
         NumberAnimation {
