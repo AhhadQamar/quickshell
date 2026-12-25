@@ -49,6 +49,10 @@ Surface {
             "d": "A random wallpaper"
         },
         {
+            "k": ["Home", "End"],
+            "d": "First, last (empty search)"
+        },
+        {
             "k": ["?"],
             "d": "Show or hide these keys (empty search)"
         },
@@ -129,10 +133,11 @@ Surface {
             helpOn: root.showHelp
             onHelpToggled: root.showHelp = !root.showHelp
 
-            Pill {
+            GlassTabs {
                 anchors.verticalCenter: parent.verticalCenter
-                text: Wallpapers.gridView ? "Deck" : "Grid"
-                onClicked: Wallpapers.gridView = !Wallpapers.gridView
+                labels: ["Deck", "Grid"]
+                selected: Wallpapers.gridView ? 1 : 0
+                onPicked: i => Wallpapers.gridView = i === 1
             }
             Pill {
                 anchors.verticalCenter: parent.verticalCenter
@@ -157,6 +162,10 @@ Surface {
                         Wallpapers.gridView = !Wallpapers.gridView;
                     else if (ctrl && event.key === Qt.Key_R)
                         root.random();
+                    else if (search.text === "" && event.key === Qt.Key_Home)
+                        root.cursor = 0;
+                    else if (search.text === "" && event.key === Qt.Key_End)
+                        root.cursor = Math.max(0, root.shown.length - 1);
                     else if (intent === "left" || intent === "prev")
                         root.move(-1);
                     else if (intent === "right" || intent === "next")
@@ -204,19 +213,36 @@ Surface {
 
                     WallGrid {
                         anchors.fill: parent
-                        visible: Wallpapers.gridView
+                        // The two views fade into each other
+                        opacity: Wallpapers.gridView ? 1 : 0
+                        visible: opacity > 0.01
+                        enabled: Wallpapers.gridView
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Tokens.baseMs
+                            }
+                        }
                         entries: root.shown
                         cursor: root.cursor
                         currentPath: Wallpapers.currentPath
                         onPicked: index => root.cursor = index
                         onApplied: index => root.choose(index)
+                        titleOf: path => Wallpapers.nameOf(path)
                     }
                     WallDeck {
                         id: deck
 
                         anchors.fill: parent
-                        visible: !Wallpapers.gridView
+                        opacity: Wallpapers.gridView ? 0 : 1
+                        visible: opacity > 0.01
+                        enabled: !Wallpapers.gridView
 
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Tokens.baseMs
+                            }
+                        }
                         cardW: Math.round(root.contentW * 0.62)
                         model: root.shown
                         cursor: root.cursor
@@ -251,7 +277,7 @@ Surface {
                             id: nameLabel
 
                             width: Math.min(implicitWidth, info.width)
-                            text: root.selected ? root.selected.path.split("/").pop().replace(/\.[^.]+$/, "") : ""
+                            text: root.selected ? Wallpapers.nameOf(root.selected.path) : ""
                             elide: Text.ElideMiddle
                             font.pixelSize: Tokens.fsReadoutSm
                             font.weight: Font.Light

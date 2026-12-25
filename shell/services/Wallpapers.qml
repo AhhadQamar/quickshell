@@ -26,6 +26,12 @@ Singleton {
             scanner.running = true;
     }
 
+    // A file name as a title: no folder or extension, spaces for dashes and underscores
+    function nameOf(path: string): string {
+        const name = path.split("/").pop().replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+        return name.charAt(0).toUpperCase() + name.slice(1);
+    }
+
     function apply(entry): void {
         if (!entry)
             return;

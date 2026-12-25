@@ -10,6 +10,8 @@ GridView {
     property var entries: []
     property int cursor: 0
     property string currentPath: ""
+    // A path as a title, given by the owner
+    property var titleOf: path => ""
     readonly property int columns: 4
 
     signal picked(int index)
@@ -70,6 +72,42 @@ GridView {
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: 320
                 sourceSize.height: 200
+            }
+            // Its name, on the picked or hovered tile
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: Math.round(parent.height * 0.45)
+                opacity: cell.current || hover.hovered ? 1 : 0
+
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0
+                        color: "transparent"
+                    }
+                    GradientStop {
+                        position: 1
+                        color: Qt.alpha(Matugen.background, 0.9)
+                    }
+                }
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.fadeMs
+                    }
+                }
+
+                Label {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: Tokens.spaceMd
+                    text: root.titleOf(cell.modelData.path)
+                    elide: Text.ElideRight
+                    font.pixelSize: Tokens.fsMeta
+                    font.weight: Font.DemiBold
+                }
             }
             // The one in use
             Rectangle {
