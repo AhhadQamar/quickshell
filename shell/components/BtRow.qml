@@ -50,9 +50,11 @@ PanelRow {
             visible: root.detail === "Pair"
             text: root.detail
         }
-        Led {
+        CheckGlyph {
+            Layout.preferredWidth: 14
+            Layout.preferredHeight: 14
             visible: root.connected && !root.busy
-            on: true
+            color: Tokens.accent
         }
     }
 

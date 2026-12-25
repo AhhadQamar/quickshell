@@ -232,38 +232,42 @@ Surface {
                 }
             }
 
-            // Wi-Fi is off: one message, and the one thing to do about it
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: root.offH
+            Card {
                 visible: !WifiState.radioOn
-                spacing: Tokens.spaceMd
+                reveal: root.reveal
 
-                Item {
-                    Layout.fillHeight: true
-                }
-                Label {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "Wi-Fi is off"
-                    color: Tokens.dim
-                    font.pixelSize: Tokens.fsTitle
-                    font.weight: Font.DemiBold
-                }
-                Label {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "Turn it on to see the networks around you"
-                    color: Tokens.dim
-                    font.pixelSize: Tokens.fsMeta
-                }
-                Pill {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: WifiState.working ? "Turning on…" : "Turn on"
-                    active: true
-                    enabled: !WifiState.working
-                    onClicked: WifiState.toggleRadio()
-                }
-                Item {
-                    Layout.fillHeight: true
+                // Wi-Fi is off: one message, and the one thing to do about it
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: root.offH
+                    spacing: Tokens.spaceMd
+
+                    Item {
+                        Layout.fillHeight: true
+                    }
+                    Label {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: "Wi-Fi is off"
+                        color: Tokens.dim
+                        font.pixelSize: Tokens.fsTitle
+                        font.weight: Font.DemiBold
+                    }
+                    Label {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: "Turn it on to see the networks around you"
+                        color: Tokens.dim
+                        font.pixelSize: Tokens.fsMeta
+                    }
+                    Pill {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: WifiState.working ? "Turning on…" : "Turn on"
+                        active: true
+                        enabled: !WifiState.working
+                        onClicked: WifiState.toggleRadio()
+                    }
+                    Item {
+                        Layout.fillHeight: true
+                    }
                 }
             }
 
@@ -302,6 +306,7 @@ Surface {
                     cursor: root.cursor
                     reveal: root.reveal
                     onHoverIndex: index => root.chosen = root.list[index].ssid
+                    highlight: WashHighlight {}
 
                     delegate: NetRow {
                         required property var modelData
@@ -314,19 +319,7 @@ Surface {
                     }
                 }
 
-                // Nothing to list: say why
-                Label {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 56
-                    visible: WifiState.radioOn && !root.showList
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: WifiState.scanning ? "Scanning…" : (root.current ? "No other networks" : "No networks found")
-                    color: Tokens.dim
-                }
-            }
-
-            Card {
+                Card {
                 visible: WifiState.asking !== ""
                 gap: Tokens.spaceSm
 
@@ -378,6 +371,18 @@ Surface {
                             enabled: pw.text !== "" && !WifiState.working
                             onClicked: root.submit()
                         }
+                    }
+                }
+
+                // Nothing to list: say why
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 56
+                        visible: WifiState.radioOn && !root.showList
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        text: WifiState.scanning ? "Scanning…" : (root.current ? "No other networks" : "No networks found")
+                        color: Tokens.dim
                     }
                 }
             }

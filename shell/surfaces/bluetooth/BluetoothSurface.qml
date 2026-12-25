@@ -55,6 +55,10 @@ Surface {
             "d": "Disconnect everything"
         },
         {
+            "k": ["T"],
+            "d": "Trust the connected device, or stop"
+        },
+        {
             "k": ["P"],
             "d": "Bluetooth on or off"
         },
@@ -141,6 +145,9 @@ Surface {
             BluetoothState.toggleScan();
         } else if (event.key === Qt.Key_D) {
             BluetoothState.dropAll();
+        } else if (event.key === Qt.Key_T) {
+            if (heroDevice && heroDevice.paired)
+                heroDevice.trusted = !heroDevice.trusted;
         } else if (event.key === Qt.Key_P) {
             BluetoothState.toggle();
         } else if (event.key === Qt.Key_F) {
@@ -253,27 +260,57 @@ Surface {
                         }
                     }
                 }
+                // Whether it may reconnect by itself
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Tokens.spaceSm
+                    Layout.rightMargin: Tokens.spaceSm
+                    visible: root.heroDevice?.paired ?? false
+                    spacing: Tokens.spaceMd
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+
+                        Label {
+                            text: "Trusted"
+                        }
+                        Caption {
+                            Layout.fillWidth: true
+                            text: "May reconnect by itself"
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Toggle {
+                        on: root.heroDevice?.trusted ?? false
+                        onClicked: if (root.heroDevice)
+                            root.heroDevice.trusted = !root.heroDevice.trusted
+                    }
+                }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Tokens.spaceMd
 
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                    Pill {
-                        visible: BluetoothState.linked.length > 1
-                        text: "Disconnect all"
-                        onClicked: BluetoothState.dropAll()
-                    }
-                    Pill {
+                    TextButton {
+                        compact: true
                         visible: root.heroDevice?.paired ?? false
                         text: "Forget"
                         onClicked: root.forgetAddr = root.heroDevice.address
                     }
-                    Pill {
-                        text: "Disconnect"
-                        active: true
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                    TextButton {
+                        compact: true
+                        visible: BluetoothState.linked.length > 1
+                        text: "Disconnect all"
+                        onClicked: BluetoothState.dropAll()
+                    }
+                    TextButton {
+                        compact: true
+                        primary: true
                         enabled: BluetoothState.wantAddr === ""
+                        text: "Disconnect"
                         onClicked: root.use(root.heroDevice)
                     }
                 }
@@ -290,13 +327,13 @@ Surface {
             }
 
             Card {
-                visible: BluetoothState.powered
                 reveal: root.reveal
                 at: 1
                 gap: Tokens.spaceSm
 
                 SectionTitle {
                     text: root.heroDevice ? "Other devices" : "Devices"
+                    visible: BluetoothState.powered
 
                     Pill {
                         text: BluetoothState.scanning ? "Stop scanning" : "Scan"
@@ -338,39 +375,39 @@ Surface {
                         onForgetAsked: root.forgetAddr = !modelData.paired || root.forgetAddr === modelData.address ? "" : modelData.address
                     }
                 }
-            }
 
-            // Nothing to list: say why
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 84
-                visible: !root.showList
-                spacing: Tokens.spaceMd
-
-                Item {
-                    Layout.fillHeight: true
-                }
-                GlyphSlot {
-                    Layout.alignment: Qt.AlignHCenter
-                    size: 28
-                    glyph: BluetoothState.powered ? runePic : offPic
-                    tone: Tokens.dim
-                }
-                Label {
+                // Nothing to list: say why
+                ColumnLayout {
                     Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    text: !BluetoothState.present ? "No Bluetooth adapter" : (!BluetoothState.powered ? "Bluetooth is off" : (BluetoothState.scanning ? "Looking for devices…" : (root.heroDevice ? "No other devices" : "No devices")))
-                    color: Tokens.dim
-                }
-                Pill {
-                    active: true
-                    Layout.alignment: Qt.AlignHCenter
-                    visible: BluetoothState.present && !BluetoothState.powered
-                    text: "Turn on"
-                    onClicked: BluetoothState.toggle()
-                }
-                Item {
-                    Layout.fillHeight: true
+                    Layout.preferredHeight: 84
+                    visible: !root.showList
+                    spacing: Tokens.spaceMd
+
+                    Item {
+                        Layout.fillHeight: true
+                    }
+                    GlyphSlot {
+                        Layout.alignment: Qt.AlignHCenter
+                        size: 28
+                        glyph: BluetoothState.powered ? runePic : offPic
+                        tone: Tokens.dim
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: !BluetoothState.present ? "No Bluetooth adapter" : (!BluetoothState.powered ? "Bluetooth is off" : (BluetoothState.scanning ? "Looking for devices…" : (root.heroDevice ? "No other devices" : "No devices")))
+                        color: Tokens.dim
+                    }
+                    Pill {
+                        active: true
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: BluetoothState.present && !BluetoothState.powered
+                        text: "Turn on"
+                        onClicked: BluetoothState.toggle()
+                    }
+                    Item {
+                        Layout.fillHeight: true
+                    }
                 }
             }
 
