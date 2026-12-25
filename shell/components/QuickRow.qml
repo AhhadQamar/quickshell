@@ -88,28 +88,9 @@ Rectangle {
             }
         }
 
-        // The switch
-        Rectangle {
-            Layout.preferredWidth: 30
-            Layout.preferredHeight: 16
-            radius: height / 2
-            color: root.on ? Tokens.accent : Tokens.strongFill
-
-            Rectangle {
-                x: root.on ? parent.width - width - 2 : 2
-                y: 2
-                width: 12
-                height: 12
-                radius: width / 2
-                color: root.on ? Tokens.onAccent : Tokens.dim
-
-                Behavior on x {
-                    NumberAnimation {
-                        duration: Tokens.moveMs
-                        easing.type: Tokens.easeMove
-                    }
-                }
-            }
+        Toggle {
+            on: root.on
+            onClicked: root.toggled()
         }
         Icon {
             Layout.preferredWidth: 18

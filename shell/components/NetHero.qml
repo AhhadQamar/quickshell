@@ -10,7 +10,8 @@ ColumnLayout {
     property string name: ""
     property int strength: 0
     property string detail: ""
-    property string speed: ""
+    property string down: ""
+    property string up: ""
     property string address: ""
     property bool saved: false
     property bool busy: false
@@ -20,6 +21,13 @@ ColumnLayout {
     signal disconnect
 
     spacing: Tokens.spaceMd
+
+    function addSample(down: real, up: real): void {
+        graph.add(down, up);
+    }
+
+    // Another network starts its own history
+    onNameChanged: graph.clear()
 
     RowLayout {
         Layout.fillWidth: true
@@ -59,27 +67,30 @@ ColumnLayout {
         }
     }
 
-    BarRuler {
+    SpeedGraph {
+        id: graph
+
         Layout.fillWidth: true
-        flat: true
-        inset: 1
-        fillX: root.strength / 100 * width
-        markX: fillX
     }
 
     RowLayout {
         Layout.fillWidth: true
+        spacing: Tokens.spaceSm
 
-        Label {
-            Layout.fillWidth: true
-            text: root.speed
-            color: Tokens.dim
-            font.pixelSize: Tokens.fsMeta
+        Fact {
+            name: "Down"
+            value: root.down
+        }
+        Fact {
+            name: "Up"
+            value: root.up
         }
         // Click the address to copy it
-        TextLink {
+        Fact {
             visible: root.address !== ""
-            text: root.address
+            name: "Address"
+            value: root.address
+            clickable: true
             onClicked: root.copyAddress()
         }
     }
@@ -102,6 +113,68 @@ ColumnLayout {
             active: true
             enabled: !root.busy
             onClicked: root.disconnect()
+        }
+    }
+
+    component Fact: Rectangle {
+        id: fact
+
+        property string name: ""
+        property string value: ""
+        property bool clickable: false
+        property bool copied: false
+
+        signal clicked
+
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        implicitHeight: facts.implicitHeight + 2 * Tokens.spaceSm
+        radius: Tokens.rowR
+        color: clickable && area.containsMouse ? Tokens.hoverFill : Tokens.fill
+
+        ColumnLayout {
+            id: facts
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: Tokens.spaceMd
+            anchors.rightMargin: Tokens.spaceMd
+            spacing: 1
+
+            Caption {
+                text: fact.copied ? "Copied" : fact.name
+                color: fact.copied ? Tokens.accent : Tokens.dim
+            }
+            Label {
+                Layout.fillWidth: true
+                text: fact.value
+                elide: Text.ElideRight
+                font.pixelSize: Tokens.fsMeta
+                font.weight: Font.DemiBold
+                font.features: {
+                    "tnum": 1
+                }
+            }
+        }
+        MouseArea {
+            id: area
+
+            anchors.fill: parent
+            enabled: fact.clickable
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                fact.clicked();
+                fact.copied = true;
+                again.restart();
+            }
+        }
+        Timer {
+            id: again
+
+            interval: 1200
+            onTriggered: fact.copied = false
         }
     }
 }

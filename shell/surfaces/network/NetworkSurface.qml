@@ -81,6 +81,7 @@ Surface {
         id: speeds
 
         active: root.current !== null
+        onSampled: hero.addSample(down, up)
     }
 
     function move(step: int): void {
@@ -179,20 +180,13 @@ Surface {
             onHelpToggled: root.showHelp = !root.showHelp
 
             // The radio's switch: lit while it is on
-            Chip {
-                size: 26
-                active: WifiState.radioOn
+            Toggle {
+                anchors.verticalCenter: parent.verticalCenter
+                on: WifiState.radioOn
                 opacity: WifiState.working ? 0.6 : 1
                 onClicked: {
                     if (!WifiState.working)
                         WifiState.toggleRadio();
-                }
-
-                glyph: Component {
-                    NetGlyph {
-                        kind: WifiState.radioOn ? "wifi" : "none"
-                        strength: 100
-                    }
                 }
             }
         }
@@ -217,14 +211,18 @@ Surface {
             Card {
                 visible: root.current !== null
                 reveal: root.reveal
+                lit: true
 
                 NetHero {
+                    id: hero
+
                     Layout.fillWidth: true
                     Layout.margins: Tokens.spaceSm
                     name: root.current?.ssid ?? ""
                     strength: root.current?.signal ?? 0
                     detail: root.current ? [root.band(root.current), root.current.security || "Open"].join("  ·  ") : ""
-                    speed: speeds.text
+                    down: speeds.ready ? speeds.format(speeds.shownDown) : "–"
+                    up: speeds.ready ? speeds.format(speeds.shownUp) : "–"
                     address: WifiState.address
                     saved: root.current?.saved ?? false
                     busy: WifiState.working
@@ -284,6 +282,12 @@ Surface {
                         enabled: !WifiState.scanning && !WifiState.working
                         onClicked: WifiState.scan()
                     }
+                }
+
+                BusyLine {
+                    Layout.fillWidth: true
+                    visible: WifiState.scanning
+                    running: visible
                 }
 
                 SelectList {

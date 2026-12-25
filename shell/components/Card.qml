@@ -11,14 +11,16 @@ Rectangle {
     property real reveal: 1
     property int at: 0
     property int gap: Tokens.spaceXs
+    // The card that matters most on its panel: tinted and edged with the accent
+    property bool lit: false
     default property alias content: column.data
 
     Layout.fillWidth: true
     implicitHeight: column.implicitHeight + 2 * Tokens.spaceMd
     radius: Tokens.rowR
-    color: Tokens.well
+    color: lit ? Tokens.accentFill : Tokens.well
     border.width: 1
-    border.color: Tokens.outline
+    border.color: lit ? Qt.alpha(Tokens.accent, 0.45) : Tokens.outline
     opacity: Math.max(0, Math.min(1, reveal * 3 - at * 0.5))
 
     ColumnLayout {

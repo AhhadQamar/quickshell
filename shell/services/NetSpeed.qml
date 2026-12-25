@@ -24,6 +24,8 @@ Item {
     property real down: 0
     property real up: 0
     property bool ready: false
+    // A new speed was measured, also when it equals the last one
+    signal sampled
 
     // The last reading: { iface, rx, tx, t }, or null before the first
     property var prev: null
@@ -86,6 +88,7 @@ Item {
             down = (rx - prev.rx) / secs;
             up = (tx - prev.tx) / secs;
             ready = true;
+            sampled();
         } else {
             ready = false;
         }
