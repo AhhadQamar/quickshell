@@ -18,12 +18,16 @@ Singleton {
     readonly property string path: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/matugen/MatugenColors.qml"
 
     property string raw: ""
+    // Colours being tried out (the wallpaper switcher's preview), in the file's own format;
+    // they stand in for the file's until cleared or until the file is written again
+    property string previewRaw: ""
     // name -> "#rrggbb", read from the file's lines
     readonly property var roles: {
         const out = {};
         const re = /property\s+color\s+(\w+)\s*:\s*"(#[0-9a-fA-F]{6,8})"/g;
         let m;
-        while ((m = re.exec(raw)) !== null)
+        const source = previewRaw !== "" ? previewRaw : raw;
+        while ((m = re.exec(source)) !== null)
             out[m[1]] = m[2];
         return out;
     }
@@ -61,7 +65,10 @@ Singleton {
         path: root.path
         watchChanges: true
         blockLoading: true
-        onLoaded: root.raw = text()
+        onLoaded: {
+            root.raw = text();
+            root.previewRaw = "";
+        }
         onLoadFailed: root.raw = ""
         onFileChanged: reload()
     }

@@ -45,6 +45,10 @@ Surface {
             "d": "Grid or deck"
         },
         {
+            "k": ["Ctrl", "P"],
+            "d": "Live preview on or off"
+        },
+        {
             "k": ["Ctrl", "R"],
             "d": "A random wallpaper"
         },
@@ -58,7 +62,7 @@ Surface {
         },
         {
             "k": ["Esc"],
-            "d": "Clear the search, then close"
+            "d": "Clear the search, then close (puts the old one back)"
         }
     ]
 
@@ -96,6 +100,16 @@ Surface {
             cursor = others[Math.floor(Math.random() * others.length)];
             choose(cursor);
         }
+    }
+
+    // Only after resting a moment, so moving through the row does not flicker
+    onSelectedChanged: rest.restart()
+
+    Timer {
+        id: rest
+
+        interval: 700
+        onTriggered: Wallpapers.preview(root.selected)
     }
 
     onShownChanged: cursor = home()
@@ -160,7 +174,13 @@ Surface {
                         root.showHelp = false;
                     else if (ctrl && event.key === Qt.Key_G)
                         Wallpapers.gridView = !Wallpapers.gridView;
-                    else if (ctrl && event.key === Qt.Key_R)
+                    else if (ctrl && event.key === Qt.Key_P) {
+                        Wallpapers.livePreview = !Wallpapers.livePreview;
+                        if (Wallpapers.livePreview)
+                            rest.restart();
+                        else
+                            Wallpapers.cancelPreview();
+                    } else if (ctrl && event.key === Qt.Key_R)
                         root.random();
                     else if (search.text === "" && event.key === Qt.Key_Home)
                         root.cursor = 0;
@@ -304,7 +324,7 @@ Surface {
                             }
                             Caption {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: (root.cursor + 1) + " of " + root.shown.length + (root.selected && root.selected.path === Wallpapers.currentPath ? "  ·  in use" : "")
+                                text: (root.cursor + 1) + " of " + root.shown.length + (root.selected && root.selected.path === Wallpapers.currentPath ? "  ·  in use" : (Wallpapers.trying ? "  ·  previewing, ↵ to keep" : ""))
                                 color: root.selected && root.selected.path === Wallpapers.currentPath ? Tokens.ok : Tokens.dim
                             }
                         }

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.core
 
 // The wallpapers in Config.wallpaperDir: a scan that also makes small thumbnails (kept in
 // the cache folder), which one is current, and applying one. Applying runs
@@ -17,6 +18,11 @@ Singleton {
     property string currentPath: ""
     // The switcher shows a grid instead of the deck; kept while the shell runs
     property bool gridView: false
+    // Resting on a wallpaper tries it on the desktop and the shell until it is chosen or dropped
+    property bool livePreview: true
+    // The path asked for, and whether the desktop currently shows something other than currentPath
+    property string wanted: ""
+    property bool trying: false
     property bool scanned: false
 
     readonly property string thumbDir: Config.cacheDir + "/wall-thumbs"
@@ -32,12 +38,89 @@ Singleton {
         return name.charAt(0).toUpperCase() + name.slice(1);
     }
 
+    function preview(entry): void {
+        // Without a known wallpaper to go back to, leave the desktop alone
+        if (!livePreview || !entry || currentPath === "")
+            return;
+        if (entry.path === currentPath) {
+            cancelPreview();
+            return;
+        }
+        wanted = entry.path;
+        startPreview();
+    }
+
+    // One at a time: a newer request starts when the running one ends
+    function startPreview(): void {
+        if (previewer.running || wanted === "")
+            return;
+        previewer.path = wanted;
+        trying = true;
+        previewer.running = true;
+    }
+
+    function dropPreview(): void {
+        wanted = "";
+        previewer.running = false;
+    }
+
+    // Puts the wallpaper and colours in use back
+    function cancelPreview(): void {
+        dropPreview();
+        if (!trying)
+            return;
+        trying = false;
+        Matugen.previewRaw = "";
+        Quickshell.execDetached(["awww", "img", currentPath, "--transition-type", "fade", "--transition-duration", "0.4"]);
+    }
+
     function apply(entry): void {
         if (!entry)
             return;
+        // The preview's colours stay on screen until the real file is written
+        dropPreview();
+        trying = false;
         // Paths go in as arguments, never pasted into the script, so odd file names are safe
         Quickshell.execDetached(["bash", "-c", "matugen image \"$1\" -m dark --source-color-index 0; ln -sf \"$1\" \"$2/.current_wallpaper\"; awww img \"$1\" --transition-type simple --transition-fps 30; hyprctl reload", "_", entry.path, Config.wallpaperDir]);
         currentPath = entry.path;
+    }
+
+    // Closing the panel by any route drops what was being tried
+    Connections {
+        target: SurfaceState
+
+        function onCurrentChanged(): void {
+            if (SurfaceState.current !== "wallpaper")
+                root.cancelPreview();
+        }
+    }
+
+    // Matugen with only the shell's template, written to a temporary file, so trying a picture
+    // does not recolour kitty, GTK, Neovim and the rest. The custom colours come from the real
+    // config. The picture is set last, so stopping this early leaves the desktop as it was.
+    Process {
+        id: previewer
+
+        property string path: ""
+
+        command: ["bash", "-c", `
+            dir="\${XDG_RUNTIME_DIR:-/tmp}/qs-wall-preview"
+            mkdir -p "$dir"
+            awk '/^\\[/ { keep = /^\\[config/ } keep' "$HOME/.config/matugen/config.toml" > "$dir/config.toml"
+            printf '[templates.quickshell]\\ninput_path = "%s"\\noutput_path = "%s"\\n' "$HOME/.config/matugen/templates/quickshell.qml" "$dir/colors.qml" >> "$dir/config.toml"
+            matugen -c "$dir/config.toml" image "$1" -m dark --source-color-index 0 >&2 || exit 1
+            awww img "$1" --transition-type fade --transition-duration 0.4 >&2
+            cat "$dir/colors.qml"
+        `, "_", path]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (root.wanted !== "" && root.wanted === previewer.path)
+                    Matugen.previewRaw = text;
+            }
+        }
+        onExited: if (root.wanted !== "" && root.wanted !== path)
+            root.startPreview()
     }
 
     Process {
