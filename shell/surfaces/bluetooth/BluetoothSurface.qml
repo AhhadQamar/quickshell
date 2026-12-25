@@ -1,9 +1,8 @@
 // The Bluetooth tab: what is connected, then every device BlueZ knows (connected
 // first, then paired, then nearby). Click a device to connect, disconnect or pair
 // it; right click (or F) on one you have paired to forget it. The device that is
-// connected gets a card of its own (its battery in large figures); the bar's ruler
-// under it shows that battery, or, with nothing connected, sweeps its needle to
-// and fro while the adapter is scanning.
+// connected gets a card of its own (its battery in large figures and as a bar); while the
+// adapter is scanning a light runs along a line over the list.
 //
 // The state and every action live in services/BluetoothState. The tab scans while
 // it is open. Shortcuts are not printed on the tab; the "?" chip shows them (see
@@ -20,7 +19,7 @@ Surface {
     id: root
 
     readonly property int maxRows: 5
-    readonly property int rowH: 36
+    readonly property int rowH: 46
     // Everything but the device on the card
     readonly property var list: BluetoothState.shown.filter(d => d !== heroDevice)
     readonly property bool showList: BluetoothState.powered && list.length > 0
@@ -33,9 +32,6 @@ Surface {
 
     // The device the card shows: the one whose battery the ruler follows, else the first connected
     readonly property var heroDevice: BluetoothState.batDev ?? (BluetoothState.connected ? BluetoothState.linked[0] : null)
-    readonly property bool sweeping: BluetoothState.scanning && !BluetoothState.batDev
-    // The needle while sweeping: 0..1 along the ruler, to and fro
-    property real sweep: 0
 
     readonly property var cursorDevice: cursor >= 0 && cursor < list.length ? list[cursor] : null
     readonly property var forgetDevice: forgetAddr === "" ? null : (BluetoothState.shown.find(d => d.address === forgetAddr) ?? null)
@@ -118,22 +114,6 @@ Surface {
         BluetoothState.act(dev);
     }
 
-    SequentialAnimation on sweep {
-        running: root.sweeping && !Tokens.reduceMotion
-        loops: Animation.Infinite
-
-        NumberAnimation {
-            to: 1
-            duration: Tokens.ms(1400)
-            easing.type: Easing.InOutSine
-        }
-        NumberAnimation {
-            to: 0
-            duration: Tokens.ms(1400)
-            easing.type: Easing.InOutSine
-        }
-    }
-
     Component.onCompleted: BluetoothState.watching = true
     // Closed: the adapter can stop looking
     Component.onDestruction: BluetoothState.watching = false
@@ -190,19 +170,11 @@ Surface {
             helpOn: root.showHelp
             onHelpToggled: root.showHelp = !root.showHelp
 
-            // The adapter's switch: lit while it is on
-            Chip {
-                size: 26
-                active: BluetoothState.powered
+            Toggle {
+                anchors.verticalCenter: parent.verticalCenter
+                on: BluetoothState.powered
                 opacity: BluetoothState.present ? 1 : 0.4
                 onClicked: BluetoothState.toggle()
-
-                glyph: Component {
-                    BluetoothGlyph {
-                        powered: BluetoothState.powered
-                        linked: BluetoothState.connected
-                    }
-                }
             }
         }
 
@@ -216,40 +188,94 @@ Surface {
             visible: !root.showHelp
             spacing: Tokens.spaceMd
 
-            // The device that is connected, with its battery in large figures
-            RowLayout {
-                Layout.fillWidth: true
+            // The device that is connected, its battery and what can be done with it
+            Card {
                 visible: root.heroDevice !== null
-                spacing: Tokens.spaceXl
+                reveal: root.reveal
+                lit: true
+                gap: Tokens.spaceMd
 
-                IconPlate {
-                    plate: 44
-                    round: true
-                    glowReach: 10
-                    glyph: root.heroDevice ? root.pictureOf(root.heroDevice) : null
-                }
-                ColumnLayout {
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: Tokens.spaceXs
+                    Layout.margins: Tokens.spaceSm
+                    spacing: Tokens.spaceXl
 
-                    Label {
+                    IconPlate {
+                        plate: 44
+                        round: true
+                        glowReach: 6
+                        glyph: root.heroDevice ? root.pictureOf(root.heroDevice) : null
+                    }
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        text: root.heroDevice ? root.heroDevice.name : ""
-                        elide: Text.ElideRight
-                        font.pixelSize: Tokens.fsTitle
+                        spacing: Tokens.spaceXs
+
+                        Label {
+                            Layout.fillWidth: true
+                            text: root.heroDevice ? root.heroDevice.name : ""
+                            elide: Text.ElideRight
+                            font.pixelSize: Tokens.fsTitle
+                            font.weight: Font.DemiBold
+                        }
+                        Caption {
+                            text: root.kindName(root.heroDevice) + (BluetoothState.linked.length > 1 ? "  ·  +" + (BluetoothState.linked.length - 1) + " more" : "")
+                        }
+                    }
+                    Label {
+                        visible: BluetoothState.batDev !== null
+                        text: Math.round(BluetoothState.batLevel * 100) + "%"
+                        color: Tokens.accent
+                        font.pixelSize: Tokens.fsHero
                         font.weight: Font.DemiBold
                     }
-                    Caption {
-                        text: root.kindName(root.heroDevice) + (BluetoothState.linked.length > 1 ? "  ·  +" + (BluetoothState.linked.length - 1) + " more" : "")
+                }
+                // Its battery
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Tokens.spaceSm
+                    Layout.rightMargin: Tokens.spaceSm
+                    visible: BluetoothState.batDev !== null
+                    implicitHeight: 4
+                    radius: 2
+                    color: Tokens.strongFill
+
+                    Rectangle {
+                        width: parent.width * BluetoothState.batLevel
+                        height: parent.height
+                        radius: parent.radius
+                        color: BluetoothState.batLevel <= 0.15 ? Tokens.critical : Qt.alpha(Tokens.accent, 0.75)
+
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: Tokens.moveMs
+                                easing.type: Tokens.easeMove
+                            }
+                        }
                     }
                 }
-                Label {
-                    visible: BluetoothState.batDev !== null
-                    text: Math.round(BluetoothState.batLevel * 100) + "%"
-                    color: Tokens.accent
-                    font.pixelSize: Tokens.fsHero
-                    font.weight: Font.DemiBold
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spaceMd
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                    Pill {
+                        visible: BluetoothState.linked.length > 1
+                        text: "Disconnect all"
+                        onClicked: BluetoothState.dropAll()
+                    }
+                    Pill {
+                        visible: root.heroDevice?.paired ?? false
+                        text: "Forget"
+                        onClicked: root.forgetAddr = root.heroDevice.address
+                    }
+                    Pill {
+                        text: "Disconnect"
+                        active: true
+                        enabled: BluetoothState.wantAddr === ""
+                        onClicked: root.use(root.heroDevice)
+                    }
                 }
             }
 
@@ -263,116 +289,53 @@ Surface {
                 font.weight: Font.DemiBold
             }
 
-            // The bar's ruler: the battery of the connected device; while scanning with
-            // nothing connected, the needle sweeps to and fro. Otherwise it rests out of sight.
-            BarRuler {
-                Layout.fillWidth: true
-                flat: true
-                inset: 1
-                glide: BluetoothState.batDev !== null
-                markX: inset + (BluetoothState.batDev ? BluetoothState.batLevel : root.sweep) * (width - inset * 2)
-                markOpacity: BluetoothState.batDev || root.sweeping ? 1 : 0
-                fillX: BluetoothState.batDev ? markX : -1
-            }
-
-            // What can be done with the device on the card
-            RowLayout {
-                Layout.fillWidth: true
-                visible: root.heroDevice !== null
-                spacing: Tokens.spaceXl
-
-                Item {
-                    Layout.fillWidth: true
-                }
-                Pill {
-                    visible: BluetoothState.linked.length > 1
-                    text: "Disconnect all"
-                    onClicked: BluetoothState.dropAll()
-                }
-                Pill {
-                    visible: root.heroDevice?.paired ?? false
-                    text: "Forget"
-                    onClicked: root.forgetAddr = root.heroDevice.address
-                }
-                Pill {
-                    text: "Disconnect"
-                    active: true
-                    enabled: BluetoothState.wantAddr === ""
-                    onClicked: root.use(root.heroDevice)
-                }
-            }
-
-            SectionTitle {
-                text: root.heroDevice ? "Other devices" : "Devices"
+            Card {
                 visible: BluetoothState.powered
-
-                Pill {
-                    text: BluetoothState.scanning ? "Stop scanning" : "Scan"
-                    active: BluetoothState.scanning
-                    onClicked: BluetoothState.toggleScan()
-                }
-            }
-
-            SelectList {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(root.list.length, root.maxRows) * (root.rowH + 2)
-                visible: root.showList
-                rowHeight: root.rowH
-                model: ScriptModel {
-                    values: root.list
-                    objectProp: "address"
-                }
-                cursor: root.cursor
                 reveal: root.reveal
-                onHoverIndex: index => root.chosen = root.list[index].address
-                highlight: WashHighlight {}
+                at: 1
+                gap: Tokens.spaceSm
 
-                delegate: PanelRow {
-                    id: row
+                SectionTitle {
+                    text: root.heroDevice ? "Other devices" : "Devices"
 
-                    required property var modelData
-                    readonly property bool lit: modelData.connected || BluetoothState.busyOf(modelData)
-                    readonly property string detail: BluetoothState.detailOf(modelData)
-
-                    onClicked: root.use(modelData)
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: Tokens.spaceLg
-                        anchors.rightMargin: Tokens.spaceLg
-                        spacing: Tokens.spaceMd
-
-                        GlyphSlot {
-                            glyph: root.pictureOf(row.modelData)
-                            tone: row.lit ? Tokens.accent : Tokens.dim
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            text: row.modelData.name
-                            elide: Text.ElideRight
-                            color: row.lit ? Tokens.accent : Tokens.text
-                        }
-                        // A device you can pair is a small pill; the rest is quiet text
-                        Tag {
-                            visible: row.detail === "Pair"
-                            text: row.detail
-                        }
-                        Label {
-                            visible: text !== "" && row.detail !== "Pair"
-                            text: row.detail
-                            color: BluetoothState.busyOf(row.modelData) ? Tokens.accent : Tokens.dim
-                            font.pixelSize: Tokens.fsChip
-                        }
-                        Led {
-                            visible: row.modelData.connected && !BluetoothState.busyOf(row.modelData)
-                            on: true
-                        }
+                    Pill {
+                        text: BluetoothState.scanning ? "Stop scanning" : "Scan"
+                        active: BluetoothState.scanning
+                        onClicked: BluetoothState.toggleScan()
                     }
+                }
 
-                    // Right click: forget a device you have paired
-                    TapHandler {
-                        acceptedButtons: Qt.RightButton
-                        onTapped: root.forgetAddr = !row.modelData.paired || root.forgetAddr === row.modelData.address ? "" : row.modelData.address
+                BusyLine {
+                    Layout.fillWidth: true
+                    visible: BluetoothState.scanning
+                    running: visible
+                }
+
+                SelectList {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(root.list.length, root.maxRows) * (root.rowH + 2)
+                    visible: root.showList
+                    rowHeight: root.rowH
+                    model: ScriptModel {
+                        values: root.list
+                        objectProp: "address"
+                    }
+                    cursor: root.cursor
+                    reveal: root.reveal
+                    onHoverIndex: index => root.chosen = root.list[index].address
+                    highlight: WashHighlight {}
+
+                    delegate: BtRow {
+                        required property var modelData
+
+                        picture: root.pictureOf(modelData)
+                        name: modelData.name
+                        kind: root.kindName(modelData)
+                        detail: BluetoothState.detailOf(modelData)
+                        connected: modelData.connected
+                        busy: BluetoothState.busyOf(modelData)
+                        onClicked: root.use(modelData)
+                        onForgetAsked: root.forgetAddr = !modelData.paired || root.forgetAddr === modelData.address ? "" : modelData.address
                     }
                 }
             }
@@ -411,29 +374,32 @@ Surface {
                 }
             }
 
-            // The "forget?" question for the device it was asked about
-            RowLayout {
-                Layout.fillWidth: true
+            Card {
                 visible: root.forgetDevice !== null
-                spacing: Tokens.spaceXl
 
-                Label {
+                // The "forget?" question for the device it was asked about
+                RowLayout {
                     Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: root.forgetDevice ? "Forget " + root.forgetDevice.name + "?" : ""
-                    color: Tokens.dim
-                    font.pixelSize: Tokens.fsMeta
-                }
-                Pill {
-                    text: "Keep"
-                    onClicked: root.forgetAddr = ""
-                }
-                Pill {
-                    text: "Forget"
-                    critical: true
-                    onClicked: {
-                        BluetoothState.forget(root.forgetDevice);
-                        root.forgetAddr = "";
+                    spacing: Tokens.spaceXl
+
+                    Label {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: root.forgetDevice ? "Forget " + root.forgetDevice.name + "?" : ""
+                        color: Tokens.dim
+                        font.pixelSize: Tokens.fsMeta
+                    }
+                    Pill {
+                        text: "Keep"
+                        onClicked: root.forgetAddr = ""
+                    }
+                    Pill {
+                        text: "Forget"
+                        critical: true
+                        onClicked: {
+                            BluetoothState.forget(root.forgetDevice);
+                            root.forgetAddr = "";
+                        }
                     }
                 }
             }
