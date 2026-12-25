@@ -125,8 +125,8 @@ Surface {
     title: "Bluetooth"
     kind: "tab"
     modal: true
-    preferredWidth: 360
-    preferredHeight: col.implicitHeight + 28
+    preferredWidth: 380
+    preferredHeight: col.implicitHeight + 36
 
     Keys.onPressed: event => {
         const intent = Nav.read(event, false);
@@ -167,8 +167,8 @@ Surface {
         anchors.top: parent.top
         anchors.leftMargin: Tokens.spaceXl
         anchors.rightMargin: Tokens.spaceXl
-        anchors.topMargin: Tokens.spaceLg + 2
-        spacing: Tokens.spaceMd
+        anchors.topMargin: Tokens.spaceXl
+        spacing: Tokens.spaceLg
 
         PanelHeader {
             title: "Bluetooth"
@@ -193,18 +193,19 @@ Surface {
         ColumnLayout {
             Layout.fillWidth: true
             visible: !root.showHelp
-            spacing: Tokens.spaceMd
+            spacing: Tokens.spaceLg
 
             // The device that is connected, its battery and what can be done with it
             Card {
                 visible: root.heroDevice !== null
                 reveal: root.reveal
                 lit: true
-                gap: Tokens.spaceMd
+                gap: Tokens.spaceXl
 
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.margins: Tokens.spaceSm
+                    Layout.bottomMargin: 0
                     spacing: Tokens.spaceXl
 
                     IconPlate {
@@ -268,18 +269,9 @@ Surface {
                     visible: root.heroDevice?.paired ?? false
                     spacing: Tokens.spaceMd
 
-                    ColumnLayout {
+                    Label {
                         Layout.fillWidth: true
-                        spacing: 1
-
-                        Label {
-                            text: "Trusted"
-                        }
-                        Caption {
-                            Layout.fillWidth: true
-                            text: "May reconnect by itself"
-                            elide: Text.ElideRight
-                        }
+                        text: "Trusted"
                     }
                     Toggle {
                         on: root.heroDevice?.trusted ?? false
@@ -289,6 +281,7 @@ Surface {
                 }
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.margins: Tokens.spaceXs
                     spacing: Tokens.spaceMd
 
                     TextButton {
@@ -329,7 +322,7 @@ Surface {
             Card {
                 reveal: root.reveal
                 at: 1
-                gap: Tokens.spaceSm
+                gap: Tokens.spaceMd
 
                 SectionTitle {
                     text: root.heroDevice ? "Other devices" : "Devices"
