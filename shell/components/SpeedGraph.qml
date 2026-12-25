@@ -60,7 +60,7 @@ Item {
 
                 GradientStop {
                     position: 0
-                    color: Qt.alpha(Tokens.accent, 0.35)
+                    color: Qt.alpha(Tokens.accent, 0.14)
                 }
                 GradientStop {
                     position: 1
@@ -73,7 +73,7 @@ Item {
             }
         }
         ShapePath {
-            strokeColor: Tokens.accent
+            strokeColor: Qt.alpha(Tokens.accent, 0.75)
             strokeWidth: 1.5
             fillColor: "transparent"
 
