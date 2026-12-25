@@ -3,7 +3,8 @@
 // file name. The ruler on top has a tick for every wallpaper: lit up to the one you are on, and the one
 // in use standing taller in green; drag on it to move through the row. The whole panel is tinted by
 // the wallpaper you are on (blurred behind it),
-// and under the deck are its name, its main colours and where it is in the row.
+// and under the deck are its name, its main colours, where it is in the row and the button that
+// uses it. The deck can give way to a grid (Ctrl+G) for finding one among many.
 //
 // Opens like the other panels: a PanelHeader (title, how many, and the search field with the "?" chip).
 // Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
@@ -33,11 +34,19 @@ Surface {
         },
         {
             "k": ["↑", "↓"],
-            "d": "Jump six back, six on"
+            "d": "Jump a row in the grid, six in the deck"
         },
         {
             "k": ["↵"],
             "d": "Use this wallpaper"
+        },
+        {
+            "k": ["Ctrl", "G"],
+            "d": "Grid or deck"
+        },
+        {
+            "k": ["Ctrl", "R"],
+            "d": "A random wallpaper"
         },
         {
             "k": ["Esc"],
@@ -70,6 +79,15 @@ Surface {
         const w = shown[index];
         if (w)
             Wallpapers.apply(w);
+    }
+
+    // Any but the one in use
+    function random(): void {
+        const others = shown.map((w, i) => i).filter(i => shown[i].path !== Wallpapers.currentPath);
+        if (others.length > 0) {
+            cursor = others[Math.floor(Math.random() * others.length)];
+            choose(cursor);
+        }
     }
 
     onShownChanged: cursor = home()
@@ -107,6 +125,16 @@ Surface {
             helpOn: root.showHelp
             onHelpToggled: root.showHelp = !root.showHelp
 
+            Pill {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Wallpapers.gridView ? "Deck" : "Grid"
+                onClicked: Wallpapers.gridView = !Wallpapers.gridView
+            }
+            Pill {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Random"
+                onClicked: root.random()
+            }
             SearchPill {
                 id: search
 
@@ -114,14 +142,20 @@ Surface {
                 placeholder: "Search"
                 onKeyPressed: event => {
                     const intent = Nav.read(event, true);
-                    if (intent === "left" || intent === "prev")
+                    const ctrl = event.modifiers & Qt.ControlModifier;
+                    const row = Wallpapers.gridView ? 4 : 6;
+                    if (ctrl && event.key === Qt.Key_G)
+                        Wallpapers.gridView = !Wallpapers.gridView;
+                    else if (ctrl && event.key === Qt.Key_R)
+                        root.random();
+                    else if (intent === "left" || intent === "prev")
                         root.move(-1);
                     else if (intent === "right" || intent === "next")
                         root.move(1);
                     else if (intent === "up")
-                        root.move(-6);
+                        root.move(-row);
                     else if (intent === "down")
-                        root.move(6);
+                        root.move(row);
                     else if (intent === "accept")
                         root.choose(root.cursor);
                     else if (event.key === Qt.Key_Escape) {
@@ -155,18 +189,34 @@ Surface {
                     }
                 }
 
-                WallDeck {
-                    id: deck
-
+                Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: implicitHeight
-                    cardW: Math.round(root.contentW * 0.62)
-                    model: root.shown
-                    cursor: root.cursor
-                    currentPath: Wallpapers.currentPath
-                    reveal: root.reveal
-                    onPicked: index => root.cursor = index
-                    onApplied: index => root.choose(index)
+                    Layout.preferredHeight: deck.implicitHeight
+
+                    WallGrid {
+                        anchors.fill: parent
+                        visible: Wallpapers.gridView
+                        entries: root.shown
+                        cursor: root.cursor
+                        currentPath: Wallpapers.currentPath
+                        onPicked: index => root.cursor = index
+                        onApplied: index => root.choose(index)
+                    }
+                    WallDeck {
+                        id: deck
+
+                        anchors.fill: parent
+                        visible: !Wallpapers.gridView
+
+                        cardW: Math.round(root.contentW * 0.62)
+                        model: root.shown
+                        cursor: root.cursor
+                        currentPath: Wallpapers.currentPath
+                        reveal: root.reveal
+                        onPicked: index => root.cursor = index
+                        onApplied: index => root.choose(index)
+                    }
+
 
                     Label {
                         anchors.centerIn: parent
@@ -176,51 +226,61 @@ Surface {
                     }
                 }
 
-                // Its name, and where it is in the row
-                Column {
-                    id: info
-
-                    Layout.alignment: Qt.AlignHCenter
+                // Its name and colours, and the button that uses it
+                RowLayout {
+                    Layout.fillWidth: true
                     Layout.topMargin: Tokens.spaceLg
-                    spacing: Tokens.spaceXs
+                    spacing: Tokens.spaceXl
                     visible: root.selected !== null
 
-                    Label {
-                        id: nameLabel
+                    Column {
+                        id: info
 
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: Math.min(implicitWidth, root.contentW)
-                        text: root.selected ? root.selected.path.split("/").pop().replace(/\.[^.]+$/, "") : ""
-                        elide: Text.ElideMiddle
-                        font.pixelSize: Tokens.fsReadoutSm
-                        font.weight: Font.Light
-                        onTextChanged: nameFade.restart()
+                        Layout.fillWidth: true
+                        spacing: Tokens.spaceXs
 
-                        NumberAnimation {
-                            id: nameFade
+                        Label {
+                            id: nameLabel
 
-                            target: nameLabel
-                            property: "opacity"
-                            from: 0.25
-                            to: 1
-                            duration: Tokens.moveMs
-                            easing.type: Tokens.easeMove
+                            width: Math.min(implicitWidth, info.width)
+                            text: root.selected ? root.selected.path.split("/").pop().replace(/\.[^.]+$/, "") : ""
+                            elide: Text.ElideMiddle
+                            font.pixelSize: Tokens.fsReadoutSm
+                            font.weight: Font.Light
+                            onTextChanged: nameFade.restart()
+
+                            NumberAnimation {
+                                id: nameFade
+
+                                target: nameLabel
+                                property: "opacity"
+                                from: 0.25
+                                to: 1
+                                duration: Tokens.moveMs
+                                easing.type: Tokens.easeMove
+                            }
+                        }
+                        // Its main colours, and where it is in the row
+                        Row {
+                            spacing: Tokens.spaceLg
+
+                            WallSwatches {
+                                anchors.verticalCenter: parent.verticalCenter
+                                colors: root.selected ? root.selected.palette : []
+                            }
+                            Caption {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: (root.cursor + 1) + " of " + root.shown.length + (root.selected && root.selected.path === Wallpapers.currentPath ? "  ·  in use" : "")
+                                color: root.selected && root.selected.path === Wallpapers.currentPath ? Tokens.ok : Tokens.dim
+                            }
                         }
                     }
-                    // Its main colours, and where it is in the row
-                    Row {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: Tokens.spaceLg
+                    TextButton {
+                        readonly property bool used: root.selected !== null && root.selected.path === Wallpapers.currentPath
 
-                        WallSwatches {
-                            anchors.verticalCenter: parent.verticalCenter
-                            colors: root.selected ? root.selected.palette : []
-                        }
-                        Caption {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: (root.cursor + 1) + " of " + root.shown.length + (root.selected && root.selected.path === Wallpapers.currentPath ? "  ·  in use" : "")
-                            color: root.selected && root.selected.path === Wallpapers.currentPath ? Tokens.ok : Tokens.dim
-                        }
+                        primary: !used
+                        text: used ? "In use" : "Use wallpaper"
+                        onClicked: root.choose(root.cursor)
                     }
                 }
             }

@@ -15,6 +15,8 @@ Singleton {
     // main colours (a few, most used first), worked out once from the thumbnail and kept next to it
     property var list: []
     property string currentPath: ""
+    // The switcher shows a grid instead of the deck; kept while the shell runs
+    property bool gridView: false
     property bool scanned: false
 
     readonly property string thumbDir: Config.cacheDir + "/wall-thumbs"
