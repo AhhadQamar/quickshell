@@ -49,6 +49,10 @@ Surface {
             "d": "A random wallpaper"
         },
         {
+            "k": ["?"],
+            "d": "Show or hide these keys (empty search)"
+        },
+        {
             "k": ["Esc"],
             "d": "Clear the search, then close"
         }
@@ -144,7 +148,12 @@ Surface {
                     const intent = Nav.read(event, true);
                     const ctrl = event.modifiers & Qt.ControlModifier;
                     const row = Wallpapers.gridView ? 4 : 6;
-                    if (ctrl && event.key === Qt.Key_G)
+                    // "?" is text once you have typed something, as in the launcher
+                    if (event.text === "?" && (search.text === "" || root.showHelp))
+                        root.showHelp = !root.showHelp;
+                    else if (root.showHelp && event.key === Qt.Key_Escape)
+                        root.showHelp = false;
+                    else if (ctrl && event.key === Qt.Key_G)
                         Wallpapers.gridView = !Wallpapers.gridView;
                     else if (ctrl && event.key === Qt.Key_R)
                         root.random();
@@ -216,7 +225,6 @@ Surface {
                         onPicked: index => root.cursor = index
                         onApplied: index => root.choose(index)
                     }
-
 
                     Label {
                         anchors.centerIn: parent

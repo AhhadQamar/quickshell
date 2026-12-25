@@ -42,7 +42,7 @@ Item {
             readonly property real arrive: Math.max(0, Math.min(1, root.reveal * 1.7 - 0.7 * index / Math.max(1, root.ticks)))
 
             x: index * root.pitch + (root.pitch - width) / 2
-            width: Math.max(1.5, root.pitch - 2)
+            width: Math.max(1.5, Math.min(3, root.pitch - 2))
             height: (7 + 15 * lift + (mine ? 6 : 0)) * arrive * (1 + 0.35 * Math.sin(Math.PI * arrive))
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 3

@@ -19,7 +19,10 @@ GridView {
     currentIndex: cursor
     // Never zero: before the grid has a size, empty cells would be made without end
     cellWidth: Math.max(80, Math.floor(width / columns))
-    cellHeight: Math.round(cellWidth * 0.625)
+    // Whole rows only: the height is shared by as many as come closest to a screen's shape
+    readonly property int visibleRows: Math.max(1, Math.round(height / (cellWidth * 0.625)))
+    cellHeight: Math.max(50, Math.floor(height / visibleRows))
+    snapMode: GridView.SnapToRow
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     highlightMoveDuration: Tokens.moveMs
