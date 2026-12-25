@@ -22,9 +22,9 @@ Surface {
     id: root
 
     readonly property int maxRows: 5
-    readonly property int rowH: 36
+    readonly property int rowH: 46
     // The height of the "off" message: the tab keeps about the size of a short list
-    readonly property int offH: 3 * (rowH + 2)
+    readonly property int offH: 120
     // The others (the one in use has its own card), saved ones first
     readonly property var list: WifiState.networks.filter(n => !n.inUse).sort((a, b) => (b.saved - a.saved) || (b.signal - a.signal))
     readonly property var current: WifiState.radioOn ? WifiState.current : null
@@ -71,6 +71,10 @@ Surface {
             "d": "Close, or give up on a password"
         }
     ]
+
+    function band(net): string {
+        return net.freq > 5900 ? "6 GHz" : (net.freq > 4900 ? "5 GHz" : "2.4 GHz");
+    }
 
     // Live speed, only measured while the tab is open and connected
     NetSpeed {
@@ -210,19 +214,24 @@ Surface {
                 font.pixelSize: Tokens.fsTitle
                 font.weight: Font.DemiBold
             }
-            NetHero {
-                Layout.fillWidth: true
+            Card {
                 visible: root.current !== null
-                name: root.current?.ssid ?? ""
-                strength: root.current?.signal ?? 0
-                detail: [root.current?.freq > 5900 ? "6 GHz" : (root.current?.freq > 4900 ? "5 GHz" : "2.4 GHz"), root.current?.security || "Open"].join("  ·  ")
-                speed: speeds.text
-                address: WifiState.address
-                saved: root.current?.saved ?? false
-                busy: WifiState.working
-                onCopyAddress: Quickshell.execDetached(["wl-copy", WifiState.address])
-                onForget: root.forgetSsid = root.current.ssid
-                onDisconnect: WifiState.drop()
+                reveal: root.reveal
+
+                NetHero {
+                    Layout.fillWidth: true
+                    Layout.margins: Tokens.spaceSm
+                    name: root.current?.ssid ?? ""
+                    strength: root.current?.signal ?? 0
+                    detail: root.current ? [root.band(root.current), root.current.security || "Open"].join("  ·  ") : ""
+                    speed: speeds.text
+                    address: WifiState.address
+                    saved: root.current?.saved ?? false
+                    busy: WifiState.working
+                    onCopyAddress: Quickshell.execDetached(["wl-copy", WifiState.address])
+                    onForget: root.forgetSsid = root.current.ssid
+                    onDisconnect: WifiState.drop()
+                }
             }
 
             // Wi-Fi is off: one message, and the one thing to do about it
@@ -260,185 +269,142 @@ Surface {
                 }
             }
 
-            SectionTitle {
-                text: "Other networks"
+            Card {
                 visible: WifiState.radioOn
+                reveal: root.reveal
+                at: 1
+                gap: Tokens.spaceSm
 
-                Pill {
-                    text: WifiState.scanning ? "Scanning…" : "Scan"
-                    active: WifiState.scanning
-                    enabled: !WifiState.scanning && !WifiState.working
-                    onClicked: WifiState.scan()
+                SectionTitle {
+                    text: "Other networks"
+
+                    Pill {
+                        text: WifiState.scanning ? "Scanning…" : "Scan"
+                        active: WifiState.scanning
+                        enabled: !WifiState.scanning && !WifiState.working
+                        onClicked: WifiState.scan()
+                    }
+                }
+
+                SelectList {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(root.list.length, root.maxRows) * (root.rowH + 2)
+                    visible: root.showList
+                    rowHeight: root.rowH
+                    model: ScriptModel {
+                        values: root.list
+                        objectProp: "ssid"
+                    }
+                    cursor: root.cursor
+                    reveal: root.reveal
+                    onHoverIndex: index => root.chosen = root.list[index].ssid
+
+                    delegate: NetRow {
+                        required property var modelData
+
+                        net: modelData
+                        joining: WifiState.pending === modelData.ssid
+                        band: root.band(modelData)
+                        onClicked: WifiState.pick(modelData)
+                        onForgetAsked: root.forgetSsid = !modelData.saved || root.forgetSsid === modelData.ssid ? "" : modelData.ssid
+                    }
+                }
+
+                // Nothing to list: say why
+                Label {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 56
+                    visible: WifiState.radioOn && !root.showList
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: WifiState.scanning ? "Scanning…" : (root.current ? "No other networks" : "No networks found")
+                    color: Tokens.dim
                 }
             }
 
-            SelectList {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(root.list.length, root.maxRows) * (root.rowH + 2)
-                visible: root.showList
-                rowHeight: root.rowH
-                model: ScriptModel {
-                    values: root.list
-                    objectProp: "ssid"
-                }
-                cursor: root.cursor
-                reveal: root.reveal
-                onHoverIndex: index => root.chosen = root.list[index].ssid
+            Card {
+                visible: WifiState.asking !== ""
+                gap: Tokens.spaceSm
 
-                delegate: PanelRow {
-                    id: row
+                // The password of a new locked network
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spaceSm
 
-                    required property var modelData
-                    readonly property bool joining: WifiState.pending === modelData.ssid
-                    readonly property bool lit: modelData.inUse || joining
-
-                    onClicked: WifiState.pick(modelData)
-
+                    Label {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: "Password for " + WifiState.asking
+                        color: Tokens.dim
+                        font.pixelSize: Tokens.fsMeta
+                    }
                     RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: Tokens.spaceLg
-                        anchors.rightMargin: Tokens.spaceLg
+                        Layout.fillWidth: true
                         spacing: Tokens.spaceMd
 
-                        // The same drawn wifi as the disc: arcs lit by the signal
-                        GlyphSlot {
-                            tone: row.lit ? Tokens.accent : Tokens.dim
+                        SearchPill {
+                            id: pw
 
-                            glyph: Component {
-                                NetGlyph {
-                                    kind: "wifi"
-                                    strength: row.modelData.signal
+                            Layout.fillWidth: true
+                            placeholder: "Password"
+                            // Dots instead of letters, unless asked to show it
+                            Binding {
+                                target: pw.field
+                                property: "echoMode"
+                                value: root.showPassword ? TextInput.Normal : TextInput.Password
+                            }
+
+                            onKeyPressed: event => {
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                    root.submit();
+                                    event.accepted = true;
+                                } else if (event.key === Qt.Key_Escape) {
+                                    WifiState.asking = "";
+                                    event.accepted = true;
                                 }
                             }
                         }
-                        Label {
-                            Layout.fillWidth: true
-                            text: row.modelData.ssid
-                            elide: Text.ElideRight
-                            color: row.lit ? Tokens.accent : Tokens.text
+                        Pill {
+                            text: root.showPassword ? "Hide" : "Show"
+                            onClicked: root.showPassword = !root.showPassword
                         }
-                        Label {
-                            visible: row.joining
-                            text: "Connecting…"
-                            color: Tokens.accent
-                            font.pixelSize: Tokens.fsChip
+                        Pill {
+                            text: "Join"
+                            active: true
+                            enabled: pw.text !== "" && !WifiState.working
+                            onClicked: root.submit()
                         }
-                        Label {
-                            visible: row.modelData.saved && !row.modelData.inUse && !row.joining
-                            text: "Saved"
-                            color: Tokens.dim
-                            font.pixelSize: Tokens.fsChip
-                        }
-                        // A locked network: the same drawn padlock as the power menu
-                        LockGlyph {
-                            Layout.preferredWidth: 14
-                            Layout.preferredHeight: 14
-                            visible: row.modelData.secure && !row.joining
-                            color: Tokens.dim
-                        }
-                        CheckGlyph {
-                            Layout.preferredWidth: 14
-                            Layout.preferredHeight: 14
-                            visible: row.modelData.inUse && !row.joining
-                            color: Tokens.accent
-                        }
-                    }
-
-                    // Right click: forget a network you have saved
-                    TapHandler {
-                        acceptedButtons: Qt.RightButton
-                        onTapped: root.forgetSsid = !row.modelData.saved || root.forgetSsid === row.modelData.ssid ? "" : row.modelData.ssid
                     }
                 }
             }
 
-            // Nothing to list: say why
-            Label {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 56
-                visible: WifiState.radioOn && !root.showList
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                text: WifiState.scanning ? "Scanning…" : (root.current ? "No other networks" : "No networks found")
-                color: Tokens.dim
-            }
+            Card {
+                visible: root.forgetNet !== null
 
-            // The password of a new locked network
-            ColumnLayout {
-                Layout.fillWidth: true
-                visible: WifiState.asking !== ""
-                spacing: Tokens.spaceSm
-
-                Label {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: "Password for " + WifiState.asking
-                    color: Tokens.dim
-                    font.pixelSize: Tokens.fsMeta
-                }
+                // The "forget?" question for the network it was asked about
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: Tokens.spaceMd
+                    spacing: Tokens.spaceXl
 
-                    SearchPill {
-                        id: pw
-
+                    Label {
                         Layout.fillWidth: true
-                        placeholder: "Password"
-                        // Dots instead of letters, unless asked to show it
-                        Binding {
-                            target: pw.field
-                            property: "echoMode"
-                            value: root.showPassword ? TextInput.Normal : TextInput.Password
-                        }
-
-                        onKeyPressed: event => {
-                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                root.submit();
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_Escape) {
-                                WifiState.asking = "";
-                                event.accepted = true;
-                            }
-                        }
+                        elide: Text.ElideRight
+                        text: root.forgetNet ? "Forget " + root.forgetNet.ssid + "?" : ""
+                        color: Tokens.dim
+                        font.pixelSize: Tokens.fsMeta
                     }
                     Pill {
-                        text: root.showPassword ? "Hide" : "Show"
-                        onClicked: root.showPassword = !root.showPassword
+                        text: "Keep"
+                        onClicked: root.forgetSsid = ""
                     }
                     Pill {
-                        text: "Join"
-                        active: true
-                        enabled: pw.text !== "" && !WifiState.working
-                        onClicked: root.submit()
-                    }
-                }
-            }
-
-            // The "forget?" question for the network it was asked about
-            RowLayout {
-                Layout.fillWidth: true
-                visible: root.forgetNet !== null
-                spacing: Tokens.spaceXl
-
-                Label {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: root.forgetNet ? "Forget " + root.forgetNet.ssid + "?" : ""
-                    color: Tokens.dim
-                    font.pixelSize: Tokens.fsMeta
-                }
-                Pill {
-                    text: "Keep"
-                    onClicked: root.forgetSsid = ""
-                }
-                Pill {
-                    text: "Forget"
-                    critical: true
-                    enabled: !WifiState.working
-                    onClicked: {
-                        WifiState.forget(root.forgetNet.ssid);
-                        root.forgetSsid = "";
+                        text: "Forget"
+                        critical: true
+                        enabled: !WifiState.working
+                        onClicked: {
+                            WifiState.forget(root.forgetNet.ssid);
+                            root.forgetSsid = "";
+                        }
                     }
                 }
             }
@@ -452,8 +418,9 @@ Surface {
                 font.pixelSize: Tokens.fsMeta
             }
 
-            Pill {
+            TextButton {
                 Layout.alignment: Qt.AlignRight
+                compact: true
                 text: "Network settings"
                 onClicked: root.openSettings()
             }
