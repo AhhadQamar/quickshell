@@ -1,8 +1,8 @@
 // The volume tab: the output in use and the volume on one line, the volume as a ruler,
 // the output to play through, the applications playing, and the backlight. A section
 // only shows when there is something to choose (one output is just named at the top).
-// Built like the other tabs (Wi-Fi, Bluetooth): a PanelHeader, the current item as a
-// title, then a SelectList whose single highlight glides between rows.
+// Built like the other tabs (Wi-Fi, Bluetooth): a PanelHeader, then cards: the volume, the
+// outputs, the applications, and the microphone and backlight.
 //
 // Shortcuts are not printed on the tab; the "?" chip shows them (see ShortcutSheet).
 import QtQuick
@@ -16,8 +16,8 @@ import qs.host
 Surface {
     id: root
 
-    readonly property int maxRows: 5
-    readonly property int rowH: 28
+    readonly property int maxRows: 4
+    readonly property int rowH: 34
     readonly property var outputs: Audio.outputs
     // Only with more than one output is there anything to choose
     readonly property bool canChoose: outputs.length > 1
@@ -140,8 +140,8 @@ Surface {
     title: "Volume"
     kind: "tab"
     modal: true
-    preferredWidth: 300
-    preferredHeight: col.implicitHeight + 28
+    preferredWidth: 340
+    preferredHeight: col.implicitHeight + 36
 
     Keys.onPressed: event => {
         const intent = Nav.read(event, false);
@@ -178,28 +178,13 @@ Surface {
         anchors.top: parent.top
         anchors.leftMargin: Tokens.spaceXl
         anchors.rightMargin: Tokens.spaceXl
-        anchors.topMargin: Tokens.spaceLg + 2
-        spacing: Tokens.spaceMd
+        anchors.topMargin: Tokens.spaceXl
+        spacing: Tokens.spaceLg
 
         PanelHeader {
             title: "Volume"
             helpOn: root.showHelp
             onHelpToggled: root.showHelp = !root.showHelp
-
-            // Mute: lit while the sound is on
-            Chip {
-                size: 26
-                active: false
-                dimmed: Audio.muted
-                onClicked: Audio.toggleMute()
-
-                glyph: Component {
-                    VolumeGlyph {
-                        level: Audio.volume
-                        muted: Audio.muted
-                    }
-                }
-            }
         }
 
         ShortcutSheet {
@@ -210,40 +195,59 @@ Surface {
         ColumnLayout {
             Layout.fillWidth: true
             visible: !root.showHelp
-            spacing: Tokens.spaceMd
+            spacing: Tokens.spaceLg
 
-            // The output in use and the volume, on one line
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spaceLg
+            // The volume: click the speaker to mute
+            Card {
+                reveal: root.reveal
+                gap: Tokens.spaceLg
 
-                Label {
+                RowLayout {
                     Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: Audio.sink ? Audio.parts(Audio.sink).title : "No audio output"
-                    color: Audio.sink ? Tokens.text : Tokens.dim
-                    font.pixelSize: Tokens.fsMeta
+                    Layout.margins: Tokens.spaceSm
+                    Layout.bottomMargin: 0
+                    spacing: Tokens.spaceLg
+
+                    Chip {
+                        size: 36
+                        active: !Audio.muted
+                        underline: false
+                        onClicked: Audio.toggleMute()
+                        glyph: Component {
+                            VolumeGlyph {
+                                level: Audio.volume
+                                muted: Audio.muted
+                            }
+                        }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: Audio.sink ? Audio.parts(Audio.sink).title : "No audio output"
+                        color: Audio.sink ? Tokens.text : Tokens.dim
+                    }
+                    Label {
+                        text: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
+                        color: Audio.muted ? Tokens.dim : Tokens.text
+                        font.pixelSize: Tokens.fsHero
+                        font.weight: Font.DemiBold
+                    }
                 }
-                Label {
-                    text: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
-                    color: Audio.muted ? Tokens.dim : Tokens.text
-                    font.pixelSize: Tokens.fsTitle
-                    font.weight: Font.DemiBold
+                Slider {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Tokens.spaceSm
+                    Layout.rightMargin: Tokens.spaceSm
+                    value: Audio.volume
+                    enabled: !Audio.muted
+                    onMoved: v => Audio.set(v)
                 }
             }
 
-            Slider {
-                compact: true
-                Layout.fillWidth: true
-                value: Audio.volume
-                enabled: !Audio.muted
-                onMoved: v => Audio.set(v)
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
+            Card {
                 visible: root.canChoose
-                spacing: Tokens.spaceSm
+                reveal: root.reveal
+                at: 1
+                gap: Tokens.spaceSm
 
                 SectionTitle {
                     text: "Output"
@@ -255,7 +259,7 @@ Surface {
                     model: ScriptModel {
                         values: root.outputs
                     }
-                    glideFill: Tokens.fill
+                    glideFill: Tokens.hoverFill
                     glideBorder: "transparent"
                     cursor: root.cursor
                     reveal: root.reveal
@@ -297,10 +301,11 @@ Surface {
                 }
             }
 
-            ColumnLayout {
-                Layout.fillWidth: true
+            Card {
                 visible: Audio.streams.length > 0
-                spacing: Tokens.spaceSm
+                reveal: root.reveal
+                at: 2
+                gap: Tokens.spaceSm
 
                 SectionTitle {
                     text: "Applications"
@@ -337,61 +342,69 @@ Surface {
                 }
             }
 
-            SectionTitle {
-                text: "More"
+            // Microphone and backlight
+            Card {
                 visible: !!Audio.source?.audio || Brightness.available
+                reveal: root.reveal
+                at: 3
+                gap: Tokens.spaceMd
 
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: !!Audio.source?.audio
+                    spacing: Tokens.spaceMd
+
+                    // Click to mute it
+                    Chip {
+                        size: 28
+                        active: !Audio.micMuted
+                        underline: false
+                        icon: Audio.micMuted ? Icons.micOff : Icons.mic
+                        onClicked: Audio.toggleMic()
+                    }
+                    Slider {
+                        Layout.fillWidth: true
+                        compact: true
+                        tint: Tokens.dim
+                        opacity: Audio.micMuted ? 0.45 : 1
+                        value: Audio.micVolume
+                        onMoved: v => Audio.setMic(v)
+                    }
+                    Percent {
+                        value: Audio.micVolume * 100
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: Brightness.available
+                    spacing: Tokens.spaceMd
+
+                    Chip {
+                        size: 28
+                        glyph: Component {
+                            BrightnessGlyph {
+                                level: Brightness.percent / 100
+                            }
+                        }
+                    }
+                    Slider {
+                        Layout.fillWidth: true
+                        compact: true
+                        tint: Tokens.dim
+                        from: 1
+                        to: 100
+                        value: Brightness.percent
+                        onMoved: v => Brightness.set(v)
+                    }
+                    Percent {
+                        value: Brightness.percent
+                    }
+                }
                 Pill {
+                    Layout.alignment: Qt.AlignRight
                     visible: Audio.inputs.length > 1
                     text: "Switch mic"
                     onClicked: Audio.nextInput()
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                visible: !!Audio.source?.audio
-                spacing: 10
-
-                // Click to mute it
-                Pill {
-                    Layout.preferredWidth: 72
-                    text: Audio.micMuted ? "Mic off" : "Mic"
-                    onClicked: Audio.toggleMic()
-                }
-                Slider {
-                    Layout.fillWidth: true
-                    compact: true
-                    tint: Tokens.dim
-                    opacity: Audio.micMuted ? 0.45 : 1
-                    value: Audio.micVolume
-                    onMoved: v => Audio.setMic(v)
-                }
-                Percent {
-                    value: Audio.micVolume * 100
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                visible: Brightness.available
-                spacing: 10
-
-                Label {
-                    Layout.preferredWidth: 72
-                    text: "Brightness"
-                    color: Tokens.dim
-                    font.pixelSize: Tokens.fsMeta
-                }
-                Slider {
-                    Layout.fillWidth: true
-                    compact: true
-                    tint: Tokens.dim
-                    from: 1
-                    to: 100
-                    value: Brightness.percent
-                    onMoved: v => Brightness.set(v)
-                }
-                Percent {
-                    value: Brightness.percent
                 }
             }
         }
