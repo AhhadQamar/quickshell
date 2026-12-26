@@ -12,6 +12,8 @@ ColumnLayout {
     property string detail: ""
     property string down: ""
     property string up: ""
+    // Writes a speed, for the graph's labels
+    property alias format: graph.format
     property string address: ""
     property bool saved: false
     property bool busy: false
@@ -79,10 +81,12 @@ ColumnLayout {
 
         Fact {
             name: "Down"
+            key: Tokens.accent
             value: root.down
         }
         Fact {
             name: "Up"
+            key: Tokens.dim
             value: root.up
         }
         // Click the address to copy it
@@ -122,6 +126,8 @@ ColumnLayout {
         property string name: ""
         property string value: ""
         property bool clickable: false
+        // The colour of this fact's line in the graph, if it has one
+        property color key: "transparent"
         property bool copied: false
 
         signal clicked
@@ -142,9 +148,20 @@ ColumnLayout {
             anchors.rightMargin: Tokens.spaceMd
             spacing: 1
 
-            Caption {
-                text: fact.copied ? "Copied" : fact.name
-                color: fact.copied ? Tokens.accent : Tokens.dim
+            RowLayout {
+                spacing: Tokens.spaceSm
+
+                Rectangle {
+                    visible: fact.key.a > 0
+                    implicitWidth: 6
+                    implicitHeight: 6
+                    radius: 3
+                    color: fact.key
+                }
+                Caption {
+                    text: fact.copied ? "Copied" : fact.name
+                    color: fact.copied ? Tokens.accent : Tokens.dim
+                }
             }
             Label {
                 Layout.fillWidth: true

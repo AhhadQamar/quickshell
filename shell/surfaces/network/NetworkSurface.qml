@@ -216,6 +216,7 @@ Surface {
                 NetHero {
                     id: hero
 
+                    format: bytes => speeds.format(bytes)
                     Layout.fillWidth: true
                     Layout.margins: Tokens.spaceSm
                     name: root.current?.ssid ?? ""
