@@ -227,6 +227,7 @@ Surface {
         }
 
         GlassTabs {
+            Layout.alignment: Qt.AlignHCenter
             visible: !root.showHelp
             labels: root.tabs.map((name, i) => i === 2 && Audio.streams.length > 0 ? name + "  " + Audio.streams.length : name)
             selected: root.tab

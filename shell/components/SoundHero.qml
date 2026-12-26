@@ -1,5 +1,6 @@
-// The one big control of a sound tab: a round mute button, the level in large figures over
-// the device's name, and the ruler under them. Plain values only; it says what was done.
+// The one big control of a sound tab, centred round its figure: the device's picture and
+// name, the level very large, the ruler, then mute and a few levels to jump to.
+// Plain values only; it says what was done.
 import QtQuick
 import QtQuick.Layouts
 import qs.core
@@ -16,7 +17,7 @@ ColumnLayout {
     signal mutePressed
     signal moved(real value)
 
-    spacing: Tokens.spaceXl
+    spacing: Tokens.spaceLg
 
     onMutedChanged: swell.restart()
 
@@ -39,40 +40,38 @@ ColumnLayout {
     }
 
     RowLayout {
-        Layout.fillWidth: true
-        spacing: Tokens.spaceXl
+        Layout.alignment: Qt.AlignHCenter
+        Layout.maximumWidth: root.width
+        spacing: Tokens.spaceMd
 
-        Chip {
-            size: 48
-            active: !root.muted
-            underline: false
+        GlyphSlot {
+            visible: root.glyph !== null
             glyph: root.glyph
-            icon: root.icon
-            onClicked: root.mutePressed()
+            tone: root.muted ? Tokens.dim : Tokens.accent
         }
-        ColumnLayout {
+        Icon {
+            visible: root.icon !== ""
+            text: root.icon
+            tint: root.muted ? Tokens.dim : Tokens.accent
+        }
+        Label {
             Layout.fillWidth: true
-            spacing: 0
+            text: root.name
+            elide: Text.ElideRight
+            color: Tokens.dim
+            font.pixelSize: Tokens.fsMeta
+        }
+    }
+    Label {
+        id: figure
 
-            Label {
-                id: figure
-
-                transformOrigin: Item.Left
-                text: root.muted ? "Muted" : Math.round(root.level * 100) + "%"
-                color: root.muted ? Tokens.dim : Tokens.text
-                font.pixelSize: Tokens.fsDisplay
-                font.weight: Font.DemiBold
-                font.features: {
-                    "tnum": 1
-                }
-            }
-            Label {
-                Layout.fillWidth: true
-                text: root.name
-                elide: Text.ElideRight
-                color: Tokens.dim
-                font.pixelSize: Tokens.fsMeta
-            }
+        Layout.alignment: Qt.AlignHCenter
+        text: root.muted ? "Muted" : Math.round(root.level * 100) + "%"
+        color: root.muted ? Tokens.dim : Tokens.text
+        font.pixelSize: Tokens.fsDisplay * 1.6
+        font.weight: Font.DemiBold
+        font.features: {
+            "tnum": 1
         }
     }
     Slider {
@@ -81,5 +80,26 @@ ColumnLayout {
         opacity: root.muted ? 0.45 : 1
         value: root.level
         onMoved: v => root.moved(v)
+    }
+    RowLayout {
+        Layout.alignment: Qt.AlignHCenter
+        spacing: Tokens.spaceMd
+
+        Pill {
+            text: root.muted ? "Unmute" : "Mute"
+            active: root.muted
+            onClicked: root.mutePressed()
+        }
+        Repeater {
+            model: [25, 50, 75, 100]
+
+            Pill {
+                required property int modelData
+
+                text: modelData + "%"
+                active: !root.muted && Math.round(root.level * 100) === modelData
+                onClicked: root.moved(modelData / 100)
+            }
+        }
     }
 }
