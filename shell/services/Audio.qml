@@ -114,6 +114,10 @@ Singleton {
             node.audio.volume = Math.max(0, Math.min(1, value));
     }
 
+    function pickInput(node): void {
+        Pipewire.preferredDefaultAudioSource = node;
+    }
+
     function pick(node): void {
         Pipewire.preferredDefaultAudioSink = node;
     }

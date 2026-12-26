@@ -12,6 +12,8 @@ Item {
     // The lit ticks' colour, and a lower build for panels that stack several
     property color tint: Tokens.accent
     property bool compact: false
+    // Thicker ticks that climb to the needle, for a panel where the ruler is the main control
+    property bool bold: false
     property real value: 0
     property real from: 0
     property real to: 1
@@ -27,7 +29,7 @@ Item {
 
     signal moved(real value)
 
-    implicitHeight: compact ? 18 : 24
+    implicitHeight: bold ? (compact ? 22 : 30) : (compact ? 18 : 24)
     opacity: enabled ? 1 : 0.5
 
     Behavior on shown {
@@ -44,25 +46,30 @@ Item {
 
         Rectangle {
             required property int index
-            readonly property real centre: index * 6 + 0.75
+            readonly property real centre: index * 6 + width / 2
             // 0..1: how close the pointer is, so nearby ticks rise like a magnifier
             readonly property real near: Math.max(0, 1 - Math.abs(centre - root.pointerX) / 30)
+            readonly property real at: (index + 0.5) / root.count
+            readonly property bool on: at <= root.shown
+            // Bold only: 0 at the left end up to 1 at the needle, so the lit part reads as a wedge
+            readonly property real climb: on && root.shown > 0 ? at / root.shown : 0
+            readonly property real tall: root.compact ? 14 : 20
 
             x: index * 6
-            width: 1.5
-            height: (root.compact ? 6 : 8) + (root.compact ? 3 : 5) * near
-            radius: 0.75
+            width: root.bold ? 3 : 1.5
+            height: root.bold ? (on ? tall * (0.45 + 0.55 * climb) : tall * 0.35) + 3 * near : (root.compact ? 6 : 8) + (root.compact ? 3 : 5) * near
+            radius: width / 2
             anchors.verticalCenter: parent.verticalCenter
-            color: (index + 0.5) / root.count <= root.shown ? root.tint : Tokens.rulerOff
+            color: !on ? (root.bold ? Qt.alpha(Tokens.text, 0.16) : Tokens.rulerOff) : (root.bold ? Qt.alpha(root.tint, 0.45 + 0.55 * climb) : root.tint)
         }
     }
 
     // The needle
     Rectangle {
         x: Math.max(0, Math.min(root.width - width, root.shown * root.width - width / 2))
-        width: 2
-        height: (area.pressed ? 22 : 18) - (root.compact ? 6 : 0)
-        radius: 1
+        width: root.bold ? 4 : 2
+        height: root.bold ? (area.pressed ? 4 : 0) + (root.compact ? 18 : 26) : (area.pressed ? 22 : 18) - (root.compact ? 6 : 0)
+        radius: width / 2
         anchors.verticalCenter: parent.verticalCenter
         color: Tokens.text
 
