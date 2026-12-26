@@ -1,7 +1,8 @@
 // What the on-screen display shows, drawn flat (the box around it is the bar's own outline,
 // see host/OsdDrop): what is changing (and on which device), the reading at the right end,
 // and under them the ruler as a meter. The same serves a level (volume, brightness) and a
-// switch (the needle at the far end when on, at the start when off).
+// switch (the needle at the far end when on, at the start when off). The lock keys are the
+// exception: a single line of chip, name and state.
 // Plain values only: host/OsdDrop feeds it from services/OsdState.
 //
 // `pulse()` gives the reading a quick swell; the host calls it on every step.
@@ -25,13 +26,14 @@ Item {
     property bool over: false
     // Caps and Num Lock: the letter in the chip
     property string letter: ""
+    readonly property bool lock: kind === "caps" || kind === "num"
     readonly property color tone: dimmed ? Tokens.dim : (over ? Tokens.critical : Tokens.accent)
 
     function pulse(): void {
         kick.restart();
     }
 
-    implicitWidth: 320
+    implicitWidth: lock ? 200 : 320
     implicitHeight: col.implicitHeight
 
     ColumnLayout {
@@ -46,7 +48,7 @@ Item {
             spacing: Tokens.spaceLg
 
             OsdChip {
-                size: 36
+                size: root.lock ? 24 : 36
                 kind: root.kind
                 level: root.value
                 off: root.dimmed
@@ -62,7 +64,7 @@ Item {
                     Layout.fillWidth: true
                     text: root.title
                     elide: Text.ElideRight
-                    font.pixelSize: Tokens.fsLg
+                    font.pixelSize: root.lock ? Tokens.fsMeta : Tokens.fsLg
                     font.weight: Font.DemiBold
                 }
                 Label {
@@ -79,7 +81,7 @@ Item {
 
                 text: root.reading
                 color: root.dimmed ? Tokens.dim : (root.over ? Tokens.critical : Tokens.text)
-                font.pixelSize: Tokens.fsHero
+                font.pixelSize: root.lock ? Tokens.fsMeta : Tokens.fsHero
                 font.weight: Font.DemiBold
                 font.features: {
                     "tnum": 1
@@ -90,6 +92,7 @@ Item {
 
         // The shell's ruler as the meter, its needle at the value
         BarRuler {
+            visible: !root.lock
             Layout.fillWidth: true
             flat: true
             inset: 1
