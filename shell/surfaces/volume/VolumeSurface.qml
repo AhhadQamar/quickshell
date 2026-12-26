@@ -237,6 +237,7 @@ Surface {
                     Layout.fillWidth: true
                     Layout.leftMargin: Tokens.spaceSm
                     Layout.rightMargin: Tokens.spaceSm
+                    compact: true
                     value: Audio.volume
                     enabled: !Audio.muted
                     onMoved: v => Audio.set(v)
@@ -349,18 +350,32 @@ Surface {
                 at: 3
                 gap: Tokens.spaceMd
 
-                RowLayout {
+                ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.leftMargin: Tokens.spaceSm
+                    Layout.rightMargin: Tokens.spaceSm
                     visible: !!Audio.source?.audio
-                    spacing: Tokens.spaceMd
+                    spacing: Tokens.spaceXs
 
-                    // Click to mute it
-                    Chip {
-                        size: 28
-                        active: !Audio.micMuted
-                        underline: false
-                        icon: Audio.micMuted ? Icons.micOff : Icons.mic
-                        onClicked: Audio.toggleMic()
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Tokens.spaceMd
+
+                        Chip {
+                            size: 24
+                            active: !Audio.micMuted
+                            underline: false
+                            icon: Audio.micMuted ? Icons.micOff : Icons.mic
+                            onClicked: Audio.toggleMic()
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: "Microphone"
+                            font.pixelSize: Tokens.fsMeta
+                        }
+                        Percent {
+                            value: Audio.micVolume * 100
+                        }
                     }
                     Slider {
                         Layout.fillWidth: true
@@ -370,21 +385,33 @@ Surface {
                         value: Audio.micVolume
                         onMoved: v => Audio.setMic(v)
                     }
-                    Percent {
-                        value: Audio.micVolume * 100
-                    }
                 }
-                RowLayout {
+                ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.leftMargin: Tokens.spaceSm
+                    Layout.rightMargin: Tokens.spaceSm
                     visible: Brightness.available
-                    spacing: Tokens.spaceMd
+                    spacing: Tokens.spaceXs
 
-                    Chip {
-                        size: 28
-                        glyph: Component {
-                            BrightnessGlyph {
-                                level: Brightness.percent / 100
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Tokens.spaceMd
+
+                        Chip {
+                            size: 24
+                            glyph: Component {
+                                BrightnessGlyph {
+                                    level: Brightness.percent / 100
+                                }
                             }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: "Brightness"
+                            font.pixelSize: Tokens.fsMeta
+                        }
+                        Percent {
+                            value: Brightness.percent
                         }
                     }
                     Slider {
@@ -395,9 +422,6 @@ Surface {
                         to: 100
                         value: Brightness.percent
                         onMoved: v => Brightness.set(v)
-                    }
-                    Percent {
-                        value: Brightness.percent
                     }
                 }
                 Pill {
