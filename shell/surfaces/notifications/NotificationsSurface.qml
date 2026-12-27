@@ -55,6 +55,25 @@ Surface {
     readonly property var cursorEntry: cursor >= 0 && cursor < rows.length && rows[cursor].header !== true ? rows[cursor] : null
     readonly property int freshCount: entries.filter(n => n.time > NotificationServer.newSince).length
     property bool showHelp: false
+    // "Clear all" was pressed once; a second press within a moment does it
+    property bool armed: false
+
+    function clearAll(): void {
+        if (!armed) {
+            armed = true;
+            disarm.restart();
+            return;
+        }
+        armed = false;
+        NotificationServer.clearHistory();
+    }
+
+    Timer {
+        id: disarm
+
+        interval: 3000
+        onTriggered: root.armed = false
+    }
     // Ticks once a minute so "5m" stays right
     property date now: new Date()
 
@@ -94,7 +113,7 @@ Surface {
         },
         {
             "k": ["C"],
-            "d": "Clear all"
+            "d": "Clear all (press twice)"
         },
         {
             "k": ["Esc"],
@@ -106,7 +125,7 @@ Surface {
     modal: true
     kind: "tab"
     preferredWidth: 380
-    preferredHeight: Math.min(600, Math.max(showHelp ? 400 : (entries.length === 0 ? 200 : 0), 2 * Tokens.spaceXl + Tokens.headerH + Tokens.spaceLg + list.contentHeight + (durations.visible ? durations.implicitHeight + Tokens.spaceMd : 0)))
+    preferredHeight: col.implicitHeight + 2 * Tokens.spaceXl
 
     // Move to the next notification (not a group header, not one already folding away)
     function step(dir: int): void {
@@ -211,7 +230,7 @@ Surface {
         else if (event.key === Qt.Key_T)
             durations.next();
         else if (event.key === Qt.Key_C)
-            NotificationServer.clearHistory();
+            clearAll();
         else
             return;
         event.accepted = true;
@@ -225,67 +244,107 @@ Surface {
     }
 
     ColumnLayout {
-        anchors.fill: parent
+        id: col
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.margins: Tokens.spaceXl
-        spacing: 0
+        spacing: Tokens.spaceLg
 
         PanelHeader {
             title: "Notifications"
-            status: NotificationServer.doNotDisturb ? durations.status : (root.freshCount > 0 ? root.freshCount + " new" : String(root.entries.length))
-            statusColor: NotificationServer.doNotDisturb || root.freshCount > 0 ? Tokens.accent : Tokens.dim
+            status: root.entries.length > 0 ? String(root.entries.length) : ""
             helpOn: root.showHelp
             onHelpToggled: root.showHelp = !root.showHelp
+        }
 
-            Chip {
-                size: 26
-                active: NotificationServer.doNotDisturb
-                onClicked: NotificationServer.toggleDnd()
+        ShortcutSheet {
+            visible: root.showHelp
+            shortcuts: root.shortcuts
+        }
 
-                glyph: Component {
-                    BellGlyph {
-                        dnd: NotificationServer.doNotDisturb
+        // Where things stand, and do not disturb
+        Card {
+            visible: !root.showHelp
+            reveal: root.reveal
+            lit: true
+            gap: Tokens.spaceMd
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.margins: Tokens.spaceSm
+                spacing: Tokens.spaceXl
+
+                IconPlate {
+                    plate: 36
+                    round: true
+                    glowReach: 4
+                    glyph: Component {
+                        BellGlyph {
+                            dnd: NotificationServer.doNotDisturb
+                        }
                     }
                 }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spaceXs
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: root.freshCount > 0 ? root.freshCount + " new" : "All caught up"
+                        font.pixelSize: Tokens.fsTitle
+                        font.weight: Font.DemiBold
+                    }
+                    Caption {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: NotificationServer.doNotDisturb ? durations.status : "Do not disturb is off"
+                    }
+                }
+                Toggle {
+                    on: NotificationServer.doNotDisturb
+                    onClicked: NotificationServer.toggleDnd()
+                }
             }
-            TextButton {
-                anchors.verticalCenter: parent.verticalCenter
-                compact: true
-                visible: root.entries.length > 0
-                text: "Clear"
-                onClicked: NotificationServer.clearHistory()
+
+            DndChoices {
+                id: durations
+
+                Layout.margins: Tokens.spaceSm
+                Layout.topMargin: 0
+                on: NotificationServer.doNotDisturb
+                until: NotificationServer.dndUntil
+                clock12h: Config.clock12h
+                onChosen: minutes => NotificationServer.setDnd(minutes)
             }
         }
 
-        DndChoices {
-            id: durations
+        // The log, grouped by app
+        Card {
+            visible: !root.showHelp && root.entries.length > 0
+            reveal: root.reveal
+            at: 1
+            gap: Tokens.spaceSm
 
-            Layout.topMargin: Tokens.spaceMd
-            on: NotificationServer.doNotDisturb
-            until: NotificationServer.dndUntil
-            clock12h: Config.clock12h
-            onChosen: minutes => NotificationServer.setDnd(minutes)
-        }
+            SectionTitle {
+                text: "History"
 
-        Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.topMargin: Tokens.spaceLg
-
-            // Nothing in the log
-            NoteEmpty {
-                anchors.centerIn: parent
-                visible: !root.showHelp && root.entries.length === 0
-                dnd: NotificationServer.doNotDisturb
+                Pill {
+                    text: root.armed ? "Press again" : "Clear all"
+                    active: root.armed
+                    onClicked: root.clearAll()
+                }
             }
-
             GlideList {
                 id: list
 
-                anchors.fill: parent
-                opacity: root.showHelp ? 0 : 1
-                visible: opacity > 0.01 && root.entries.length > 0
+                Layout.fillWidth: true
+                // As tall as its notifications, then it scrolls
+                Layout.preferredHeight: Math.min(400, Math.max(60, contentHeight))
+                visible: root.entries.length > 0
                 clip: true
-                spacing: Tokens.spaceSm
+                spacing: Tokens.spaceXs
                 boundsBehavior: Flickable.StopAtBounds
                 // Matched by key, so an update changes its card in place and the
                 // list keeps its scroll position
@@ -305,12 +364,6 @@ Surface {
                 highlightRangeMode: ListView.ApplyRange
                 preferredHighlightBegin: 0
                 preferredHighlightEnd: height
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Tokens.fadeMs
-                    }
-                }
 
                 delegate: Item {
                     id: cell
@@ -393,6 +446,7 @@ Surface {
 
                                 width: parent.width
                                 height: implicitHeight
+                                flat: true
                                 icon: NotificationText.iconSource(note.e)
                                 letter: NotificationText.initial(note.e.appName)
                                 age: NotificationText.ago(note.e.time, root.now)
@@ -415,21 +469,6 @@ Surface {
                                 onOpenLink: Quickshell.execDetached(["xdg-open", link])
                             }
                         }
-                    }
-                }
-            }
-
-            ShortcutSheet {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.topMargin: Tokens.spaceMd
-                opacity: root.showHelp ? 1 : 0
-                visible: opacity > 0.01
-                shortcuts: root.shortcuts
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Tokens.fadeMs
                     }
                 }
             }
