@@ -1,7 +1,8 @@
 // One notification toast: the card body, and under it the bar's ruler as the clock: its
 // ticks burn down while the toast waits (held while the pointer is over it), and it goes
 // by itself when they are gone. One with no time (`ms` 0, a critical one) stays until it is
-// clicked, and carries a red wash and needle. The card slides in from the right.
+// clicked or closed, and carries a red wash and needle. The card slides in from the right.
+// The close button always shows on one that stays, and on the others under the pointer.
 import QtQuick
 import QtQuick.Layouts
 import qs.core
@@ -37,6 +38,9 @@ Rectangle {
 
     signal expired
     signal clicked
+    signal closed
+
+    readonly property bool closable: ms <= 0 || hover.hovered
     signal invoked(string id)
     signal copyCode
     signal openLink
@@ -125,6 +129,8 @@ Rectangle {
 
         NoteBody {
             Layout.fillWidth: true
+            // Room for the close button, held even while it is hidden so the text does not move
+            Layout.rightMargin: 26
             icon: root.icon
             letter: root.letter
             app: root.app
@@ -169,6 +175,27 @@ Rectangle {
                 text: hover.hovered ? "held" : Math.ceil(root.remain * root.ms / 1000) + "s"
                 color: hover.hovered ? Tokens.accent : Tokens.dim
                 font.pixelSize: Tokens.fsChip
+            }
+        }
+    }
+
+    // Last, so it sits over the card's own click area
+    Chip {
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: Tokens.spaceMd
+        size: 22
+        opacity: root.closable ? 1 : 0
+        enabled: root.closable
+        onClicked: root.closed()
+
+        glyph: Component {
+            CloseGlyph {}
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Tokens.fadeMs
             }
         }
     }

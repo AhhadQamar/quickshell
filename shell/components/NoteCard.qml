@@ -1,5 +1,5 @@
-// One notification in the centre: a soft card, the same round icon and buttons as its
-// toast. The chosen one takes the accent outline and shows more of its text; a new one
+// One notification in the centre: a card like the other panels', the same round icon and
+// buttons as its toast. The chosen one brightens and shows more of its text; a new one
 // carries a dot, a critical one is red. It is given plain values and only says what was done.
 import QtQuick
 import QtQuick.Layouts
@@ -27,11 +27,11 @@ Rectangle {
     signal copyCode
     signal openLink
 
-    implicitHeight: col.implicitHeight + 2 * Tokens.spaceLg
+    implicitHeight: col.implicitHeight + 2 * Tokens.spaceMd + 4
     radius: Tokens.rowR
-    color: chosen ? Tokens.hoverFill : Tokens.fill
+    color: chosen ? Tokens.hoverFill : Tokens.well
     border.width: 1
-    border.color: critical ? Tokens.critical : (chosen ? Tokens.accent : "transparent")
+    border.color: critical ? Tokens.critical : (chosen ? Qt.alpha(Tokens.text, 0.3) : Tokens.outline)
 
     // Handlers, not a MouseArea: the buttons keep their own clicks. Only the pointer
     // really moving chooses, so a list moving under it cannot steal the choice
@@ -64,8 +64,8 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: Tokens.spaceLg
-        spacing: Tokens.spaceMd
+        anchors.margins: Tokens.spaceMd + 2
+        spacing: Tokens.spaceSm
 
         NoteBody {
             Layout.fillWidth: true
@@ -98,7 +98,9 @@ Rectangle {
         anchors.top: parent.top
         anchors.margins: Tokens.spaceMd
         size: 22
-        opacity: root.chosen ? 1 : 0.35
+        // A critical one always shows it
+        opacity: root.chosen || root.critical ? 1 : 0
+        enabled: root.chosen || root.critical
         onClicked: root.dismissed()
 
         glyph: Component {

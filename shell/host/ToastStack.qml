@@ -72,6 +72,8 @@ Column {
                 NotificationServer.dismissEntry(e);
             }
             onExpired: NotificationServer.dismissEntry(e)
+            // Puts the pop-up away; it stays in the notification panel
+            onClosed: NotificationServer.dismissEntry(e)
             onClicked: {
                 if (e.actions.some(a => a.id === "default"))
                     NotificationServer.invokeAction(e, "default");

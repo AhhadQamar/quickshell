@@ -5,9 +5,7 @@
 // an hour. Each card also has a close button, and a middle click dismisses it. Opening
 // the centre marks everything read (the server does that).
 //
-// The ruler under the header lights the share of the log that is new, and its needle
-// follows the scroll. The panel is as tall as its notifications (up to a limit) and a
-// dismissed one folds away.
+// The panel is as tall as its notifications (up to a limit) and a dismissed one folds away.
 //
 // Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
 import QtQuick
@@ -82,8 +80,8 @@ Surface {
     title: "Notifications"
     modal: true
     kind: "tab"
-    preferredWidth: 420
-    preferredHeight: Math.min(600, Math.max(showHelp ? 400 : 240, Tokens.panelPad * 2 + Tokens.headerH + ruler.implicitHeight + Tokens.spaceMd + Tokens.spaceLg + list.contentHeight + (durations.visible ? durations.implicitHeight + Tokens.spaceMd : 0)))
+    preferredWidth: 380
+    preferredHeight: Math.min(600, Math.max(showHelp ? 400 : (entries.length === 0 ? 200 : 0), 2 * Tokens.spaceXl + Tokens.headerH + Tokens.spaceLg + list.contentHeight + (durations.visible ? durations.implicitHeight + Tokens.spaceMd : 0)))
 
     // Move to the next notification (not a group header, not one already folding away)
     function step(dir: int): void {
@@ -201,7 +199,7 @@ Surface {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Tokens.panelPad
+        anchors.margins: Tokens.spaceXl
         spacing: 0
 
         PanelHeader {
@@ -222,14 +220,12 @@ Surface {
                     }
                 }
             }
-            Chip {
-                size: 26
-                dimmed: root.entries.length === 0
+            TextButton {
+                anchors.verticalCenter: parent.verticalCenter
+                compact: true
+                visible: root.entries.length > 0
+                text: "Clear"
                 onClicked: NotificationServer.clearHistory()
-
-                glyph: Component {
-                    TrashGlyph {}
-                }
             }
         }
 
@@ -241,20 +237,6 @@ Surface {
             until: NotificationServer.dndUntil
             clock12h: Config.clock12h
             onChosen: minutes => NotificationServer.setDnd(minutes)
-        }
-
-        // How much of the log is new (lit), and where the list is scrolled to (needle)
-        BarRuler {
-            id: ruler
-
-            Layout.fillWidth: true
-            Layout.topMargin: Tokens.spaceMd
-            flat: true
-            inset: 0
-            glide: false
-            fillX: root.freshCount > 0 ? Math.max(8, width * root.freshCount / Math.max(1, root.entries.length)) : -1
-            markX: list.contentHeight > list.height ? width * Math.max(0, Math.min(1, list.contentY / (list.contentHeight - list.height))) : 0
-            markOpacity: list.contentHeight > list.height && !root.showHelp ? 1 : 0
         }
 
         Item {
@@ -276,7 +258,7 @@ Surface {
                 opacity: root.showHelp ? 0 : 1
                 visible: opacity > 0.01 && root.entries.length > 0
                 clip: true
-                spacing: Tokens.spaceMd
+                spacing: Tokens.spaceSm
                 boundsBehavior: Flickable.StopAtBounds
                 // Matched by key, so an update changes its card in place and the
                 // list keeps its scroll position
@@ -327,7 +309,7 @@ Surface {
                         id: groupHead
 
                         Item {
-                            height: cell.index > 0 ? 30 : 22
+                            height: cell.index > 0 ? 28 : 20
 
                             GroupHeader {
                                 anchors.left: parent.left
