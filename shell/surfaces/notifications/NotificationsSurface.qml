@@ -21,8 +21,29 @@ Surface {
 
     // Snoozed entries stay out of the list until they wake
     readonly property var entries: NotificationServer.history.filter(n => !(n.snoozeUntil > 0))
+    // Apps whose whole group is showing: { appName: true }. The others show their newest few
+    readonly property int shownPerApp: 2
+    property var unfolded: ({})
     // What the list shows: for each app a header row, then its notifications
-    readonly property var rows: NotificationText.groupByApp(entries)
+    readonly property var rows: {
+        let taken = 0;
+        return NotificationText.groupByApp(entries).filter(r => {
+            if (r.header === true) {
+                taken = 0;
+                return true;
+            }
+            return ++taken <= shownPerApp || unfolded[r.appName] === true;
+        });
+    }
+
+    function toggleGroup(app: string): void {
+        const next = Object.assign({}, unfolded);
+        next[app] = !next[app];
+        unfolded = next;
+        // Folding may hide the chosen card: then the app's newest takes its place
+        if (!rows.some(r => r.key === cursorKey))
+            cursorKey = rows.find(r => r.header !== true && r.appName === app)?.key ?? "";
+    }
     // The chosen notification, by its key (so it stays on the same one when others go),
     // and the ones that are folding away: { key: "dismiss" | "snooze" }
     property string cursorKey: ""
@@ -50,6 +71,10 @@ Surface {
         {
             "k": ["↵"],
             "d": "Its main action, or open its link"
+        },
+        {
+            "k": ["E"],
+            "d": "Show all of an app's, or only the newest"
         },
         {
             "k": ["Y"],
@@ -177,6 +202,8 @@ Surface {
             Quickshell.execDetached(["wl-copy", NotificationText.codeOf(e)]);
         else if (event.key === Qt.Key_O && e && NotificationText.linkOf(e) !== "")
             Quickshell.execDetached(["xdg-open", NotificationText.linkOf(e)]);
+        else if (event.key === Qt.Key_E && e)
+            toggleGroup(e.appName);
         else if (event.key === Qt.Key_Z)
             leave(e ? [e] : [], "snooze");
         else if (event.key === Qt.Key_D)
@@ -320,6 +347,8 @@ Surface {
                                 anchors.bottomMargin: 2
                                 title: cell.modelData.appName
                                 count: cell.modelData.count
+                                fold: count <= root.shownPerApp ? "" : (root.unfolded[title] ? "Show less" : (count - root.shownPerApp) + " more")
+                                onFolded: root.toggleGroup(title)
                                 onActed: root.leave(root.entries.filter(n => n.appName === cell.modelData.appName), "dismiss")
                             }
                         }
