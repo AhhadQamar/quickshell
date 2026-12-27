@@ -10,11 +10,8 @@ RowLayout {
     property string title: ""
     property int count: 0
     property string action: "Clear"
-    // A quiet second button that folds or unfolds the group ("" = none)
-    property string fold: ""
 
     signal acted
-    signal folded
 
     spacing: Tokens.spaceMd
 
@@ -27,22 +24,6 @@ RowLayout {
     }
     Item {
         Layout.fillWidth: true
-    }
-    Label {
-        visible: root.fold !== ""
-        Layout.rightMargin: Tokens.spaceMd
-        text: root.fold
-        color: folding.hovered ? Tokens.text : Tokens.accent
-        font.pixelSize: Tokens.fsChip
-
-        HoverHandler {
-            id: folding
-
-            cursorShape: Qt.PointingHandCursor
-        }
-        TapHandler {
-            onTapped: root.folded()
-        }
     }
     Label {
         text: root.action

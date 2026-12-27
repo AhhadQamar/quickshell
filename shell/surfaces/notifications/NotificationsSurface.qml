@@ -21,8 +21,8 @@ Surface {
 
     // Snoozed entries stay out of the list until they wake
     readonly property var entries: NotificationServer.history.filter(n => !(n.snoozeUntil > 0))
-    // Apps whose whole group is showing: { appName: true }. The others show their newest few
-    readonly property int shownPerApp: 2
+    // Apps whose whole group is showing: { appName: true }. The others show only their newest
+    readonly property int shownPerApp: 1
     property var unfolded: ({})
     // What the list shows: for each app a header row, then its notifications
     readonly property var rows: {
@@ -55,25 +55,6 @@ Surface {
     readonly property var cursorEntry: cursor >= 0 && cursor < rows.length && rows[cursor].header !== true ? rows[cursor] : null
     readonly property int freshCount: entries.filter(n => n.time > NotificationServer.newSince).length
     property bool showHelp: false
-    // "Clear all" was pressed once; a second press within a moment does it
-    property bool armed: false
-
-    function clearAll(): void {
-        if (!armed) {
-            armed = true;
-            disarm.restart();
-            return;
-        }
-        armed = false;
-        NotificationServer.clearHistory();
-    }
-
-    Timer {
-        id: disarm
-
-        interval: 3000
-        onTriggered: root.armed = false
-    }
     // Ticks once a minute so "5m" stays right
     property date now: new Date()
 
@@ -230,7 +211,7 @@ Surface {
         else if (event.key === Qt.Key_T)
             durations.next();
         else if (event.key === Qt.Key_C)
-            clearAll();
+            clearPill.press();
         else
             return;
         event.accepted = true;
@@ -330,10 +311,11 @@ Surface {
             SectionTitle {
                 text: "History"
 
-                Pill {
-                    text: root.armed ? "Press again" : "Clear all"
-                    active: root.armed
-                    onClicked: root.clearAll()
+                ConfirmPill {
+                    id: clearPill
+
+                    label: "Clear all"
+                    onConfirmed: NotificationServer.clearHistory()
                 }
             }
             GlideList {
@@ -400,8 +382,6 @@ Surface {
                                 anchors.bottomMargin: 2
                                 title: cell.modelData.appName
                                 count: cell.modelData.count
-                                fold: count <= root.shownPerApp ? "" : (root.unfolded[title] ? "Show less" : (count - root.shownPerApp) + " more")
-                                onFolded: root.toggleGroup(title)
                                 onActed: root.leave(root.entries.filter(n => n.appName === cell.modelData.appName), "dismiss")
                             }
                         }
@@ -419,7 +399,12 @@ Surface {
                             // This card's own entrance, a little later for each one
                             readonly property real appear: Math.max(0, Math.min(1, (root.reveal - 0.22 - Math.min(cell.index, 8) * 0.04) / 0.3))
 
-                            height: leaving ? 0 : view.implicitHeight
+                            // The last card shown for an app carries the bar that opens the rest
+                            readonly property int total: root.entries.filter(n => n.appName === e.appName).length
+                            readonly property bool ends: cell.index + 1 >= root.rows.length || root.rows[cell.index + 1].header === true
+                            readonly property bool expands: ends && total > root.shownPerApp
+
+                            height: leaving ? 0 : view.implicitHeight + (expands ? expander.implicitHeight + Tokens.spaceXs : 0)
                             opacity: leaving ? 0 : appear
                             clip: true
                             transform: Translate {
@@ -467,6 +452,17 @@ Surface {
                                 onInvoked: id => NotificationServer.invokeAction(note.e, id)
                                 onCopyCode: Quickshell.execDetached(["wl-copy", code])
                                 onOpenLink: Quickshell.execDetached(["xdg-open", link])
+                            }
+                            ExpandBar {
+                                id: expander
+
+                                anchors.top: view.bottom
+                                anchors.topMargin: Tokens.spaceXs
+                                width: parent.width
+                                visible: note.expands
+                                open: root.unfolded[note.e.appName] === true
+                                hidden: note.total - root.shownPerApp
+                                onClicked: root.toggleGroup(note.e.appName)
                             }
                         }
                     }
