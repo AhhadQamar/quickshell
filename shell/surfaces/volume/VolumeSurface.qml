@@ -374,6 +374,12 @@ Surface {
                                 Layout.fillWidth: true
                                 spacing: Tokens.spaceMd
 
+                                // The app's own icon, when it names one the theme has
+                                AppIcon {
+                                    visible: source !== ""
+                                    size: 18
+                                    source: Quickshell.iconPath(app.modelData.properties?.["application.icon-name"] ?? "", true)
+                                }
                                 Label {
                                     Layout.fillWidth: true
                                     text: Audio.streamName(app.modelData)
