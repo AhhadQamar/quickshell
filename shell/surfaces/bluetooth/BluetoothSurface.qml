@@ -1,7 +1,7 @@
 // The Bluetooth tab: what is connected, then every device BlueZ knows (connected
 // first, then paired, then nearby). Click a device to connect, disconnect or pair
 // it; right click (or F) on one you have paired to forget it. The device that is
-// connected gets a card of its own (its battery in large figures and as a bar); while the
+// connected gets a card of its own (its battery in large figures and on a ruler); while the
 // adapter is scanning a light runs along a line over the list.
 //
 // The state and every action live in services/BluetoothState. The tab scans while
@@ -237,29 +237,17 @@ Surface {
                         font.weight: Font.DemiBold
                     }
                 }
-                // Its battery
-                Rectangle {
+                // Its battery, with the other connected devices' on the same scale
+                BatteryRuler {
                     Layout.fillWidth: true
                     Layout.leftMargin: Tokens.spaceSm
                     Layout.rightMargin: Tokens.spaceSm
                     visible: BluetoothState.batDev !== null
-                    implicitHeight: 4
-                    radius: 2
-                    color: Tokens.strongFill
-
-                    Rectangle {
-                        width: parent.width * BluetoothState.batLevel
-                        height: parent.height
-                        radius: parent.radius
-                        color: BluetoothState.batLevel <= 0.15 ? Tokens.critical : Qt.alpha(Tokens.accent, 0.75)
-
-                        Behavior on width {
-                            NumberAnimation {
-                                duration: Tokens.moveMs
-                                easing.type: Tokens.easeMove
-                            }
-                        }
-                    }
+                    level: BluetoothState.batLevel
+                    marks: BluetoothState.linked.filter(d => d.batteryAvailable).map(d => ({
+                                "name": d.name,
+                                "level": BluetoothState.levelOf(d)
+                            }))
                 }
                 // Whether it may reconnect by itself
                 RowLayout {
