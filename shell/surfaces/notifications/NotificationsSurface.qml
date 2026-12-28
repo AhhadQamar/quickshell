@@ -5,7 +5,8 @@
 // an hour. Each card also has a close button, and a middle click dismisses it. Opening
 // the centre marks everything read (the server does that).
 //
-// The panel is as tall as its notifications (up to a limit) and a dismissed one folds away.
+// The panel is as tall as its notifications (up to a limit). A dismissed one slides out and the
+// rest glide up into its place.
 //
 // Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
 import QtQuick
@@ -315,7 +316,7 @@ Surface {
                     id: clearPill
 
                     label: "Clear all"
-                    onConfirmed: NotificationServer.clearHistory()
+                    onConfirmed: root.leave(root.entries, "dismiss")
                 }
             }
             GlideList {
@@ -324,6 +325,12 @@ Surface {
                 Layout.fillWidth: true
                 // As tall as its notifications, then it scrolls
                 Layout.preferredHeight: Math.min(400, Math.max(60, contentHeight))
+                Behavior on Layout.preferredHeight {
+                    NumberAnimation {
+                        duration: Tokens.moveMs
+                        easing.type: Tokens.easeMove
+                    }
+                }
                 visible: root.entries.length > 0
                 clip: true
                 spacing: Tokens.spaceXs
@@ -387,7 +394,7 @@ Surface {
                         }
                     }
 
-                    // One notification; folds away when it is dismissed or snoozed
+                    // One notification; slides out when it is dismissed or snoozed
                     Component {
                         id: card
 
@@ -404,26 +411,11 @@ Surface {
                             readonly property bool ends: cell.index + 1 >= root.rows.length || root.rows[cell.index + 1].header === true
                             readonly property bool expands: ends && total > root.shownPerApp
 
-                            height: leaving ? 0 : view.implicitHeight + (expands ? expander.implicitHeight + Tokens.spaceXs : 0)
-                            opacity: leaving ? 0 : appear
+                            height: view.implicitHeight + (expands ? expander.implicitHeight + Tokens.spaceXs : 0)
+                            opacity: appear
                             clip: true
                             transform: Translate {
                                 y: (1 - note.appear) * 8
-                            }
-                            Behavior on height {
-                                enabled: note.leaving
-
-                                NumberAnimation {
-                                    duration: Tokens.moveMs
-                                    easing.type: Tokens.easeMove
-                                }
-                            }
-                            Behavior on opacity {
-                                enabled: note.leaving
-
-                                NumberAnimation {
-                                    duration: Tokens.fadeMs
-                                }
                             }
 
                             NoteCard {
@@ -432,6 +424,7 @@ Surface {
                                 width: parent.width
                                 height: implicitHeight
                                 flat: true
+                                gone: note.leaving
                                 icon: NotificationText.iconSource(note.e)
                                 letter: NotificationText.initial(note.e.appName)
                                 age: NotificationText.ago(note.e.time, root.now)
@@ -460,6 +453,8 @@ Surface {
                                 anchors.topMargin: Tokens.spaceXs
                                 width: parent.width
                                 visible: note.expands
+                                // Goes with its card when that was the app's last
+                                opacity: note.leaving && note.total < 2 ? 0 : 1
                                 open: root.unfolded[note.e.appName] === true
                                 hidden: note.total - root.shownPerApp
                                 onClicked: root.toggleGroup(note.e.appName)

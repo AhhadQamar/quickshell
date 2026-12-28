@@ -25,6 +25,9 @@ Rectangle {
 
     // How far a sideways drag has carried it
     property real swiped: 0
+    // On its way out: it slides off, the way it was swiped if it was
+    property bool gone: false
+    property real offset: gone ? (swiped < 0 ? -width : width) : swiped
 
     signal pointed
     signal activated
@@ -33,9 +36,9 @@ Rectangle {
     signal copyCode
     signal openLink
 
-    opacity: 1 - Math.min(0.8, Math.abs(swiped) / width)
+    opacity: 1 - Math.min(1, Math.abs(offset) / Math.max(1, width))
     transform: Translate {
-        x: root.swiped
+        x: root.offset
     }
 
     implicitHeight: col.implicitHeight + 2 * Tokens.spaceMd + 4
@@ -67,12 +70,14 @@ Rectangle {
         onActiveChanged: {
             if (active)
                 return;
+            // Far enough: it keeps going from where it was let go, never back first
             if (Math.abs(root.swiped) > root.width / 3)
                 root.dismissed();
-            root.swiped = 0;
+            else
+                root.swiped = 0;
         }
     }
-    Behavior on swiped {
+    Behavior on offset {
         enabled: !swipe.active
 
         NumberAnimation {
