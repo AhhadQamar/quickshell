@@ -55,6 +55,23 @@ Item {
         value: root.width - row.x - bellItem.x - bellItem.width / 2
     }
 
+    // Each panel's own disc, so it hangs there however it was opened. Night light has no
+    // disc of its own and hangs with Bluetooth.
+    function insetOf(item: Item): real {
+        return root.width - row.x - item.x - item.width / 2;
+    }
+    Binding {
+        target: SurfaceState
+        property: "insets"
+        value: ({
+                "volume": root.insetOf(volumeItem),
+                "bluetooth": root.insetOf(btItem),
+                "nightlight": root.insetOf(btItem),
+                "network": root.insetOf(netItem),
+                "quick": root.insetOf(batteryItem)
+            })
+    }
+
     BarRuler {
         anchors.left: parent.left
         anchors.right: parent.right

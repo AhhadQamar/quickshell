@@ -61,7 +61,8 @@ Surface {
 
     function openPanel(index: int): void {
         const name = index < 4 ? panels[index] : (index === 6 ? "music" : "volume");
-        SurfaceState.openAt(name, SurfaceState.anchorX);
+        // No position of ours: the panel hangs under its own disc
+        SurfaceState.open(name);
     }
 
     function walk(step: int): void {

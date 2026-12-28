@@ -19,6 +19,9 @@ Singleton {
     property real anchorX: -1
     // How far the bell's centre is from the bar's right end (toasts and the centre hang there)
     property real bellInset: 0
+    // The same for other panels opened without a chip being clicked (a key, quick settings):
+    // { name: how far from the right end to hang }
+    property var insets: ({})
     // A word for the surface that opens (the clock reads it as the view to show), then cleared
     property string hint: ""
     readonly property bool isOpen: current !== ""

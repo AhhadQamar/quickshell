@@ -31,8 +31,9 @@ Variants {
         readonly property bool toastUp: !hosting && reveal <= 0.001 && toasts.reveal > 0.001
         // The open (or closing) panel hangs under the bell
         property bool belled: false
-        // Quick settings belongs to the battery at the bar's right end, even when a key opened it
-        property bool atEnd: false
+        // Kept while the panel closes, so it folds back where it hung
+        property string shownName: ""
+        readonly property real hang: SurfaceState.insets[shownName] ?? -1
         readonly property bool onThisScreen: SurfaceState.focusedScreen === "" ? modelData === Quickshell.screens[0] : SurfaceState.focusedScreen === modelData.name
         readonly property real shapeW: toastUp ? toasts.wantW : (osdUp ? osd.wantW : curW)
         readonly property real shapeH: toastUp ? toasts.wantH * toasts.reveal : (osdUp ? osd.wantH * osd.reveal : panelH)
@@ -44,7 +45,7 @@ Variants {
         function sync(): void {
             if (hosting) {
                 belled = SurfaceState.current === "notifications";
-                atEnd = SurfaceState.current === "quick";
+                shownName = SurfaceState.current;
                 shownSource = sourceFor(SurfaceState.current);
             }
         }
@@ -202,7 +203,7 @@ Variants {
                 stageW: win.shapeW
                 stageH: win.shapeH
                 // A tab hangs under the item that opened it; a stage is centred
-                centerX: win.toastUp || (win.belled && !win.osdUp) ? width - SurfaceState.bellInset : (win.tab && !win.osdUp && SurfaceState.anchorX >= 0 ? SurfaceState.anchorX : (win.atEnd && !win.osdUp ? width : width / 2))
+                centerX: win.toastUp || (win.belled && !win.osdUp) ? width - SurfaceState.bellInset : (win.tab && !win.osdUp && SurfaceState.anchorX >= 0 ? SurfaceState.anchorX : (win.hang >= 0 && !win.osdUp ? width - win.hang : width / 2))
                 neckRadius: win.tab || win.osdUp || win.toastUp ? Tokens.tabNeckR : Tokens.neckR
                 cornerRadius: win.tab || win.osdUp || win.toastUp ? Tokens.tabR : Tokens.stageR
             }
