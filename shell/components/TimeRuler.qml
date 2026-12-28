@@ -1,7 +1,8 @@
 // The shell's ruler as a timeline: the right end is now, the left is as far back as the
 // oldest mark (at least an hour, at most a day). A tick with something in it stands taller,
-// the more the taller; the needle marks the chosen one. Hover reads, click picks.
-//   marks: [{ key, time (epoch milliseconds), tone (a colour) }]
+// the more the taller; the needle marks the chosen one and carries its app and age. The ticks
+// sweep in from now backwards when it appears. Hover reads, click picks.
+//   marks: [{ key, name, time (epoch milliseconds), tone (a colour) }]
 import QtQuick
 import qs.core
 
@@ -53,7 +54,19 @@ Item {
         }
     }
 
-    implicitHeight: 40
+    // 0..1: how far back the sweep has reached
+    property real drawn: 0
+
+    implicitHeight: 54
+
+    Component.onCompleted: drawn = 1
+
+    Behavior on drawn {
+        NumberAnimation {
+            duration: Tokens.enterMs
+            easing.type: Tokens.easeMove
+        }
+    }
 
     Repeater {
         model: root.count
@@ -65,7 +78,8 @@ Item {
             readonly property real near: Math.max(root.chosenTick < 0 ? 0 : 1 - Math.abs(index - root.chosenTick) / 4, root.hoveredTick < 0 ? 0 : 1 - Math.abs(index - root.hoveredTick) / 4, 0)
 
             x: index * 6 + 1
-            y: 22 - height
+            y: 38 - height
+            opacity: index >= (1 - root.drawn) * (root.count - 1) ? 1 : 0
             width: here.length > 0 ? 3 : 1.5
             height: (here.length > 0 ? 11 + Math.min(here.length, 4) * 2 : 6) + 4 * near
             radius: width / 2
@@ -78,10 +92,45 @@ Item {
             }
         }
     }
+    // A soft glow behind the needle
+    Repeater {
+        model: 3
+
+        Rectangle {
+            required property int index
+
+            visible: root.chosenTick >= 0
+            x: root.chosenTick * 6 + 2.5 - width / 2
+            y: 28 - height / 2
+            width: 8 + index * 6
+            height: 24 + index * 4
+            radius: width / 2
+            color: Qt.alpha(Tokens.accent, 0.08 - index * 0.025)
+        }
+    }
+    Rectangle {
+        visible: root.chosenTick >= 0
+        x: root.chosenTick * 6 + 2.5 - width / 2
+        y: 14
+        width: 6
+        height: 6
+        radius: 3
+        color: Tokens.text
+    }
+    // Which one the needle is on, kept inside the ruler's ends
+    Label {
+        visible: root.chosen !== null
+        x: Math.max(0, Math.min(root.width - width, root.chosenTick * 6 + 2.5 - width / 2))
+        width: Math.min(implicitWidth, root.width)
+        elide: Text.ElideRight
+        text: root.chosen ? root.chosen.name + "  ·  " + root.words(root.now - root.chosen.time) : ""
+        font.pixelSize: Tokens.fsMeta
+        font.weight: Font.DemiBold
+    }
     Rectangle {
         visible: root.chosenTick >= 0
         x: root.chosenTick * 6 + 1.5
-        y: 0
+        y: 16
         width: 2
         height: 24
         radius: 1

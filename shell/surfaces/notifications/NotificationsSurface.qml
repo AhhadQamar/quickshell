@@ -283,6 +283,7 @@ Surface {
                 selected: root.cursorEntry ? root.cursorEntry.key : ""
                 marks: root.entries.map(n => ({
                             "key": n.key,
+                            "name": n.appName,
                             "time": n.time,
                             "tone": n.critical ? Tokens.critical : (n.time > NotificationServer.newSince ? Tokens.accent : Qt.alpha(Tokens.text, 0.55))
                         }))
