@@ -1,7 +1,7 @@
 // The Bluetooth tab: what is connected, then every device BlueZ knows (connected
 // first, then paired, then nearby). Click a device to connect, disconnect or pair
 // it; right click (or F) on one you have paired to forget it. The device that is
-// connected gets a card of its own (its battery in large figures and on a ruler); while the
+// connected gets a card of its own (its battery on a ruler); while the
 // adapter is scanning a light runs along a line over the list.
 //
 // The state and every action live in services/BluetoothState. The tab scans while
@@ -228,13 +228,6 @@ Surface {
                         Caption {
                             text: root.kindName(root.heroDevice) + (BluetoothState.linked.length > 1 ? "  ·  +" + (BluetoothState.linked.length - 1) + " more" : "")
                         }
-                    }
-                    Label {
-                        visible: BluetoothState.batDev !== null
-                        text: Math.round(BluetoothState.batLevel * 100) + "%"
-                        color: Tokens.accent
-                        font.pixelSize: Tokens.fsHero
-                        font.weight: Font.DemiBold
                     }
                 }
                 // Its battery, with the other connected devices' on the same scale
