@@ -48,6 +48,8 @@ Surface {
     // The chosen notification, by its key (so it stays on the same one when others go),
     // and the ones that are folding away: { key: "dismiss" | "snooze" }
     property string cursorKey: ""
+    // The one card showing its whole text
+    property string openKey: ""
     property var leaving: ({})
     readonly property int cursor: {
         const i = rows.findIndex(r => r.key === cursorKey);
@@ -63,7 +65,7 @@ Surface {
         Nav.rowUpDown("Choose a notification"),
         {
             "k": ["Del"],
-            "d": "Dismiss it (also X)"
+            "d": "Dismiss it, or its folded block (also X)"
         },
         {
             "k": ["Shift", "Del"],
@@ -72,6 +74,10 @@ Surface {
         {
             "k": ["↵"],
             "d": "Its main action, or open its link"
+        },
+        {
+            "k": ["Space"],
+            "d": "Show its whole text"
         },
         {
             "k": ["E"],
@@ -109,11 +115,21 @@ Surface {
     preferredWidth: 380
     preferredHeight: col.implicitHeight + 2 * Tokens.spaceXl
 
+    // Clearing a folded block clears the block: what you see is one thing
+    function dismiss(e, wholeApp: bool): void {
+        if (!e)
+            return;
+        const folded = !unfolded[e.appName];
+        leave(wholeApp || folded ? entries.filter(n => n.appName === e.appName) : [e], "dismiss");
+    }
+
     // Move to the next notification (not a group header, not one already folding away)
     function step(dir: int): void {
         for (let i = cursor + dir; i >= 0 && i < rows.length; i += dir) {
             if (rows[i].header !== true && !leaving[rows[i].key]) {
                 cursorKey = rows[i].key;
+                // Only the keyboard scrolls the list; the pointer never moves it
+                list.positionViewAtIndex(i, ListView.Contain);
                 return;
             }
         }
@@ -198,7 +214,9 @@ Surface {
         else if (intent === "accept")
             primary(e);
         else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace || event.key === Qt.Key_X)
-            leave(shift && e ? entries.filter(n => n.appName === e.appName) : (e ? [e] : []), "dismiss");
+            dismiss(e, !!shift);
+        else if (event.key === Qt.Key_Space && e)
+            openKey = openKey === e.key ? "" : e.key;
         else if (event.key === Qt.Key_Y && e && NotificationText.codeOf(e) !== "")
             Quickshell.execDetached(["wl-copy", NotificationText.codeOf(e)]);
         else if (event.key === Qt.Key_O && e && NotificationText.linkOf(e) !== "")
@@ -347,12 +365,8 @@ Surface {
                     forceLayout();
                     currentIndex = Qt.binding(() => root.cursor);
                 }
-                // Keeps the chosen card in view
                 currentIndex: root.cursor
-                highlightMoveDuration: Tokens.moveMs
-                highlightRangeMode: ListView.ApplyRange
-                preferredHighlightBegin: 0
-                preferredHighlightEnd: height
+                highlightFollowsCurrentItem: false
 
                 delegate: Item {
                     id: cell
@@ -425,6 +439,7 @@ Surface {
                                 height: implicitHeight
                                 flat: true
                                 gone: note.leaving
+                                expanded: root.openKey === note.e.key
                                 icon: NotificationText.iconSource(note.e)
                                 letter: NotificationText.initial(note.e.appName)
                                 age: NotificationText.ago(note.e.time, root.now)
@@ -440,8 +455,10 @@ Surface {
                                 onActivated: {
                                     if (note.e.actions.some(a => a.id === "default"))
                                         root.primary(note.e);
+                                    else
+                                        root.openKey = view.expanded ? "" : note.e.key;
                                 }
-                                onDismissed: root.leave([note.e], "dismiss")
+                                onDismissed: root.dismiss(note.e, false)
                                 onInvoked: id => NotificationServer.invokeAction(note.e, id)
                                 onCopyCode: Quickshell.execDetached(["wl-copy", code])
                                 onOpenLink: Quickshell.execDetached(["xdg-open", link])
@@ -454,7 +471,7 @@ Surface {
                                 width: parent.width
                                 visible: note.expands
                                 // Goes with its card when that was the app's last
-                                opacity: note.leaving && note.total < 2 ? 0 : 1
+                                opacity: note.leaving && (note.total < 2 || !open) ? 0 : 1
                                 open: root.unfolded[note.e.appName] === true
                                 hidden: note.total - root.shownPerApp
                                 onClicked: root.toggleGroup(note.e.appName)

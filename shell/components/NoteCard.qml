@@ -1,5 +1,5 @@
 // One notification in the centre: a card like the other panels', the same round icon and
-// buttons as its toast. The chosen one brightens and shows more of its text; a new one
+// buttons as its toast. The chosen one brightens (nothing moves), an opened one shows all its text; a new one
 // carries a dot, a critical one is red. Swipe it sideways (or middle click) to dismiss it.
 // It is given plain values and only says what was done.
 import QtQuick
@@ -17,6 +17,8 @@ Rectangle {
     property bool critical: false
     property bool fresh: false
     property bool chosen: false
+    // Showing its whole text
+    property bool expanded: false
     // Inside a panel's card: no box of its own until it is chosen (or critical)
     property bool flat: false
     property var actions: []
@@ -116,7 +118,7 @@ Rectangle {
             age: root.age
             summary: root.summary
             body: root.body
-            bodyLines: root.chosen ? 8 : 2
+            bodyLines: root.expanded ? 12 : 2
             critical: root.critical
             roundIcon: true
         }
