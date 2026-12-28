@@ -35,8 +35,8 @@ Surface {
             "d": "Switch, mute or play / pause"
         },
         {
-            "k": ["O"],
-            "d": "Open the full panel"
+            "k": ["→", "O"],
+            "d": "Open the row's panel (also L)"
         },
         {
             "k": ["Esc"],
@@ -69,7 +69,11 @@ Surface {
     }
 
     function horizontal(step: int): void {
-        if (cursor === 4)
+        // On a switch row, right is the row's "›": it opens that panel
+        if (cursor < 4) {
+            if (step > 0)
+                openPanel(cursor);
+        } else if (cursor === 4)
             Audio.nudge(step);
         else if (cursor === 5)
             Brightness.step(step * 5);
