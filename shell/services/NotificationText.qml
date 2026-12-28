@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
+import qs.core
 
 // What is in a notification: plain text, previews, links, codes, icons, ages.
 // Pure helpers; NotificationServer.qml holds the state.
@@ -151,4 +152,53 @@ Singleton {
         c.iconApp = appIconSource(c);
         return c;
     }
+
+    // The notification panel's keys, for its "?" sheet
+    readonly property var shortcuts: [
+        Nav.rowUpDown("Choose a notification"),
+        {
+            "k": ["Del"],
+            "d": "Dismiss it, or its folded block (also X)"
+        },
+        {
+            "k": ["Shift", "Del"],
+            "d": "Dismiss its whole app (also X)"
+        },
+        {
+            "k": ["↵"],
+            "d": "Its main action, or open its link"
+        },
+        {
+            "k": ["Space"],
+            "d": "Show its whole text"
+        },
+        {
+            "k": ["E"],
+            "d": "Show all of an app's, or only the newest"
+        },
+        {
+            "k": ["Y"],
+            "d": "Copy the code in it"
+        },
+        {
+            "k": ["O"],
+            "d": "Open the link in it"
+        },
+        {
+            "k": ["Z"],
+            "d": "Snooze it for an hour"
+        },
+        {
+            "k": ["D", "T"],
+            "d": "Do not disturb on / off, or for a while"
+        },
+        {
+            "k": ["C"],
+            "d": "Clear all (press twice)"
+        },
+        {
+            "k": ["Esc"],
+            "d": "Close"
+        }
+    ]
 }

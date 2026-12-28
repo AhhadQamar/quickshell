@@ -61,59 +61,24 @@ Surface {
     // Ticks once a minute so "5m" stays right
     property date now: new Date()
 
-    readonly property var shortcuts: [
-        Nav.rowUpDown("Choose a notification"),
-        {
-            "k": ["Del"],
-            "d": "Dismiss it, or its folded block (also X)"
-        },
-        {
-            "k": ["Shift", "Del"],
-            "d": "Dismiss its whole app (also X)"
-        },
-        {
-            "k": ["↵"],
-            "d": "Its main action, or open its link"
-        },
-        {
-            "k": ["Space"],
-            "d": "Show its whole text"
-        },
-        {
-            "k": ["E"],
-            "d": "Show all of an app's, or only the newest"
-        },
-        {
-            "k": ["Y"],
-            "d": "Copy the code in it"
-        },
-        {
-            "k": ["O"],
-            "d": "Open the link in it"
-        },
-        {
-            "k": ["Z"],
-            "d": "Snooze it for an hour"
-        },
-        {
-            "k": ["D", "T"],
-            "d": "Do not disturb on / off, or for a while"
-        },
-        {
-            "k": ["C"],
-            "d": "Clear all (press twice)"
-        },
-        {
-            "k": ["Esc"],
-            "d": "Close"
-        }
-    ]
+    readonly property var shortcuts: NotificationText.shortcuts
 
     title: "Notifications"
     modal: true
     kind: "tab"
     preferredWidth: 380
     preferredHeight: col.implicitHeight + 2 * Tokens.spaceXl
+
+    // Picked on the timeline: open its app's block if it is folded away, choose it, show it
+    function jump(key: string): void {
+        const e = entries.find(n => n.key === key);
+        if (!e)
+            return;
+        if (!rows.some(r => r.key === key))
+            toggleGroup(e.appName);
+        cursorKey = key;
+        Qt.callLater(() => list.positionViewAtIndex(cursor, ListView.Contain));
+    }
 
     // Clearing a folded block clears the block: what you see is one thing
     function dismiss(e, wholeApp: bool): void {
@@ -306,6 +271,22 @@ Surface {
                     on: NotificationServer.doNotDisturb
                     onClicked: NotificationServer.toggleDnd()
                 }
+            }
+
+            // When they arrived: new ones in the accent, critical ones red
+            TimeRuler {
+                Layout.fillWidth: true
+                Layout.leftMargin: Tokens.spaceSm
+                Layout.rightMargin: Tokens.spaceSm
+                visible: root.entries.length > 0
+                now: root.now.getTime()
+                selected: root.cursorEntry ? root.cursorEntry.key : ""
+                marks: root.entries.map(n => ({
+                            "key": n.key,
+                            "time": n.time,
+                            "tone": n.critical ? Tokens.critical : (n.time > NotificationServer.newSince ? Tokens.accent : Qt.alpha(Tokens.text, 0.55))
+                        }))
+                onPicked: key => root.jump(key)
             }
 
             DndChoices {
