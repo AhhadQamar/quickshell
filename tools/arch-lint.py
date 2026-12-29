@@ -34,7 +34,7 @@ Connections Date DesktopEntries DropArea Easing FileView Flickable Font Gradient
 HoverHandler Hyprland HyprlandFocusGrab IconImage Image IpcHandler Item JSON Keys Layout ListModel
 ListView Loader Math MouseArea MultiEffect NumberAnimation Number Object PanelWindow ParallelAnimation
 PathAngleArc PathArc PathCubic PathLine PathMove PathPolyline PathQuad LinearGradient PauseAnimation ScriptModel ShaderEffectSource ScreencopyView PathSvg Scale PolkitAgent PamContext WlSessionLock WlSessionLockSurface Pipewire Process PropertyAnimation
-PwObjectTracker Qt QtObject Quickshell Rectangle Region Repeater Rotation Row RowLayout Scope
+PwNodePeakMonitor PwObjectTracker Qt QtObject Quickshell Rectangle Region Repeater Rotation Row RowLayout Scope
 SequentialAnimation RadialGradient Shape ShapePath ShellRoot Singleton StdioCollector String SystemClock SystemTray
 DragHandler TapHandler Transition Text TextEdit TextInput TextMetrics Timer Translate UPower UPowerDeviceState Variants WheelHandler
 WlrLayershell Mpris Grid QsMenuAnchor RotationAnimator Socket SplitParser

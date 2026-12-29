@@ -252,6 +252,14 @@ Surface {
                         }
                     }
                 }
+                // What is playing, live
+                LiveRuler {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Tokens.spaceSm
+                    Layout.rightMargin: Tokens.spaceSm
+                    node: Audio.sink
+                    muted: Audio.muted
+                }
                 LevelBar {
                     Layout.fillWidth: true
                     Layout.margins: Tokens.spaceSm
@@ -306,6 +314,14 @@ Surface {
                         on: !Audio.micMuted
                         onClicked: Audio.toggleMic()
                     }
+                }
+                // What is being heard, live
+                LiveRuler {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Tokens.spaceSm
+                    Layout.rightMargin: Tokens.spaceSm
+                    node: Audio.source
+                    muted: Audio.micMuted
                 }
                 LevelBar {
                     Layout.fillWidth: true
