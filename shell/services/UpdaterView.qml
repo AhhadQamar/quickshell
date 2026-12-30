@@ -3,6 +3,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.core
 
 Singleton {
     id: root
@@ -85,4 +86,45 @@ Singleton {
             });
         return h;
     }
+
+    // The updates panel's keys, for its "?" sheet
+    readonly property var shortcuts: [
+        {
+            "k": ["R"],
+            "d": "Check for updates"
+        },
+        {
+            "k": ["P"],
+            "d": "Preview the packages that change"
+        },
+        {
+            "k": ["A", "B"],
+            "d": "Apply, or make it the next boot (twice)"
+        },
+        {
+            "k": ["T"],
+            "d": "Try it without making it the boot default"
+        },
+        {
+            "k": ["C"],
+            "d": "Cancel a check or a build"
+        },
+        {
+            "k": ["1", "–", "3"],
+            "d": "Updates, Generations, Log"
+        },
+        Nav.rowUpDown("Pick a row"),
+        {
+            "k": ["Enter"],
+            "d": "Switch to the generation (twice)"
+        },
+        {
+            "k": ["Del"],
+            "d": "Delete the generation (twice)"
+        },
+        {
+            "k": ["Esc"],
+            "d": "Close"
+        }
+    ]
 }

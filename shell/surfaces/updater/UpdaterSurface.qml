@@ -47,45 +47,7 @@ Surface {
                 "tag": g.current ? "current" : (g.running ? "running" : ""),
                 "tone": g.current ? "ok" : ""
             }))
-    readonly property var shortcuts: [
-        {
-            "k": ["R"],
-            "d": "Check for updates"
-        },
-        {
-            "k": ["P"],
-            "d": "Preview the packages that change"
-        },
-        {
-            "k": ["A", "B"],
-            "d": "Apply, or make it the next boot (twice)"
-        },
-        {
-            "k": ["T"],
-            "d": "Try it without making it the boot default"
-        },
-        {
-            "k": ["C"],
-            "d": "Cancel a check or a build"
-        },
-        {
-            "k": ["1", "–", "3"],
-            "d": "Updates, Generations, Log"
-        },
-        Nav.rowUpDown("Pick a row"),
-        {
-            "k": ["Enter"],
-            "d": "Switch to the generation (twice)"
-        },
-        {
-            "k": ["Del"],
-            "d": "Delete the generation (twice)"
-        },
-        {
-            "k": ["Esc"],
-            "d": "Close"
-        }
-    ]
+    readonly property var shortcuts: UpdaterView.shortcuts
 
     title: "System updates"
     preferredWidth: Tokens.stageW
@@ -357,10 +319,24 @@ Surface {
             Card {
                 reveal: root.reveal
                 at: 1
+                gap: Tokens.spaceMd
+
+                // When each was built, on the same ruler as the pending updates
+                AgeRuler {
+                    Layout.fillWidth: true
+                    visible: meta.generations.length > 0
+                    marks: meta.generations.map(g => ({
+                                "name": "#" + g.id,
+                                "days": Math.max(0, Math.floor((Date.now() - g.time) / 86400000))
+                            }))
+                    selected: root.cursorG
+                    onPicked: index => root.cursorG = index
+                }
 
                 UpList {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.max(1, Math.min(8, root.genRows.length)) * rowHeight
+                    // A row fewer than it might, to make room for the ruler
+                    Layout.preferredHeight: Math.max(1, Math.min(6, root.genRows.length)) * rowHeight
                     rows: root.genRows
                     cursor: root.cursorG
                     reveal: root.reveal
