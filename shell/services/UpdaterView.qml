@@ -87,6 +87,33 @@ Singleton {
         return h;
     }
 
+    // ---- The build view ----
+    // A preview or a run; a rollback only switches, so it has no stages to show
+    readonly property bool staged: up.phase === "building" || (up.phase === "applying" && up.runMode !== "rollback")
+    // Nix prints its plan once it has evaluated; activation is announced by the script
+    readonly property int stage: up.phase === "applying" && up.applyStage === "switch" ? 2 : (UpdaterProgress.planSeen || UpdaterProgress.buildsStarted + UpdaterProgress.fetchesStarted > 0 ? 1 : 0)
+    readonly property var steps: {
+        const p = UpdaterProgress;
+        const out = [
+            {
+                "name": "Evaluate",
+                "detail": ""
+            },
+            {
+                "name": "Build",
+                "detail": p.planTotal > 0 ? p.stepsDone + " of " + p.planTotal : ""
+            }
+        ];
+        if (up.phase === "applying")
+            out.push({
+                "name": up.runMode === "boot" ? "Boot entry" : "Activate",
+                "detail": ""
+            });
+        return out;
+    }
+    // The newest line of output, without the store paths' hashes
+    readonly property string nowLine: up.logLines.length > 0 ? up.logLines[up.logLines.length - 1].replace(/\/nix\/store\/[a-z0-9]{32}-/g, "") : ""
+
     // The updates panel's keys, for its "?" sheet
     readonly property var shortcuts: [
         {

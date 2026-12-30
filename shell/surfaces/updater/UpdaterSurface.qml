@@ -209,6 +209,21 @@ Surface {
             progress: up.busy ? UpdaterProgress.progress : -1
         }
 
+        // The stages of a running build, on every tab but the log (which shows it all)
+        Card {
+            visible: !root.showHelp && UpdaterView.staged && root.tab !== 2
+            reveal: root.reveal
+            at: 1
+
+            BuildSteps {
+                Layout.fillWidth: true
+                Layout.margins: Tokens.spaceSm
+                steps: UpdaterView.steps
+                current: UpdaterView.stage
+                line: UpdaterView.nowLine
+            }
+        }
+
         ShortcutSheet {
             visible: root.showHelp
             shortcuts: root.shortcuts
@@ -259,7 +274,7 @@ Surface {
                 UpList {
                     Layout.fillWidth: true
                     // Fewer rows when notices take the room
-                    Layout.preferredHeight: Math.min(UpdaterView.notices.length > 1 ? 4 : 6, root.updateRows.length) * rowHeight
+                    Layout.preferredHeight: Math.min(UpdaterView.staged || UpdaterView.notices.length > 1 ? 3 : 6, root.updateRows.length) * rowHeight
                     rows: root.updateRows
                     cursor: root.cursorU
                     reveal: root.reveal
