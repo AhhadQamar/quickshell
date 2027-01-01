@@ -9,9 +9,17 @@ ListModel {
     id: root
 
     property var source: []
+    // Optional: (list) => one heading per entry, kept in the role `section`
+    property var sectionsOf: null
+
+    function put(i: int, entry, section): void {
+        root.setProperty(i, "entry", entry);
+        root.setProperty(i, "section", section ?? "");
+    }
 
     function sync(list): void {
         const want = list ?? [];
+        const heads = sectionsOf ? sectionsOf(want) : [];
         const keep = new Set(want.map(e => e.id));
         for (let i = root.count - 1; i >= 0; i--) {
             if (!keep.has(root.get(i).entry.id))
@@ -19,7 +27,7 @@ ListModel {
         }
         for (let i = 0; i < want.length; i++) {
             if (i < root.count && root.get(i).entry.id === want[i].id) {
-                root.setProperty(i, "entry", want[i]);
+                root.put(i, want[i], heads[i]);
                 continue;
             }
             let at = -1;
@@ -29,10 +37,11 @@ ListModel {
             }
             if (at >= 0) {
                 root.move(at, i, 1);
-                root.setProperty(i, "entry", want[i]);
+                root.put(i, want[i], heads[i]);
             } else {
                 root.insert(i, {
-                    "entry": want[i]
+                    "entry": want[i],
+                    "section": heads[i] ?? ""
                 });
             }
         }

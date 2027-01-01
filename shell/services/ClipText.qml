@@ -123,6 +123,38 @@ Singleton {
         return Math.floor(s / 86400) + "d";
     }
 
+    // What the panel says about an entry, as [{ name, value }]; `text` is its whole text once
+    // it has loaded, else ""
+    function factsFor(e, text: string): var {
+        if (!e)
+            return [];
+        const lines = text.split("\n").length;
+        const age = ago(e.t);
+        return [
+            ["Pixels", e.kind === "image" ? e.imgDims : ""],
+            ["Size", e.kind === "image" ? e.imgSize : ""],
+            ["Length", e.kind !== "text" || text === "" ? "" : (lines > 1 ? lines + " lines" : text.length + " characters")],
+            ["From", e.app === "Pinned" ? "" : e.app],
+            ["Copied", age === "" || age === "now" || age === "yesterday" ? age : age + " ago"]
+        ].filter(f => f[1] !== "").map(f => ({
+                    "name": f[0],
+                    "value": f[1]
+                }))
+    }
+
+    // The day heading for each entry of a list: "Today", "Yesterday" or "Earlier". One with no
+    // time (copied while the shell was not watching) goes with its neighbour.
+    function daysOf(list): var {
+        const midnight = new Date().setHours(0, 0, 0, 0);
+        const day = t => {
+            const back = Math.round((midnight - new Date(t * 1000).setHours(0, 0, 0, 0)) / 86400000);
+            return back <= 0 ? "Today" : (back === 1 ? "Yesterday" : "Earlier");
+        };
+        const first = list.find(e => e.t > 0);
+        let last = first ? day(first.t) : "Earlier";
+        return list.map(e => last = e.t > 0 ? day(e.t) : last);
+    }
+
     function oneLine(t: string): string {
         return String(t).replace(/\s+/g, " ").trim();
     }

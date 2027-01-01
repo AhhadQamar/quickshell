@@ -12,7 +12,8 @@ ColumnLayout {
     property string image: ""
     property bool revealed: false
     property var notations: []
-    property string meta: ""
+    // [{ name, value }]: size or length, where from, when
+    property var facts: []
     property string title: ""
     property string thumb: ""
     // What this kind of entry offers: [{ id, label }]
@@ -55,8 +56,9 @@ ColumnLayout {
             }
             Label {
                 Layout.fillWidth: true
-                text: root.note !== "" ? root.note : root.meta
-                color: root.note === "" ? Tokens.dim : (root.noteBad ? Tokens.critical : Tokens.accent)
+                visible: root.note !== ""
+                text: root.note
+                color: root.noteBad ? Tokens.critical : Tokens.accent
                 elide: Text.ElideRight
                 font.pixelSize: Tokens.fsMeta
             }
@@ -70,6 +72,22 @@ ColumnLayout {
         image: root.image
         revealed: root.revealed
         notations: root.notations
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spaceSm
+        visible: root.facts.length > 0
+
+        Repeater {
+            model: root.facts
+
+            delegate: FactTile {
+                required property var modelData
+
+                name: modelData.name
+                value: modelData.value
+            }
+        }
     }
     Flow {
         Layout.fillWidth: true

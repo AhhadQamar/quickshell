@@ -1,5 +1,5 @@
-// A row of filter pills (each with its count) and, at the right end, two switches. It only
-// says what was pressed: the filter picked, "private" toggled, "clear" asked for.
+// A row of filter pills (each with its count) and, at the right end, the clear switch. It only
+// says what was pressed: the filter picked, "clear" asked for.
 import QtQuick
 import QtQuick.Layouts
 import qs.core
@@ -12,12 +12,10 @@ RowLayout {
     property string current: ""
     // { id: how many }
     property var counts: ({})
-    property bool paused: false
     // The clear switch asks "Sure?" until it is pressed again
     property bool armed: false
 
     signal picked(string id)
-    signal pauseToggled
     signal clearPressed
 
     spacing: Tokens.spaceSm
@@ -35,11 +33,6 @@ RowLayout {
     }
     Item {
         Layout.fillWidth: true
-    }
-    Pill {
-        text: "Private"
-        active: root.paused
-        onClicked: root.pauseToggled()
     }
     Pill {
         text: root.armed ? "Sure?" : "Clear"

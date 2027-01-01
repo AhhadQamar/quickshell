@@ -102,20 +102,7 @@ Surface {
     readonly property int total: ClipboardState.counts[filter]
     readonly property real share: search.text.trim() === "" ? 1 : Math.max(0.05, shown.length / Math.max(1, total))
     readonly property string fullText: cur && !cur.binary ? (ClipboardState.textOf(cur) || cur.preview) : ""
-    readonly property string curMeta: {
-        if (!cur)
-            return "";
-        const parts = [];
-        if (cur.kind === "image")
-            parts.push(cur.imgDims, cur.imgSize);
-        else if (cur.kind === "text" && ClipboardState.textOf(cur) !== "")
-            parts.push(fullText.split("\n").length > 1 ? fullText.split("\n").length + " lines" : fullText.length + " characters");
-        if (cur.app !== "" && cur.app !== "Pinned")
-            parts.push("from " + cur.app);
-        if (cur.t > 0)
-            parts.push(ClipText.ago(cur.t));
-        return parts.filter(p => p !== "").join("  ·  ");
-    }
+    readonly property var curFacts: ClipText.factsFor(cur, cur && ClipboardState.textOf(cur) !== "" ? fullText : "")
     readonly property var curActions: ClipText.actionsFor(cur)
     // Only text can be pinned, and not a secret
     readonly property bool canPin: cur !== null && !cur.binary && cur.kind !== "secret"
@@ -124,7 +111,7 @@ Surface {
     modal: true
     preferredWidth: 720
     preferredHeight: Tokens.panelPad * 2 + header.implicitHeight + Tokens.spaceMd + ruler.implicitHeight + Tokens.spaceMd + Tokens.searchH + Tokens.spaceMd + 24 + Tokens.spaceLg + bodyH
-    readonly property int bodyH: 340
+    readonly property int bodyH: 380
     focusItem: search.field
 
     function pick(i: int): void {
@@ -245,6 +232,8 @@ Surface {
         id: rows
 
         source: root.shown
+        // Search results are ranked, not in time order, so they get no day headings
+        sectionsOf: search.text.trim() === "" ? ClipText.daysOf : null
     }
 
     Timer {
@@ -267,6 +256,13 @@ Surface {
             statusColor: Tokens.accent
             helpOn: root.showHelp
             onHelpToggled: root.showHelp = !root.showHelp
+
+            // Keeping history; off is private mode
+            Toggle {
+                anchors.verticalCenter: parent.verticalCenter
+                on: !ClipboardState.paused
+                onClicked: ClipboardState.setPaused(!ClipboardState.paused)
+            }
         }
 
         // How far the search narrowed the history, and where the cursor is in it
@@ -313,13 +309,11 @@ Surface {
             filters: ClipText.filters
             current: root.filter
             counts: ClipboardState.counts
-            paused: ClipboardState.paused
             armed: root.wipeArmed
             onPicked: id => {
                 root.filter = id;
                 root.cursorId = "";
             }
-            onPauseToggled: ClipboardState.setPaused(!ClipboardState.paused)
             onClearPressed: {
                 if (root.wipeArmed)
                     ClipboardState.wipe();
@@ -346,6 +340,14 @@ Surface {
 
                 // The two wells the list and the entry rest in
                 Rectangle {
+                    anchors.fill: detail
+                    anchors.margins: -Tokens.spaceLg
+                    radius: Tokens.rowR
+                    color: Tokens.well
+                    border.width: 1
+                    border.color: Tokens.outline
+                }
+                Rectangle {
                     width: history.width + 2 * Tokens.spaceSm
                     height: parent.height
                     radius: Tokens.rowR
@@ -368,6 +370,23 @@ Surface {
                     empty: ClipboardState.loaded ? (search.text !== "" ? "Nothing matches" : (root.filter === "pinned" ? "Nothing pinned yet. Pick an entry in All and press Pin" : "Nothing copied yet")) : "Loading…"
                     onHoverIndex: index => root.pick(index)
                     highlight: WashHighlight {}
+                    // Keeps a day's heading in view above its first row
+                    preferredHighlightBegin: 24
+
+                    section.property: "section"
+                    section.delegate: Item {
+                        required property string section
+
+                        width: ListView.view.width
+                        height: section === "" ? 0 : 24
+                        visible: section !== ""
+
+                        Caption {
+                            x: Tokens.spaceMd
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: parent.section
+                        }
+                    }
 
                     delegate: PanelRow {
                         id: row
@@ -400,11 +419,15 @@ Surface {
                     id: detail
 
                     anchors.left: history.right
-                    anchors.leftMargin: Tokens.spaceXl
+                    // Past the list's well, the gap, and the inside of this one
+                    anchors.leftMargin: Tokens.spaceSm + Tokens.spaceMd + Tokens.spaceLg
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                                        visible: root.cur !== null
+                    anchors.rightMargin: Tokens.spaceLg
+                    anchors.topMargin: Tokens.spaceLg
+                    anchors.bottomMargin: Tokens.spaceLg
+                    visible: root.cur !== null
                     kind: root.cur ? root.cur.kind : "text"
                     title: root.cur ? ClipText.kindLabels[root.cur.kind] : ""
                     thumb: ClipboardState.thumbUrl(root.cur)
@@ -412,7 +435,7 @@ Surface {
                     image: ClipboardState.thumbUrl(root.cur)
                     revealed: root.revealed
                     notations: root.cur && root.cur.kind === "color" ? [ClipText.colorAs("rgb", root.fullText), ClipText.colorAs("hsl", root.fullText)] : []
-                    meta: root.curMeta
+                    facts: root.curFacts
                     actions: root.curActions
                     canPin: root.canPin
                     pinned: root.cur !== null && ClipboardState.isPinned(root.cur)
