@@ -10,7 +10,18 @@ mkdir -p "$dir"
 command -v jq >/dev/null || { echo "jq is needed to build the index"; exit 1; }
 ref=nixpkgs
 if [ -f "$flake/flake.lock" ]; then
-  r=$(jq -r '.nodes.nixpkgs.locked | if .rev then "github:\(.owner)/\(.repo)/\(.rev)" else empty end' "$flake/flake.lock" 2>/dev/null)
+  # The node the root's "nixpkgs" points at (another input may own the node of that
+  # name), written as a flake reference that fits its type: only some have owner/repo
+  r=$(jq -r '
+    . as $l
+    | def node($v): if ($v | type) == "string" then $v
+        else reduce $v[] as $n ($l.root; node($l.nodes[.].inputs[$n])) end;
+    $l.nodes[node($l.nodes[$l.root].inputs.nixpkgs)].locked
+    | if .type == "github" or .type == "gitlab" or .type == "sourcehut" then "\(.type):\(.owner)/\(.repo)/\(.rev)"
+      elif .type == "tarball" then .url
+      elif .type == "git" then "git+\(.url)\(if .url | contains("?") then "&" else "?" end)rev=\(.rev)"
+      elif .type == "path" then "path:\(.path)"
+      else empty end' "$flake/flake.lock" 2>/dev/null)
   [ -n "$r" ] && ref=$r
 fi
 echo "==> indexing $ref"

@@ -29,7 +29,10 @@ Singleton {
     property string buildNote: ""
     readonly property bool ready: indexCount > 0
     // The nixpkgs revision it was built from, short; and the reference commands use
-    readonly property string refShort: ref.indexOf("/") >= 0 ? ref.split("/").pop().slice(0, 7) : ref
+    readonly property string refShort: {
+        const rev = ref.match(/[0-9a-f]{40}/);
+        return rev ? rev[0].slice(0, 7) : (ref.indexOf(":") >= 0 ? "pinned" : ref);
+    }
     readonly property string flakeRef: ref !== "" ? ref : "nixpkgs"
 
     // ---- The package the launcher is on ---------------------------------
