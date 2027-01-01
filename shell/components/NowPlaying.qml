@@ -1,4 +1,4 @@
-// The left column of the music surface: the cover as wide as the column, what plays, a ruler that
+// The player of the music surface: the cover in the middle, what plays, a ruler that
 // shows how far it has got (click or drag it to seek), and the transport buttons. It takes plain
 // values and sends signals, so it has no idea where the music comes from.
 import QtQuick
@@ -36,7 +36,7 @@ Item {
     }
 
     // The cover is a square: the lyrics lie over it, so the panel can size to it
-    readonly property real coverSize: width
+    property real coverSize: Math.min(width, 300)
 
     implicitHeight: col.implicitHeight
 
@@ -50,7 +50,8 @@ Item {
         ClippingRectangle {
             id: cover
 
-            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: root.coverSize
             Layout.preferredHeight: root.coverSize
             radius: Tokens.rowR + 4
             color: Tokens.fill
@@ -82,12 +83,13 @@ Item {
 
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.topMargin: Tokens.spaceXs
+            Layout.topMargin: Tokens.spaceMd
             spacing: 2
 
             Label {
                 Layout.fillWidth: true
                 text: root.hasTrack ? root.title : "Nothing playing"
+                horizontalAlignment: Text.AlignHCenter
                 color: root.hasTrack ? Tokens.text : Tokens.dim
                 font.pixelSize: Tokens.fsReadoutSm
                 font.weight: Font.DemiBold
@@ -96,6 +98,7 @@ Item {
             Label {
                 Layout.fillWidth: true
                 visible: root.hasTrack
+                horizontalAlignment: Text.AlignHCenter
                 text: root.artist !== "" && root.album !== "" ? root.artist + "  ·  " + root.album : root.artist + root.album
                 color: Tokens.dim
                 font.pixelSize: Tokens.fsBody

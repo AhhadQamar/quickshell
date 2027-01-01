@@ -14,6 +14,10 @@ Item {
     // The song that is on, and whether the sound is running (the bars move only then)
     property bool playing: false
     property bool live: true
+    // A row that can be stepped into has an arrow at the right
+    property bool openable: false
+
+    signal opened
 
     RowLayout {
         anchors.fill: parent
@@ -88,6 +92,12 @@ Item {
             text: root.meta
             color: Tokens.dim
             font.pixelSize: Tokens.fsMeta
+        }
+        Chip {
+            visible: root.openable
+            size: 24
+            text: "›"
+            onClicked: root.opened()
         }
     }
 }

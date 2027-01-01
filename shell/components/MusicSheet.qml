@@ -10,10 +10,13 @@ Row {
         width: 250
         spacing: 2
         shortcuts: [
-Nav.rowUpDown("Move"),
+{
+                "k": ["↑", "↓"],
+                "d": "Move, or open library"
+            },
             {
                 "k": ["←", "→"],
-                "d": "Change list (search empty)"
+                "d": "Change list"
             },
             {
                 "k": ["Ctrl", "1–5"],
@@ -37,7 +40,7 @@ Nav.rowUpDown("Move"),
             },
             {
                 "k": ["Esc"],
-                "d": "Back, clear, close"
+                "d": "Back, player, close"
             },
             {
                 "k": ["Space"],

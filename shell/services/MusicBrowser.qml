@@ -14,6 +14,11 @@ QtObject {
     property int cursor: 0
     // Online: an album, playlist or artist you are inside, { item, title, items, playlist }
     property var opened: null
+    // Albums: the one of your own you are inside (null = the list of albums)
+    property var albumOpen: null
+    readonly property bool onAlbums: tab === 0 && albumOpen === null
+    // The name of what you are inside on this list, "" at its top
+    readonly property string inside: tab === 0 && albumOpen !== null ? albumOpen.album : (tab === 3 && opened !== null ? opened.title : (tab === 4 ? listOpen : ""))
     // Playlists: the one you are inside ("" = the list of lists) and its songs
     property string listOpen: ""
     property var listTracks: []
@@ -24,7 +29,7 @@ QtObject {
 
     readonly property var tabNames: ["Albums", "Tracks", "Queue", "Online", "Playlists"]
     readonly property bool picking: pickFor.length > 0
-    readonly property var items: build(tab, query, opened, listOpen, listTracks, MusicLibrary.albums, MusicLibrary.tracks, Music.queue, MusicNet.results, MusicNet.history, MusicLists.lists)
+    readonly property var items: build(tab, query, albumOpen, opened, listOpen, listTracks, MusicLibrary.albums, MusicLibrary.tracks, Music.queue, MusicNet.results, MusicNet.history, MusicLists.lists)
     readonly property var picked: cursor >= 0 && cursor < items.length ? items[cursor] : null
 
     readonly property string emptyText: {
@@ -97,7 +102,9 @@ QtObject {
         return scored.slice(0, 1000).map(x => x.it);
     }
 
-    function build(which: int, q: string, open: var, listName: string, listSongs: var, albums: var, tracks: var, queue: var, results: var, history: var, lists: var): var {
+    function build(which: int, q: string, album: var, open: var, listName: string, listSongs: var, albums: var, tracks: var, queue: var, results: var, history: var, lists: var): var {
+        if (which === 0 && album !== null)
+            return rank(album.tracks, t => t.title + " " + t.artist, q);
         if (which === 0)
             return rank(albums, a => a.album + " " + a.artist, q);
         if (which === 1)
@@ -165,18 +172,20 @@ QtObject {
     function isPlaying(m: var): bool {
         if (!Music.hasTrack)
             return false;
-        if (tab === 0)
+        if (onAlbums)
             return (MusicLibrary.byPath[Music.path] || {}).key === m.key;
         return tab === 2 ? m.current === true : (m.path !== "" && m.path === Music.path);
     }
 
     function titleOf(m: var): string {
-        return tab === 0 ? m.album : m.title;
+        return onAlbums ? m.album : m.title;
     }
 
     function subOf(m: var): string {
-        if (tab === 0)
+        if (onAlbums)
             return (m.artist || "Unknown artist") + "  ·  " + m.count + (m.count === 1 ? " track" : " tracks");
+        if (tab === 0)
+            return m.artist;
         if (tab < 3)
             return tab === 1 && m.album !== "" ? m.artist + "  ·  " + m.album : m.artist;
         const k = m.kind || "song";
@@ -196,10 +205,10 @@ QtObject {
     function metaOf(m: var): string {
         if (tab === 2)
             return String(m.idx + 1);
-        if (tab === 0)
+        if (onAlbums)
             return "";
         const k = m.kind || "song";
-        if (k === "song" || tab === 1) {
+        if (k === "song" || tab < 2) {
             const len = m.duration > 0 ? Music.fmt(m.duration) : "";
             return (MusicLists.isLiked(m.path) ? "♥ " : "") + (MusicDownloads.downloaded(m.path) ? "✓ " : "") + len;
         }
@@ -210,11 +219,44 @@ QtObject {
         return "";
     }
 
+    // A row that can be stepped into
+    function canOpen(m: var): bool {
+        if (m === null || picking)
+            return false;
+        if (onAlbums)
+            return true;
+        if (tab === 3)
+            return opened === null && m.kind !== undefined && m.kind !== "song" && m.kind !== "recent";
+        return tab === 4 && listOpen === "" && m.kind === "list";
+    }
+
+    // What can be done with the chosen row, as buttons: [{ id, label }]
+    function offers(): var {
+        const c = picked;
+        if (c === null || picking || c.kind === "new" || c.kind === "recent")
+            return c !== null && c.kind === "recent" ? [{ "id": "remove", "label": "Forget" }] : [];
+        const out = [];
+        const add = (id, label) => out.push({
+                "id": id,
+                "label": label
+            });
+        if (tab !== 2) {
+            add("next", "Play next");
+            add("queue", "Queue");
+        }
+        add("pick", "Add to playlist");
+        if (c.path && Music.isRemote(c.path) || c.kind === "album" || c.kind === "playlist" || c.kind === "artist")
+            add("download", "Download");
+        if (tab === 2 || (tab === 4 && (listOpen !== "" || c.kind === "list")))
+            add("remove", "Remove");
+        return out;
+    }
+
     // What a row stands for, as entries the player can queue
     function entriesOf(m: var): var {
         if (m === null)
             return [];
-        if (tab === 0)
+        if (onAlbums)
             return m.tracks;
         if (!m.path)
             return [];

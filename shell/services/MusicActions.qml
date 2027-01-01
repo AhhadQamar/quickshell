@@ -8,6 +8,8 @@ QtObject {
     id: root
 
     required property var b
+    // The player is up, not the list: the song keys are about what plays
+    property bool onPlayer: false
     // A short message for the header: text, and how long it stays (ms)
     signal said(string text, int ms)
     // The search field should hold this text
@@ -117,6 +119,7 @@ QtObject {
             "playlist": data.playlist || item.playlist || ""
         };
         searchSet("");
+        b.cursor = 0;
         say("Opened  ·  " + (data.title || item.title), 2500);
     }
 
@@ -125,11 +128,15 @@ QtObject {
         b.listOpen = name;
         b.listTracks = entries;
         searchSet("");
+        b.cursor = 0;
     }
 
     // Esc or Backspace: out of an album, out of a playlist. False when there is nowhere to go.
     function goBack(): bool {
-        if (b.tab === 3 && b.opened !== null) {
+        if (b.tab === 0 && b.albumOpen !== null) {
+            b.albumOpen = null;
+            searchSet(backQuery);
+        } else if (b.tab === 3 && b.opened !== null) {
             b.opened = null;
             searchSet(backQuery);
         } else if (b.tab === 4 && b.listOpen !== "") {
@@ -153,15 +160,38 @@ QtObject {
                 MusicQueue.jumpTo(c.idx);
         } else if (c === null) {
             return;
-        } else if (b.tab === 0) {
+        } else if (b.onAlbums) {
             MusicQueue.playEntries(c.tracks, 0);
-        } else if (b.tab === 1) {
+        } else if (b.tab < 2) {
             MusicQueue.playEntries(b.items, b.cursor);
         } else if (b.tab === 3) {
             activateOnline(c);
         } else {
             activateList(c);
         }
+    }
+
+    // Everything in what you are inside, from the top
+    function playAll(): void {
+        let list = [];
+        if (b.tab === 0 && b.albumOpen !== null)
+            list = b.albumOpen.tracks;
+        else if (b.tab === 3 && b.opened !== null)
+            list = b.opened.items.filter(r => r.kind === "song").map(r => MusicLists.entry(r));
+        else if (b.tab === 4 && b.listOpen !== "")
+            list = b.listTracks;
+        doWith("play", list, b.inside);
+    }
+
+    function offer(id: string): void {
+        if (id === "pick")
+            pickSel();
+        else if (id === "download")
+            download(false);
+        else if (id === "remove")
+            remove();
+        else
+            queueSel(id);
     }
 
     // This song and the songs after it
@@ -202,7 +232,13 @@ QtObject {
         const c = b.picked;
         if (c === null)
             return;
-        if (b.tab === 3 && c.kind !== "song" && c.kind !== "recent")
+        if (b.onAlbums) {
+            backCursor = b.cursor;
+            backQuery = b.query;
+            b.albumOpen = c;
+            searchSet("");
+            b.cursor = 0;
+        } else if (b.tab === 3 && c.kind !== "song" && c.kind !== "recent")
             fetchThen(c, "open");
         else if (b.tab === 4 && b.listOpen === "" && c.kind === "list" && !b.picking)
             listFetchThen(c.name, "open");
@@ -272,8 +308,8 @@ QtObject {
     // ---- Likes ----------------------------------------------------------------------
     // The highlighted song when a list of songs is up, otherwise what plays
     function likeTarget(): var {
-        const c = b.picked;
-        const onSongs = b.tab === 1 || b.tab === 2 || (b.tab === 3 && c !== null && c.kind === "song") || (b.tab === 4 && b.listOpen !== "");
+        const c = onPlayer ? null : b.picked;
+        const onSongs = b.tab === 1 || (b.tab === 0 && b.albumOpen !== null) || b.tab === 2 || (b.tab === 3 && c !== null && c.kind === "song") || (b.tab === 4 && b.listOpen !== "");
         return c !== null && onSongs && c.path ? MusicLists.entry(Music.lookup(c.path) || c) : MusicLists.playingEntry();
     }
 
@@ -328,10 +364,10 @@ QtObject {
 
     // Ctrl+A
     function pickSel(): void {
-        const c = b.picked;
+        const c = onPlayer ? null : b.picked;
         if (b.picking)
             return;
-        if (c !== null && b.tab === 0)
+        if (c !== null && b.onAlbums)
             startPick(c.tracks);
         else if (c !== null && b.tab === 3 && c.kind !== "song" && c.kind !== "recent")
             fetchThen(c, "pick");
@@ -368,6 +404,12 @@ QtObject {
 
     // Ctrl+D. `all`: the whole album you are inside, not the highlighted song
     function download(all: bool): void {
+        if (onPlayer) {
+            const e = MusicLists.playingEntry();
+            if (e !== null)
+                downloadOne(e);
+            return;
+        }
         const c = b.picked;
         if (c === null)
             return;

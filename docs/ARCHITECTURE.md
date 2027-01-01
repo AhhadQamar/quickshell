@@ -181,11 +181,11 @@ Ported in phases from the old `MusicPlayer` (see `docs/IPC.md` for what is still
 - `services/MusicLibrary` reads `~/Music` through `music/scan.sh` and groups it into albums;
   `services/MusicQueue` hands lists to mpv, edits the queue and resumes the last session;
   `services/MusicSleep` is the fading sleep timer. Services read one way only: Queue and Sleep read Music, never the reverse.
-- `components/NowPlaying`, `MusicRow`, `TabText` and `MusicSheet` are plain-value pieces; `surfaces/music/` composes them.
-- Online, playlists, downloads: `services/MusicNet` (YouTube Music search through `music/search.py`), `MusicLists` (m3u8 playlists and Liked Songs through `lists.py`) and `MusicDownloads` (yt-dlp through `dl.sh`, one at a time). The surface is split into `MusicBrowser` (the rows) and `MusicActions` (what keys do), both in `services/` because Quickshell cannot resolve sibling files in a nested folder, and `MusicSurface` (layout and keys).
+- `components/NowPlaying`, `MusicRow`, `MusicStrip`, `TabText` and `MusicSheet` are plain-value pieces; `surfaces/music/` composes them.
+- Online, playlists, downloads: `services/MusicNet` (YouTube Music search through `music/search.py`), `MusicLists` (m3u8 playlists and Liked Songs through `lists.py`) and `MusicDownloads` (yt-dlp through `dl.sh`, one at a time). The surface is split into `MusicBrowser` (the rows) `MusicActions` (what is done with a row) and `MusicKeys` (what a key does), all in `services/` because Quickshell cannot resolve sibling files in a nested folder, and `MusicSurface` (layout). The panel has two views: the player it opens on, and the library.
 
 - Online songs start slowly because mpv asks yt-dlp for the stream address only when a song starts (its `--prefetch-playlist` does not work for those). `music/ytdl-cache.sh` stands in for yt-dlp (`ytdl_hook-ytdl_path`) and keeps the answers for two hours; `MusicQueue.warmNext` asks it for the next two online songs while one plays. `music/mpv-start.sh` starts mpv (ending a stuck one first) and logs to `~/.local/state/quickshell/mpv-launch.log` and `mpv.log`.
-- Lyrics: `services/MusicLyrics` fetches them with `music/lyrics.py` (a .lrc next to the file, a cache, then LRCLIB), follows the song and keeps a per-song timing offset. The panel shows them over the list (`components/MusicLyricsView`, Ctrl+Y or the ≡ chip) and the bar chip shows the line being sung (`Config.musicBarLyrics`).
+- Lyrics: `services/MusicLyrics` fetches them with `music/lyrics.py` (a .lrc next to the file, a cache, then LRCLIB), follows the song and keeps a per-song timing offset. The panel shows them over the cover (`components/MusicLyricsView`, Ctrl+Y or the ≡ chip) and the bar chip shows the line being sung (`Config.musicBarLyrics`).
 
 ## Downloads
 
