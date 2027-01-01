@@ -33,10 +33,8 @@ Surface {
     focusItem: search.field
     title: "Music"
     modal: true
-    readonly property int rowH: 50
-    // The list is as tall as what is in it, between three rows and six
-    readonly property int shownRows: Math.max(3, Math.min(6, browser.items.length))
-    preferredWidth: 590
+    // The library is as wide as the clipboard
+    preferredWidth: view === "now" ? 590 : 720
     preferredHeight: 2 * Tokens.panelPad + Tokens.headerH + Tokens.spaceLg + (view === "now" ? nowView.implicitHeight : libraryView.implicitHeight)
 
     readonly property string status: {
@@ -65,11 +63,6 @@ Surface {
         note = text;
         noteTimer.interval = ms;
         noteTimer.restart();
-    }
-
-    function syncList(): void {
-        list.currentIndex = Qt.binding(() => list.cursor);
-        list.positionViewAtIndex(browser.cursor, ListView.Contain);
     }
 
     function showLibrary(): void {
@@ -180,14 +173,8 @@ Surface {
     Connections {
         target: browser
 
-        function onCursorChanged(): void {
-            list.positionViewAtIndex(browser.cursor, ListView.Contain);
-        }
-
-        // A new set of rows puts the list's own selection back at the top, even when the
-        // cursor has not changed: bind it again
-        function onItemsChanged(): void {
-            Qt.callLater(root.syncList);
+        function onPickedChanged(): void {
+            MusicArt.want(browser.artPathOf(browser.picked));
         }
 
         function onPickingChanged(): void {
@@ -365,114 +352,73 @@ Surface {
                     onKeyPressed: event => keys.handle(event)
                 }
 
+                // The lists, as pills with their counts; online, what is searched for at the end
                 RowLayout {
                     Layout.fillWidth: true
                     enabled: root.view === "library"
-                    spacing: 0
+                    spacing: Tokens.spaceSm
 
                     Repeater {
                         model: browser.tabNames
 
-                        delegate: TabText {
+                        delegate: Pill {
                             required property int index
                             required property string modelData
+                            readonly property int count: [MusicLibrary.albums.length, MusicLibrary.tracks.length, Music.queue.length, 0, MusicLists.lists.length][index]
 
-                            Layout.fillWidth: true
-                            text: modelData
+                            text: modelData + (count > 0 ? "  " + count : "")
                             active: browser.tab === index
                             onClicked: browser.setTab(index)
                         }
                     }
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                    Pill {
+                        visible: browser.tab === 3 && browser.opened === null
+                        text: MusicNet.kindLabel
+                        onClicked: MusicNet.cycleKind()
+                    }
                 }
 
-                Card {
+                MusicPanes {
+                    Layout.fillWidth: true
                     enabled: root.view === "library"
+                    items: browser.items
+                    headings: browser.headings
+                    describe: m => browser.describe(m)
+                    cursor: browser.cursor
                     reveal: root.reveal
-                    at: 1
-                    gap: Tokens.spaceSm
-
-                    // Where you are, when you have stepped into something
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.margins: Tokens.spaceXs
-                        visible: browser.inside !== ""
-                        spacing: Tokens.spaceMd
-
-                        Chip {
-                            size: 24
-                            text: "‹"
-                            onClicked: actions.goBack()
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            text: browser.inside
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
-                        }
-                        Pill {
-                            text: "Play all"
-                            active: true
-                            onClicked: actions.playAll()
-                        }
+                    empty: browser.emptyText
+                    live: Music.playing
+                    inside: browser.inside
+                    onHovered: index => browser.cursor = index
+                    onClicked: index => {
+                        browser.cursor = index;
+                        actions.activate();
                     }
-
-                    SelectList {
-                        id: list
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.shownRows * (root.rowH + 2)
-                        rowHeight: root.rowH
-                        model: browser.items
-                        cursor: browser.cursor
-                        reveal: root.reveal
-                        empty: browser.emptyText
-                        onHoverIndex: index => browser.cursor = index
-                        highlight: WashHighlight {}
-
-                        delegate: PanelRow {
-                            id: row
-
-                            required property var modelData
-
-                            onClicked: {
-                                browser.cursor = index;
-                                actions.activate();
-                            }
-
-                            MusicRow {
-                                anchors.fill: parent
-                                title: browser.titleOf(row.modelData)
-                                sub: browser.subOf(row.modelData)
-                                meta: browser.metaOf(row.modelData)
-                                playing: browser.isPlaying(row.modelData)
-                                live: Music.playing
-                                openable: browser.canOpen(row.modelData)
-                                onOpened: {
-                                    browser.cursor = row.index;
-                                    actions.open();
-                                }
-                            }
-                        }
+                    onOpened: index => {
+                        browser.cursor = index;
+                        actions.open();
                     }
+                    onBack: actions.goBack()
+                    onPlayAll: actions.playAll()
 
-                    // What can be done with the chosen row. Its room is kept when there is
-                    // nothing, so the panel does not jump as you move
-                    Row {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 22
-                        Layout.leftMargin: Tokens.spaceXs
-                        spacing: Tokens.spaceSm
-
-                        Repeater {
-                            model: browser.offers()
-
-                            delegate: Pill {
-                                required property var modelData
-
-                                text: modelData.label
-                                onClicked: actions.offer(modelData.id)
-                            }
-                        }
+                    MusicDetail {
+                        anchors.fill: parent
+                        visible: browser.picked !== null
+                        cover: browser.coverOf(browser.picked)
+                        title: browser.picked ? browser.titleOf(browser.picked) : ""
+                        sub: browser.picked ? browser.subOf(browser.picked) : ""
+                        facts: browser.factsOf(browser.picked)
+                        actions: browser.pillsOf(browser.picked)
+                        playLabel: browser.playLabelOf(browser.picked)
+                        removeLabel: browser.has("remove") ? (browser.picked?.kind === "recent" ? "Forget" : "Remove") : ""
+                        canQueue: browser.has("queue")
+                        onPicked: id => actions.offer(id)
+                        onPlayPressed: actions.activate()
+                        onQueuePressed: actions.queueSel("queue")
+                        onRemovePressed: actions.remove()
                     }
                 }
             }

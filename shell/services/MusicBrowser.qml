@@ -252,6 +252,95 @@ QtObject {
         return out;
     }
 
+    // The heading each row goes under: the queue by where it is, your music by artist
+    readonly property var headings: {
+        if (query !== "")
+            return items.map(() => "");
+        if (tab === 2) {
+            const at = items.findIndex(r => r.current);
+            return items.map((r, i) => at < 0 ? "" : (i < at ? "Played" : (i === at ? "Now playing" : "Up next")));
+        }
+        if (onAlbums || tab === 1)
+            return items.map(r => r.artist || "Unknown artist");
+        if (tab === 3 && opened === null)
+            return items.map(r => r.kind === "recent" ? "Recent searches" : "");
+        return items.map(() => "");
+    }
+
+    // The file on this computer whose cover stands for a row, "" for none
+    function artPathOf(m: var): string {
+        if (m === null || m.cover)
+            return "";
+        const p = m.tracks ? m.tracks[0].path : (m.path || "");
+        return p !== "" && !Music.isRemote(p) ? p : "";
+    }
+
+    function coverOf(m: var): string {
+        if (m === null)
+            return "";
+        return m.cover || (isPlaying(m) && Music.cover !== "" ? Music.cover : MusicArt.of(artPathOf(m)));
+    }
+
+    // A row, as the list shows it
+    function describe(m: var): var {
+        return {
+            "title": titleOf(m),
+            "sub": subOf(m),
+            "meta": metaOf(m),
+            // Rows show only covers that come with them: nothing is read from disk for a row
+            "cover": m.cover || "",
+            "playing": isPlaying(m),
+            "openable": canOpen(m)
+        };
+    }
+
+    // The tiles under the chosen row's name: [{ name, value }], three at most
+    function factsOf(m: var): var {
+        if (m === null || m.kind === "recent" || m.kind === "new")
+            return [];
+        const local = m.path && !Music.isRemote(m.path);
+        return [
+            ["Tracks", onAlbums || m.kind === "list" || m.kind === "playlist" ? String(m.count || "") : ""],
+            ["Year", m.year ? String(m.year) : ""],
+            ["Length", m.duration > 0 ? Music.fmt(m.duration) : ""],
+            ["Place", tab === 2 ? (m.idx + 1) + " of " + items.length : ""],
+            ["From", local || onAlbums ? "This computer" : (m.path ? (MusicDownloads.downloaded(m.path) ? "Downloaded" : "Online") : "")]
+        ].filter(f => f[1] !== "").slice(0, 3).map(f => ({
+                    "name": f[0],
+                    "value": f[1]
+                }))
+    }
+
+    // The pills under the facts: what the buttons below do not already cover
+    function pillsOf(m: var): var {
+        const out = offers().filter(o => o.id !== "queue" && o.id !== "remove");
+        if (m !== null && m.path && !picking)
+            out.push({
+                "id": "like",
+                "label": MusicLists.isLiked(m.path) ? "Unlike" : "Like"
+            });
+        if (canOpen(m))
+            out.push({
+                "id": "open",
+                "label": "Open"
+            });
+        return out;
+    }
+
+    function playLabelOf(m: var): string {
+        if (picking)
+            return "Add here";
+        if (m !== null && m.kind === "new")
+            return "Create";
+        if (m !== null && m.kind === "recent")
+            return "Search";
+        return "Play";
+    }
+
+    function has(id: string): bool {
+        return offers().some(o => o.id === id);
+    }
+
     // What a row stands for, as entries the player can queue
     function entriesOf(m: var): var {
         if (m === null)

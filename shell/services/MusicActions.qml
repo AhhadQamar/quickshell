@@ -184,7 +184,11 @@ QtObject {
     }
 
     function offer(id: string): void {
-        if (id === "pick")
+        if (id === "like")
+            like();
+        else if (id === "open")
+            open();
+        else if (id === "pick")
             pickSel();
         else if (id === "download")
             download(false);
