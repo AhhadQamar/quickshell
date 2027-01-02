@@ -28,36 +28,44 @@ ColumnLayout {
 
     spacing: Tokens.spaceMd
 
-    ClippingRectangle {
+    // Covers are square: as big a square as the room left over allows, in the middle
+    Item {
+        id: room
+
         Layout.fillWidth: true
         Layout.fillHeight: true
-        radius: Tokens.rowR
-        color: Tokens.field
-        border.width: 1
-        border.color: Tokens.outline
 
-        Image {
-            id: art
+        ClippingRectangle {
+            anchors.centerIn: parent
+            width: Math.min(room.width, room.height)
+            height: width
+            radius: Tokens.rowR
+            color: Tokens.field
+            border.width: 1
+            border.color: Tokens.outline
 
-            anchors.fill: parent
-            anchors.margins: Tokens.spaceMd
-            source: root.cover
-            asynchronous: true
-            fillMode: Image.PreserveAspectFit
-            opacity: status === Image.Ready ? 1 : 0
+            Image {
+                id: art
 
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Tokens.baseMs
+                anchors.fill: parent
+                source: root.cover
+                asynchronous: true
+                fillMode: Image.PreserveAspectCrop
+                opacity: status === Image.Ready ? 1 : 0
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.baseMs
+                    }
                 }
             }
-        }
-        Label {
-            anchors.centerIn: parent
-            visible: art.status !== Image.Ready
-            text: "♪"
-            color: Tokens.dim
-            font.pixelSize: Tokens.fsHuge
+            Label {
+                anchors.centerIn: parent
+                visible: art.status !== Image.Ready
+                text: "♪"
+                color: Tokens.dim
+                font.pixelSize: Tokens.fsHuge
+            }
         }
     }
     ColumnLayout {

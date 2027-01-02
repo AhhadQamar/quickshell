@@ -392,6 +392,7 @@ Surface {
                     empty: browser.emptyText
                     live: Music.playing
                     inside: browser.inside
+                    place: browser.tab + "\n" + browser.inside + "\n" + root.query
                     onHovered: index => browser.cursor = index
                     onClicked: index => {
                         browser.cursor = index;

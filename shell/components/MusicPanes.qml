@@ -21,6 +21,8 @@ Item {
     property bool live: false
     // Where you are when you have stepped into something, "" at the top of a list
     property string inside: ""
+    // Names the list that is shown (which tab, what is inside it, what was searched)
+    property string place: ""
     default property alias detail: right.data
 
     signal hovered(int index)
@@ -29,26 +31,45 @@ Item {
     signal back
     signal playAll
 
-    // New rows put the view's own selection back at the top: bind it again
-    function show(): void {
+    // Put the view's own selection back on the cursor (a removed row moves it)
+    function bind(): void {
         list.currentIndex = Qt.binding(() => list.cursor);
-        list.positionViewAtIndex(root.cursor, ListView.Contain);
     }
 
+    // Another list altogether: start where its cursor is
+    function show(): void {
+        bind();
+        if (root.cursor === 0)
+            list.positionViewAtBeginning();
+        else
+            list.positionViewAtIndex(root.cursor, ListView.Contain);
+    }
+
+    // The rows change in place. Playing a song changes the queue, and with it `items`: taking
+    // every row out and putting it back would throw the list to the top and back again
     function fill(): void {
-        rows.clear();
-        for (let i = 0; i < items.length; i++)
-            rows.append({
-                "heading": headings[i] ?? ""
-            });
-        Qt.callLater(root.show);
+        if (rows.count > items.length)
+            rows.remove(items.length, rows.count - items.length);
+        for (let i = 0; i < items.length; i++) {
+            const heading = headings[i] ?? "";
+            if (i >= rows.count)
+                rows.append({
+                    "heading": heading
+                });
+            else if (rows.get(i).heading !== heading)
+                rows.setProperty(i, "heading", heading);
+        }
+        Qt.callLater(root.bind);
     }
 
-    implicitHeight: 380
+    implicitHeight: 420
     onItemsChanged: fill()
     onHeadingsChanged: fill()
-    onCursorChanged: list.positionViewAtIndex(cursor, ListView.Contain)
-    Component.onCompleted: fill()
+    onPlaceChanged: Qt.callLater(root.show)
+    Component.onCompleted: {
+        fill();
+        Qt.callLater(root.show);
+    }
 
     ListModel {
         id: rows
