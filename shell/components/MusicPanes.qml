@@ -181,6 +181,14 @@ Item {
         border.width: 1
         border.color: Tokens.outline
 
+        Label {
+            anchors.centerIn: parent
+            visible: root.items.length === 0
+            text: "♪"
+            color: Tokens.dim
+            font.pixelSize: Tokens.fsHuge
+        }
+
         Item {
             id: right
 

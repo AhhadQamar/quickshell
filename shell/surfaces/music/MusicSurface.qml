@@ -282,6 +282,14 @@ Surface {
                         onNext: Music.next()
                         onShuffleClicked: Music.toggleShuffle()
                         onRepeatClicked: Music.cycleRepeat()
+                        liked: MusicLists.isLiked(Music.path)
+                        nextTitle: browser.upNext?.title ?? ""
+                        nextArtist: browser.upNext?.artist ?? ""
+                        onLikeClicked: actions.like()
+                        onNextOpened: {
+                            root.showLibrary();
+                            browser.setTab(2);
+                        }
                     }
 
                     // Over the cover, as big as it is
@@ -333,6 +341,7 @@ Surface {
                     title: Music.title
                     artist: Music.artist
                     progress: player.progress
+                    time: Music.fmt(Music.position) + " / " + Music.fmt(Music.duration)
                     hasTrack: Music.hasTrack
                     playing: Music.playing
                     onSeek: part => Music.seekTo(part * Music.duration)

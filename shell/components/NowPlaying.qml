@@ -1,5 +1,6 @@
 // The player of the music surface: the cover in the middle, what plays, a ruler that
-// shows how far it has got (click or drag it to seek), and the transport buttons. It takes plain
+// shows how far it has got (click or drag it to seek), the transport buttons, a heart, and the
+// song that comes next. It takes plain
 // values and sends signals, so it has no idea where the music comes from.
 import QtQuick
 import QtQuick.Layouts
@@ -20,6 +21,10 @@ Item {
     property bool shuffle: false
     // off | all | one
     property string repeat: "off"
+    property bool liked: false
+    // The song after this one, "" for none
+    property string nextTitle: ""
+    property string nextArtist: ""
     readonly property real progress: duration > 0 ? Math.min(1, position / duration) : 0
 
     signal seek(real sec)
@@ -28,6 +33,8 @@ Item {
     signal next
     signal shuffleClicked
     signal repeatClicked
+    signal likeClicked
+    signal nextOpened
 
     function clock(sec: real): string {
         const s = Math.max(0, Math.floor(sec));
@@ -81,28 +88,49 @@ Item {
             }
         }
 
-        ColumnLayout {
+        Item {
             Layout.fillWidth: true
             Layout.topMargin: Tokens.spaceMd
-            spacing: 2
+            implicitHeight: names.implicitHeight
 
-            Label {
-                Layout.fillWidth: true
-                text: root.hasTrack ? root.title : "Nothing playing"
-                horizontalAlignment: Text.AlignHCenter
-                color: root.hasTrack ? Tokens.text : Tokens.dim
-                font.pixelSize: Tokens.fsReadoutSm
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
+            ColumnLayout {
+                id: names
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                spacing: 2
+                Label {
+                    Layout.fillWidth: true
+                    // The same room on both sides keeps it centred clear of the heart
+                    Layout.leftMargin: 34
+                    Layout.rightMargin: 34
+                    text: root.hasTrack ? root.title : "Nothing playing"
+                    horizontalAlignment: Text.AlignHCenter
+                    color: root.hasTrack ? Tokens.text : Tokens.dim
+                    font.pixelSize: Tokens.fsReadoutSm
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+                Label {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 34
+                    Layout.rightMargin: 34
+                    visible: root.hasTrack
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.artist !== "" && root.album !== "" ? root.artist + "  ·  " + root.album : root.artist + root.album
+                    color: Tokens.dim
+                    font.pixelSize: Tokens.fsBody
+                    elide: Text.ElideRight
+                }
             }
-            Label {
-                Layout.fillWidth: true
+            Chip {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
                 visible: root.hasTrack
-                horizontalAlignment: Text.AlignHCenter
-                text: root.artist !== "" && root.album !== "" ? root.artist + "  ·  " + root.album : root.artist + root.album
-                color: Tokens.dim
-                font.pixelSize: Tokens.fsBody
-                elide: Text.ElideRight
+                size: 28
+                text: root.liked ? "♥" : "♡"
+                active: root.liked
+                onClicked: root.likeClicked()
             }
         }
 
@@ -181,6 +209,44 @@ Item {
                 text: root.repeat === "one" ? "1" : "↻"
                 active: root.repeat !== "off"
                 onClicked: root.repeatClicked()
+            }
+        }
+
+        // What comes next; a click shows the queue
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spaceSm
+            visible: root.nextTitle !== ""
+            implicitHeight: after.implicitHeight + 2 * Tokens.spaceMd
+            radius: Tokens.rowR
+            color: Tokens.well
+            border.width: 1
+            border.color: Tokens.outline
+
+            ColumnLayout {
+                id: after
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Tokens.spaceLg
+                anchors.rightMargin: Tokens.spaceLg
+                spacing: 1
+
+                Caption {
+                    text: "Up next"
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: root.nextArtist !== "" ? root.nextTitle + "  ·  " + root.nextArtist : root.nextTitle
+                    font.pixelSize: Tokens.fsMeta
+                    elide: Text.ElideRight
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.nextOpened()
             }
         }
     }

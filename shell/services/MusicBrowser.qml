@@ -32,6 +32,22 @@ QtObject {
     readonly property var items: build(tab, query, albumOpen, opened, listOpen, listTracks, MusicLibrary.albums, MusicLibrary.tracks, Music.queue, MusicNet.results, MusicNet.history, MusicLists.lists)
     readonly property var picked: cursor >= 0 && cursor < items.length ? items[cursor] : null
 
+    // The song after the one that plays, as { title, artist }; null for none
+    readonly property var upNext: {
+        const q = Music.queue;
+        const at = q.findIndex(e => e.current);
+        if (at < 0 || Music.repeat === "one")
+            return null;
+        const e = q[at + 1] ?? (Music.repeat === "all" && q.length > 1 ? q[0] : null);
+        if (!e)
+            return null;
+        const m = Music.lookup(e.filename);
+        return {
+            "title": m ? m.title : Music.baseName(e.filename),
+            "artist": m ? m.artist : ""
+        };
+    }
+
     readonly property string emptyText: {
         const home = Config.musicDir.replace(Config.home, "~");
         if (tab === 2)

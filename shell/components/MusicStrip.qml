@@ -10,6 +10,8 @@ Rectangle {
     property string title: ""
     property string artist: ""
     property real progress: 0
+    // "1:01 / 3:35"
+    property string time: ""
     property bool hasTrack: false
     property bool playing: false
 
@@ -85,27 +87,38 @@ Rectangle {
             }
         }
 
-        BarRuler {
+        RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: Tokens.spaceSm
             Layout.rightMargin: Tokens.spaceSm
-            flat: true
-            inset: 0
-            fillX: root.progress * width
-            markX: root.progress * width
-            markOpacity: root.hasTrack ? 1 : 0
+            spacing: Tokens.spaceMd
 
-            MouseArea {
-                anchors.fill: parent
-                anchors.topMargin: -6
-                anchors.bottomMargin: -6
-                enabled: root.hasTrack
-                cursorShape: Qt.PointingHandCursor
-                onPressed: mouse => root.seek(Math.max(0, Math.min(1, mouse.x / width)))
-                onPositionChanged: mouse => {
-                    if (pressed)
-                        root.seek(Math.max(0, Math.min(1, mouse.x / width)));
+            BarRuler {
+                Layout.fillWidth: true
+                flat: true
+                inset: 0
+                fillX: root.progress * width
+                markX: root.progress * width
+                markOpacity: root.hasTrack ? 1 : 0
+
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.topMargin: -6
+                    anchors.bottomMargin: -6
+                    enabled: root.hasTrack
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: mouse => root.seek(Math.max(0, Math.min(1, mouse.x / width)))
+                    onPositionChanged: mouse => {
+                        if (pressed)
+                            root.seek(Math.max(0, Math.min(1, mouse.x / width)));
+                    }
                 }
+            }
+            Label {
+                visible: root.hasTrack
+                text: root.time
+                color: Tokens.dim
+                font.pixelSize: Tokens.fsCaption
             }
         }
     }
