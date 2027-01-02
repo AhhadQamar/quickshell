@@ -1,6 +1,7 @@
 // Quick settings, a tab under the battery chip: the battery on its ruler, four switch tiles
 // two by two, volume and brightness, and what is playing. Each tile leads to its full panel.
-// Keyboard: the cursor is on a tile (0..3), volume (4), brightness (5) or music (6).
+// Keyboard: up and down walk the tiles (0..3), volume (4), brightness (5) and music (6);
+// right on a tile opens its panel.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Widgets
@@ -14,8 +15,6 @@ Surface {
 
     property bool showHelp: false
     property int cursor: 0
-    // The tile column the cursor was last in, so going back up returns to it
-    property int column: 0
     // The panel each tile leads to
     readonly property var panels: ["network", "bluetooth", "notifications", "nightlight"]
     // Every row that exists right now, top to bottom
@@ -32,14 +31,14 @@ Surface {
 
     readonly property var shortcuts: [
         Nav.rowUpDown("Move"),
-        Nav.rowLeftRight("Across tiles; change a level or track"),
+        Nav.rowLeftRight("Change a level or track"),
         {
             "k": ["↵"],
             "d": "Switch, mute or play / pause"
         },
         {
-            "k": ["O"],
-            "d": "Open the panel (also → on a right tile)"
+            "k": ["→", "O"],
+            "d": "Open the tile's panel (also L)"
         },
         {
             "k": ["Esc"],
@@ -68,34 +67,15 @@ Surface {
         SurfaceState.open(name);
     }
 
-    // Tab: every control in turn
     function walk(step: int): void {
         cursor = rows[(rows.indexOf(cursor) + step + rows.length) % rows.length];
     }
 
-    // Up and down: by tile row, then control by control
-    function vertical(step: int): void {
-        const last = rows[rows.length - 1];
-        if (cursor < 4) {
-            const next = cursor + 2 * step;
-            cursor = next < 0 ? last : (next > 3 ? 4 : next);
-        } else if (cursor === 4 && step < 0)
-            cursor = 2 + column;
-        else if (cursor === last && step > 0)
-            cursor = column;
-        else
-            walk(step);
-    }
-
     function horizontal(step: int): void {
-        // Past the right-hand tile is its "›": it opens that panel
+        // On a tile, right is its "›": it opens that panel
         if (cursor < 4) {
-            if (step > 0 && cursor % 2 === 1)
+            if (step > 0)
                 openPanel(cursor);
-            else if (step > 0)
-                cursor++;
-            else if (cursor % 2 === 1)
-                cursor--;
         } else if (cursor === 4)
             Audio.nudge(step);
         else if (cursor === 5)
@@ -114,8 +94,6 @@ Surface {
 
     // The radio's state is only read on demand
     Component.onCompleted: WifiState.refresh()
-    onCursorChanged: if (cursor < 4)
-        column = cursor % 2
     onRowsChanged: if (rows.indexOf(cursor) < 0)
         cursor = 4
 
@@ -125,13 +103,9 @@ Surface {
             root.showHelp = !root.showHelp;
         else if (root.showHelp)
             return;
-        else if (intent === "up")
-            vertical(-1);
-        else if (intent === "down")
-            vertical(1);
-        else if (intent === "prev")
+        else if (intent === "up" || intent === "prev")
             walk(-1);
-        else if (intent === "next")
+        else if (intent === "down" || intent === "next")
             walk(1);
         else if (intent === "left")
             horizontal(-1);
