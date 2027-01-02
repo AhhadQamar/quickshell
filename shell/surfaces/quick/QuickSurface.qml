@@ -1,8 +1,9 @@
-// Quick settings, a tab under the battery chip: the battery first, then four quiet switch
-// rows, volume and brightness, and what is playing. Each switch leads to its full panel.
-// Keyboard: the cursor walks rows 0..3, then volume (4), brightness (5) and music (6).
+// Quick settings, a tab under the battery chip: the battery on its ruler, four switch tiles
+// two by two, volume and brightness, and what is playing. Each tile leads to its full panel.
+// Keyboard: the cursor is on a tile (0..3), volume (4), brightness (5) or music (6).
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
 import qs.core
 import qs.components
 import qs.services
@@ -13,6 +14,8 @@ Surface {
 
     property bool showHelp: false
     property int cursor: 0
+    // The tile column the cursor was last in, so going back up returns to it
+    property int column: 0
     // The panel each tile leads to
     readonly property var panels: ["network", "bluetooth", "notifications", "nightlight"]
     // Every row that exists right now, top to bottom
@@ -29,14 +32,14 @@ Surface {
 
     readonly property var shortcuts: [
         Nav.rowUpDown("Move"),
-        Nav.rowLeftRight("Change a level or track"),
+        Nav.rowLeftRight("Across tiles; change a level or track"),
         {
             "k": ["↵"],
             "d": "Switch, mute or play / pause"
         },
         {
-            "k": ["→", "O"],
-            "d": "Open the row's panel (also L)"
+            "k": ["O"],
+            "d": "Open the panel (also → on a right tile)"
         },
         {
             "k": ["Esc"],
@@ -65,15 +68,34 @@ Surface {
         SurfaceState.open(name);
     }
 
+    // Tab: every control in turn
     function walk(step: int): void {
         cursor = rows[(rows.indexOf(cursor) + step + rows.length) % rows.length];
     }
 
-    function horizontal(step: int): void {
-        // On a switch row, right is the row's "›": it opens that panel
+    // Up and down: by tile row, then control by control
+    function vertical(step: int): void {
+        const last = rows[rows.length - 1];
         if (cursor < 4) {
-            if (step > 0)
+            const next = cursor + 2 * step;
+            cursor = next < 0 ? last : (next > 3 ? 4 : next);
+        } else if (cursor === 4 && step < 0)
+            cursor = 2 + column;
+        else if (cursor === last && step > 0)
+            cursor = column;
+        else
+            walk(step);
+    }
+
+    function horizontal(step: int): void {
+        // Past the right-hand tile is its "›": it opens that panel
+        if (cursor < 4) {
+            if (step > 0 && cursor % 2 === 1)
                 openPanel(cursor);
+            else if (step > 0)
+                cursor++;
+            else if (cursor % 2 === 1)
+                cursor--;
         } else if (cursor === 4)
             Audio.nudge(step);
         else if (cursor === 5)
@@ -92,6 +114,8 @@ Surface {
 
     // The radio's state is only read on demand
     Component.onCompleted: WifiState.refresh()
+    onCursorChanged: if (cursor < 4)
+        column = cursor % 2
     onRowsChanged: if (rows.indexOf(cursor) < 0)
         cursor = 4
 
@@ -101,9 +125,13 @@ Surface {
             root.showHelp = !root.showHelp;
         else if (root.showHelp)
             return;
-        else if (intent === "up" || intent === "prev")
+        else if (intent === "up")
+            vertical(-1);
+        else if (intent === "down")
+            vertical(1);
+        else if (intent === "prev")
             walk(-1);
-        else if (intent === "down" || intent === "next")
+        else if (intent === "next")
             walk(1);
         else if (intent === "left")
             horizontal(-1);
@@ -148,7 +176,6 @@ Surface {
             id: ruler
 
             Layout.fillWidth: true
-            compact: true
             onMoved: v => level.moved(v)
         }
         Caption {
@@ -169,12 +196,18 @@ Surface {
         anchors.topMargin: Tokens.spaceLg + 2
         spacing: Tokens.spaceMd
 
+        PanelHeader {
+            title: "Quick settings"
+            helpOn: root.showHelp
+            onHelpToggled: root.showHelp = !root.showHelp
+        }
+
         ShortcutSheet {
             visible: root.showHelp
             shortcuts: root.shortcuts
         }
 
-        // The battery: a big number, the estimate and a bar
+        // The battery: a big number, the estimate and the ruler
         Card {
             visible: !root.showHelp && Power.present
             reveal: root.reveal
@@ -205,35 +238,25 @@ Surface {
                     }
                 }
             }
-            Rectangle {
+            BatteryRuler {
                 Layout.fillWidth: true
-                Layout.margins: Tokens.spaceSm
-                implicitHeight: 6
-                radius: 3
-                color: Tokens.strongFill
-
-                Rectangle {
-                    width: parent.width * Power.level
-                    height: parent.height
-                    radius: parent.radius
-                    color: !Power.charging && Power.percent <= 15 ? Tokens.critical : Tokens.accent
-
-                    Behavior on width {
-                        NumberAnimation {
-                            duration: Tokens.moveMs
-                            easing.type: Tokens.easeMove
-                        }
-                    }
-                }
+                Layout.leftMargin: Tokens.spaceSm
+                Layout.rightMargin: Tokens.spaceSm
+                level: Power.level
+                labelled: false
+                captioned: false
             }
         }
 
-        Card {
+        GridLayout {
             visible: !root.showHelp
-            reveal: root.reveal
-            at: 1
+            Layout.fillWidth: true
+            columns: 2
+            rowSpacing: Tokens.spaceMd
+            columnSpacing: Tokens.spaceMd
 
-            QuickRow {
+            QuickTile {
+                reveal: root.reveal
                 title: "Wi-Fi"
                 on: WifiState.radioOn
                 detail: !on ? "Off" : (Network.kind === "wifi" ? Network.label : "On")
@@ -248,7 +271,8 @@ Surface {
                     }
                 }
             }
-            QuickRow {
+            QuickTile {
+                reveal: root.reveal
                 title: "Bluetooth"
                 on: BluetoothState.powered
                 detail: !on ? "Off" : (BluetoothState.connected ? BluetoothState.linked[0].name : "On")
@@ -263,7 +287,8 @@ Surface {
                     }
                 }
             }
-            QuickRow {
+            QuickTile {
+                reveal: root.reveal
                 title: "Do not disturb"
                 on: NotificationServer.doNotDisturb
                 detail: on ? "On" : "Off"
@@ -277,7 +302,8 @@ Surface {
                     }
                 }
             }
-            QuickRow {
+            QuickTile {
+                reveal: root.reveal
                 title: "Night light"
                 on: NightLight.filterOn
                 detail: on ? NightLight.temperature + " K" : "Off"
@@ -334,13 +360,36 @@ Surface {
                 Layout.leftMargin: Tokens.spaceSm
                 spacing: Tokens.spaceSm
 
+                ClippingRectangle {
+                    Layout.preferredWidth: 38
+                    Layout.preferredHeight: 38
+                    radius: Tokens.spaceMd
+                    color: Tokens.fill
+
+                    Label {
+                        anchors.centerIn: parent
+                        visible: art.status !== Image.Ready
+                        text: "♪"
+                        color: Tokens.dim
+                    }
+                    Image {
+                        id: art
+
+                        anchors.fill: parent
+                        source: Music.cover
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        sourceSize.width: 96
+                        sourceSize.height: 96
+                    }
+                }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
 
                     TextLink {
                         Layout.fillWidth: true
-                        maxWidth: 190
+                        maxWidth: 140
                         plain: true
                         text: Music.title
                         onClicked: root.openPanel(6)

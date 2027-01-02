@@ -10,6 +10,11 @@ Item {
     id: root
 
     property var marks: []
+    // Off where the card already says the figure, or has no need for the words under the ruler
+    property bool labelled: true
+    property bool captioned: true
+    // Without the figure there is nothing above the needle, so everything moves up
+    readonly property int lift: labelled ? 0 : 12
     // The level of the device the card is about, 0..1
     property real level: 0
     // What the needle and ticks show: it grows from 0 to `level`
@@ -26,7 +31,7 @@ Item {
         return Math.round(Math.max(0, Math.min(1, value)) * (count - 1));
     }
 
-    implicitHeight: 54
+    implicitHeight: 54 - lift - (captioned ? 0 : 14)
 
     Component.onCompleted: shown = Qt.binding(() => root.level)
 
@@ -51,7 +56,7 @@ Item {
             readonly property real near: Math.max(1 - Math.abs(index - root.at) / 4, root.hoveredTick < 0 ? 0 : 1 - Math.abs(index - root.hoveredTick) / 4, 0)
 
             x: index * 6 + 1
-            y: 38 - height
+            y: 38 - root.lift - height
             width: mark ? 3 : 1.5
             height: (mark ? 14 : 6) + (lit ? 8 * Math.pow(climb, 4) : 0) + 3 * near
             radius: width / 2
@@ -72,7 +77,7 @@ Item {
             required property int index
 
             x: root.at * 6 + 2.5 - width / 2
-            y: 28 - height / 2
+            y: 28 - root.lift - height / 2
             width: 8 + index * 6
             height: 24 + index * 4
             radius: width / 2
@@ -81,7 +86,7 @@ Item {
     }
     Rectangle {
         x: root.at * 6 + 1.5
-        y: 16
+        y: 16 - root.lift
         width: 2
         height: 24
         radius: 1
@@ -98,7 +103,7 @@ Item {
     // The needle's head
     Rectangle {
         x: root.at * 6 + 2.5 - width / 2
-        y: 14
+        y: 14 - root.lift
         width: 6
         height: 6
         radius: 3
@@ -107,6 +112,7 @@ Item {
 
     // The figure rides above the needle, kept inside the ruler's ends
     Label {
+        visible: root.labelled
         x: Math.max(0, Math.min(root.width - width, root.at * 6 + 2.5 - width / 2))
         text: Math.round(root.shown * 100) + "%"
         color: root.tone
@@ -119,6 +125,7 @@ Item {
 
     // What the level means, or the device under the pointer
     Caption {
+        visible: root.captioned
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         color: root.pointed ? Tokens.text : (root.level <= 0.15 ? Tokens.critical : Tokens.dim)
