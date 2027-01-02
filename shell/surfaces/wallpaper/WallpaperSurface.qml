@@ -3,9 +3,9 @@
 // file name. The ruler on top has a tick for every wallpaper: lit up to the one you are on, and the one
 // in use standing taller in green; drag on it to move through the row. The whole panel is tinted by
 // the wallpaper you are on (blurred behind it),
-// and under the deck is a card (WallInfo): its name, where it is in the row, the favourite heart,
-// the button that uses it, its resolution, size and main colours. The header filters to the
-// favourites and switches the live preview. The deck can give way to a grid (Ctrl+G) for finding one among many.
+// and under the deck is a card (WallInfo): its name, where it is in the row, its resolution,
+// size and main colours, the favourite heart and the button that uses it. The header switches
+// the live preview; the row below it filters to the favourites, picks the view and searches. The deck can give way to a grid (Ctrl+G) for finding one among many.
 //
 // Opens like the other panels: a PanelHeader (title, how many, and the search field with the "?" chip).
 // Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
@@ -80,7 +80,7 @@ Surface {
     modal: true
     preferredWidth: 900
     // The deck and the name: fixed, so the panel keeps its size while you filter
-    preferredHeight: Tokens.panelPad * 2 + ruler.implicitHeight + Tokens.spaceMd + Tokens.headerH + Tokens.spaceXl + deck.implicitHeight + Tokens.spaceLg + card.implicitHeight
+    preferredHeight: Tokens.panelPad * 2 + ruler.implicitHeight + Tokens.spaceMd + Tokens.headerH + Tokens.spaceMd + toolbar.implicitHeight + Tokens.spaceLg + deck.implicitHeight + Tokens.spaceLg + card.implicitHeight
 
     function move(step: int): void {
         const n = shown.length;
@@ -195,27 +195,39 @@ Surface {
                     onClicked: root.togglePreview()
                 }
             }
+        }
+
+        // What is shown and how: the filter, the view, a random pick and the search
+        RowLayout {
+            id: toolbar
+
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spaceMd
+            spacing: Tokens.spaceMd
+
             GlassTabs {
-                anchors.verticalCenter: parent.verticalCenter
                 labels: ["All", "Favourites"]
                 selected: root.favOnly ? 1 : 0
                 onPicked: i => root.favOnly = i === 1
             }
+            Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 16
+                color: Tokens.outline
+            }
             GlassTabs {
-                anchors.verticalCenter: parent.verticalCenter
                 labels: ["Deck", "Grid"]
                 selected: Wallpapers.gridView ? 1 : 0
                 onPicked: i => Wallpapers.gridView = i === 1
             }
             Pill {
-                anchors.verticalCenter: parent.verticalCenter
                 text: "Random"
                 onClicked: root.random()
             }
             SearchPill {
                 id: search
 
-                width: 160
+                Layout.fillWidth: true
                 placeholder: "Search"
                 onKeyPressed: event => {
                     const intent = Nav.read(event, true);
@@ -267,7 +279,7 @@ Surface {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: Tokens.spaceXl
+            Layout.topMargin: Tokens.spaceLg
 
             ColumnLayout {
                 anchors.fill: parent
