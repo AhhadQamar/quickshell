@@ -93,7 +93,7 @@ Singleton {
     // Monitor names in the order the screens sit: left to right, then top to
     // bottom. Only changes when a screen is plugged in or moved.
     readonly property var monitorNames: {
-        const all = Hyprland.monitors.values;
+        const all = Quickshell.screens;
         const list = [];
         for (let i = 0; i < all.length; i++)
             list.push(all[i]);
@@ -184,13 +184,7 @@ Singleton {
 
     // Go to a regular workspace (this also focuses its monitor)
     function activate(id) {
-        const all = Hyprland.workspaces.values;
-        for (let i = 0; i < all.length; i++) {
-            if (all[i].id === id) {
-                all[i].activate();
-                return;
-            }
-        }
+        Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })");
     }
 
     // Wheel down = next workspace on that monitor, up = previous, like the

@@ -50,6 +50,7 @@ Singleton {
     // first opening; after that it keeps one, open or hidden. A plain object
     // on purpose: changing a key notifies nobody, parse() reads it right away.
     property var _opened: ({})
+    property var _ids: ({})
     property var _iconCache: ({})
     property var _nameCache: ({})
 
@@ -153,6 +154,16 @@ Singleton {
         return (name || "").replace(/^special:/, "");
     }
 
+    // Hyprland 0.57 gives only numbered workspaces an id. Special ones get
+    // our own negative id, remembered by name so it stays the same.
+    function idOf(ws) {
+        if (ws.id !== undefined)
+            return ws.id;
+        if (_ids[ws.name] === undefined)
+            _ids[ws.name] = -2 - Object.keys(_ids).length;
+        return _ids[ws.name];
+    }
+
     function parse(raw) {
         // The three outputs are separated by a line holding "@@"
         const parts = raw.split("@@");
@@ -168,6 +179,13 @@ Singleton {
             console.warn("WindowTracker: could not parse hyprctl output: " + e + " / " + raw.slice(0, 200));
             return;
         }
+
+        for (const c of clients) {
+            if (c.workspace)
+                c.workspace.id = idOf(c.workspace);
+        }
+        for (const w of workspaces)
+            w.id = idOf(w);
 
         // ---- Windows ---------------------------------------------------------
         // Only skip windows hyprctl explicitly calls unmapped; if the field is
