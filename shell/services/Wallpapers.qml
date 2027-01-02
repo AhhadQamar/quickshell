@@ -5,14 +5,14 @@ import Quickshell.Io
 import qs.core
 
 // The wallpapers in Config.wallpaperDir: a scan that also makes small thumbnails (kept in
-// the cache folder), which one is current, and applying one. Applying runs
+// the cache folder), which one is current, which are favourites, and applying one. Applying runs
 // `matugen image`, which rewrites the palette, so the whole shell follows the image
 // (see core/Matugen.qml), then sets the image with awww and reloads Hyprland.
 
 Singleton {
     id: root
 
-    // [{ path, thumb, palette: ["#rrggbb", ...] }], sorted by path; the palette is the picture's
+    // [{ path, thumb, palette: ["#rrggbb", ...], dims, bytes }], sorted by path; the palette is the picture's
     // main colours (a few, most used first), worked out once from the thumbnail and kept next to it
     property var list: []
     property string currentPath: ""
@@ -26,6 +26,43 @@ Singleton {
     property bool scanned: false
 
     readonly property string thumbDir: Config.cacheDir + "/wall-thumbs"
+    // Paths marked with the heart, kept in the state folder
+    property var favourites: []
+
+    function isFavourite(path: string): bool {
+        return favourites.indexOf(path) >= 0;
+    }
+
+    function toggleFavourite(path: string): void {
+        favourites = isFavourite(path) ? favourites.filter(p => p !== path) : favourites.concat([path]);
+        favFile.setText(JSON.stringify(favourites));
+    }
+
+    function sizeOf(bytes: int): string {
+        if (bytes <= 0)
+            return "";
+        return bytes < 1048576 ? Math.round(bytes / 1024) + " KB" : (bytes / 1048576).toFixed(1) + " MB";
+    }
+
+    function copy(text: string): void {
+        Quickshell.execDetached(["wl-copy", text]);
+    }
+
+    Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", Config.stateDir])
+
+    FileView {
+        id: favFile
+
+        path: Config.stateDir + "/wallpaper-favourites.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const d = JSON.parse(text());
+                if (Array.isArray(d))
+                    root.favourites = d;
+            } catch (e) {}
+        }
+    }
 
     function rescan(): void {
         if (!scanner.running)
@@ -126,7 +163,7 @@ Singleton {
     Process {
         id: scanner
 
-        // Prints "full|thumb|colours" for each image; the last line without a bar is the target of
+        // Prints "full|thumb|colours|WxH|bytes" for each image; the last line without a bar is the target of
         // the .current_wallpaper link, that is, the current wallpaper, so "current" survives a restart.
         command: ["bash", "-c", `
             mkdir -p "$2"
@@ -144,7 +181,11 @@ Singleton {
                 if [ ! -f "$pal" ]; then
                     convert "$thumb" -resize 64x40! -colors 6 -format %c histogram:info:- 2>/dev/null | sort -rn | grep -oE '#[0-9A-Fa-f]{6}' | head -5 | paste -sd, > "$pal"
                 fi
-                echo "$full|$thumb|$(cat "$pal" 2>/dev/null)"
+                dim="$2/$hash.dim"
+                if [ ! -s "$dim" ]; then
+                    identify -ping -format '%wx%h' "$full[0]" > "$dim" 2>/dev/null
+                fi
+                echo "$full|$thumb|$(cat "$pal" 2>/dev/null)|$(cat "$dim" 2>/dev/null)|$(stat -Lc %s "$full" 2>/dev/null)"
             done | sort
             readlink "$1/.current_wallpaper" 2>/dev/null || true
         `, "bash", Config.wallpaperDir, root.thumbDir]
@@ -161,7 +202,9 @@ Singleton {
                         entries.push({
                             "path": parts[0],
                             "thumb": parts[1],
-                            "palette": (parts[2] || "").split(",").filter(c => c !== "")
+                            "palette": (parts[2] || "").split(",").filter(c => c !== ""),
+                            "dims": parts[3] || "",
+                            "bytes": parseInt(parts[4]) || 0
                         });
                     } else {
                         current = line.trim();

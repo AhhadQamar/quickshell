@@ -3,8 +3,9 @@
 // file name. The ruler on top has a tick for every wallpaper: lit up to the one you are on, and the one
 // in use standing taller in green; drag on it to move through the row. The whole panel is tinted by
 // the wallpaper you are on (blurred behind it),
-// and under the deck are its name, its main colours, where it is in the row and the button that
-// uses it. The deck can give way to a grid (Ctrl+G) for finding one among many.
+// and under the deck is a card (WallInfo): its name, where it is in the row, the favourite heart,
+// the button that uses it, its resolution, size and main colours. The header filters to the
+// favourites and switches the live preview. The deck can give way to a grid (Ctrl+G) for finding one among many.
 //
 // Opens like the other panels: a PanelHeader (title, how many, and the search field with the "?" chip).
 // Shortcuts are not printed here; the "?" chip shows them (see ShortcutSheet).
@@ -21,10 +22,14 @@ Surface {
     readonly property int contentW: preferredWidth - 2 * Tokens.panelPad
     readonly property var shown: {
         const q = search.text.toLowerCase().trim();
-        return Wallpapers.list.filter(w => q === "" || w.path.toLowerCase().indexOf(q) >= 0);
+        // (the favourites are only read, and so only watched, while that filter is on)
+        return Wallpapers.list.filter(w => (!favOnly || Wallpapers.isFavourite(w.path)) && (q === "" || w.path.toLowerCase().indexOf(q) >= 0));
     }
     readonly property var selected: shown[cursor] ?? null
     property bool showHelp: false
+    property bool favOnly: false
+    // A short message in the header ("" = the count)
+    property string said: ""
     property int cursor: 0
 
     readonly property var shortcuts: [
@@ -53,6 +58,10 @@ Surface {
             "d": "A random wallpaper"
         },
         {
+            "k": ["Ctrl", "L"],
+            "d": "Favourite (+Shift: show only favourites)"
+        },
+        {
             "k": ["Home", "End"],
             "d": "First, last (empty search)"
         },
@@ -71,7 +80,7 @@ Surface {
     modal: true
     preferredWidth: 900
     // The deck and the name: fixed, so the panel keeps its size while you filter
-    preferredHeight: Tokens.panelPad * 2 + ruler.implicitHeight + Tokens.spaceMd + Tokens.headerH + Tokens.spaceXl + deck.implicitHeight + Tokens.spaceLg + 52
+    preferredHeight: Tokens.panelPad * 2 + ruler.implicitHeight + Tokens.spaceMd + Tokens.headerH + Tokens.spaceXl + deck.implicitHeight + Tokens.spaceLg + card.implicitHeight
 
     function move(step: int): void {
         const n = shown.length;
@@ -102,8 +111,33 @@ Surface {
         }
     }
 
+    // Under the favourites filter, unmarking one leaves the cursor where it was
+    function toggleFavourite(): void {
+        if (!selected)
+            return;
+        const at = cursor;
+        Wallpapers.toggleFavourite(selected.path);
+        if (favOnly)
+            cursor = Math.max(0, Math.min(shown.length - 1, at));
+    }
+
+    function togglePreview(): void {
+        Wallpapers.livePreview = !Wallpapers.livePreview;
+        if (Wallpapers.livePreview)
+            rest.restart();
+        else
+            Wallpapers.cancelPreview();
+    }
+
     // Only after resting a moment, so moving through the row does not flicker
     onSelectedChanged: rest.restart()
+
+    Timer {
+        id: saidTimer
+
+        interval: 1800
+        onTriggered: root.said = ""
+    }
 
     Timer {
         id: rest
@@ -143,10 +177,30 @@ Surface {
 
         PanelHeader {
             title: "Wallpaper"
-            status: root.shown.length === Wallpapers.list.length ? String(Wallpapers.list.length) : root.shown.length + " of " + Wallpapers.list.length
+            status: root.said !== "" ? root.said : (root.shown.length === Wallpapers.list.length ? String(Wallpapers.list.length) : root.shown.length + " of " + Wallpapers.list.length)
             helpOn: root.showHelp
             onHelpToggled: root.showHelp = !root.showHelp
 
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Tokens.spaceSm
+
+                Caption {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Preview"
+                }
+                Toggle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    on: Wallpapers.livePreview
+                    onClicked: root.togglePreview()
+                }
+            }
+            GlassTabs {
+                anchors.verticalCenter: parent.verticalCenter
+                labels: ["All", "Favourites"]
+                selected: root.favOnly ? 1 : 0
+                onPicked: i => root.favOnly = i === 1
+            }
             GlassTabs {
                 anchors.verticalCenter: parent.verticalCenter
                 labels: ["Deck", "Grid"]
@@ -161,7 +215,7 @@ Surface {
             SearchPill {
                 id: search
 
-                width: 200
+                width: 160
                 placeholder: "Search"
                 onKeyPressed: event => {
                     const intent = Nav.read(event, true);
@@ -174,13 +228,13 @@ Surface {
                         root.showHelp = false;
                     else if (ctrl && event.key === Qt.Key_G)
                         Wallpapers.gridView = !Wallpapers.gridView;
-                    else if (ctrl && event.key === Qt.Key_P) {
-                        Wallpapers.livePreview = !Wallpapers.livePreview;
-                        if (Wallpapers.livePreview)
-                            rest.restart();
-                        else
-                            Wallpapers.cancelPreview();
-                    } else if (ctrl && event.key === Qt.Key_R)
+                    else if (ctrl && event.key === Qt.Key_P)
+                        root.togglePreview();
+                    else if (ctrl && event.key === Qt.Key_L && (event.modifiers & Qt.ShiftModifier))
+                        root.favOnly = !root.favOnly;
+                    else if (ctrl && event.key === Qt.Key_L)
+                        root.toggleFavourite();
+                    else if (ctrl && event.key === Qt.Key_R)
                         root.random();
                     else if (search.text === "" && event.key === Qt.Key_Home)
                         root.cursor = 0;
@@ -275,66 +329,39 @@ Surface {
                     Label {
                         anchors.centerIn: parent
                         visible: root.selected === null
-                        text: Wallpapers.scanned ? (Wallpapers.list.length > 0 ? "No match" : "No wallpapers in " + Config.wallpaperDir.replace(Config.home, "~")) : "Looking…"
+                        text: root.favOnly && Wallpapers.favourites.length === 0 ? "No favourites yet  ·  Ctrl+L marks one" : Wallpapers.scanned ? (Wallpapers.list.length > 0 ? "No match" : "No wallpapers in " + Config.wallpaperDir.replace(Config.home, "~")) : "Looking…"
                         color: Tokens.dim
                     }
                 }
 
-                // Its name and colours, and the button that uses it
-                RowLayout {
+                // Its name, facts and colours, and the button that uses it. See-through when
+                // there is nothing to show, so the panel keeps its height
+                WallInfo {
+                    id: card
+
+                    readonly property bool inUse: root.selected !== null && root.selected.path === Wallpapers.currentPath
+
                     Layout.fillWidth: true
                     Layout.topMargin: Tokens.spaceLg
-                    spacing: Tokens.spaceXl
-                    visible: root.selected !== null
-
-                    Column {
-                        id: info
-
-                        Layout.fillWidth: true
-                        spacing: Tokens.spaceXs
-
-                        Label {
-                            id: nameLabel
-
-                            width: Math.min(implicitWidth, info.width)
-                            text: root.selected ? Wallpapers.nameOf(root.selected.path) : ""
-                            elide: Text.ElideMiddle
-                            font.pixelSize: Tokens.fsReadoutSm
-                            font.weight: Font.Light
-                            onTextChanged: nameFade.restart()
-
-                            NumberAnimation {
-                                id: nameFade
-
-                                target: nameLabel
-                                property: "opacity"
-                                from: 0.25
-                                to: 1
-                                duration: Tokens.moveMs
-                                easing.type: Tokens.easeMove
-                            }
-                        }
-                        // Its main colours, and where it is in the row
-                        Row {
-                            spacing: Tokens.spaceLg
-
-                            WallSwatches {
-                                anchors.verticalCenter: parent.verticalCenter
-                                colors: root.selected ? root.selected.palette : []
-                            }
-                            Caption {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: (root.cursor + 1) + " of " + root.shown.length + (root.selected && root.selected.path === Wallpapers.currentPath ? "  ·  in use" : (Wallpapers.trying ? "  ·  previewing, ↵ to keep" : ""))
-                                color: root.selected && root.selected.path === Wallpapers.currentPath ? Tokens.ok : Tokens.dim
-                            }
-                        }
+                    opacity: root.selected !== null ? 1 : 0
+                    enabled: root.selected !== null
+                    name: root.selected ? Wallpapers.nameOf(root.selected.path) : ""
+                    note: (root.cursor + 1) + " of " + root.shown.length + (inUse ? "  ·  in use" : (Wallpapers.trying ? "  ·  previewing, ↵ to keep" : ""))
+                    noteColor: inUse ? Tokens.ok : Tokens.dim
+                    used: inUse
+                    favourite: root.selected !== null && Wallpapers.favourites.indexOf(root.selected.path) >= 0
+                    resolution: root.selected?.dims ?? ""
+                    size: Wallpapers.sizeOf(root.selected?.bytes ?? 0)
+                    colors: root.selected ? root.selected.palette : []
+                    onFavouriteClicked: {
+                        root.toggleFavourite();
+                        search.field.forceActiveFocus();
                     }
-                    TextButton {
-                        readonly property bool used: root.selected !== null && root.selected.path === Wallpapers.currentPath
-
-                        primary: !used
-                        text: used ? "In use" : "Use wallpaper"
-                        onClicked: root.choose(root.cursor)
+                    onUseClicked: root.choose(root.cursor)
+                    onColorPicked: color => {
+                        Wallpapers.copy(color);
+                        root.said = "Copied " + color;
+                        saidTimer.restart();
                     }
                 }
             }
