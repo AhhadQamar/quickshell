@@ -10,6 +10,8 @@ GridView {
     property var entries: []
     property int cursor: 0
     property string currentPath: ""
+    // Paths marked with the heart
+    property var favourites: []
     // A path as a title, given by the owner
     property var titleOf: path => ""
     readonly property int columns: 4
@@ -108,6 +110,12 @@ GridView {
                     font.pixelSize: Tokens.fsMeta
                     font.weight: Font.DemiBold
                 }
+            }
+            WallHeart {
+                visible: root.favourites.indexOf(cell.modelData.path) >= 0
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.margins: Tokens.spaceMd
             }
             // The one in use
             Rectangle {

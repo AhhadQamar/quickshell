@@ -80,7 +80,7 @@ Surface {
     modal: true
     preferredWidth: 900
     // The deck and the name: fixed, so the panel keeps its size while you filter
-    preferredHeight: Tokens.panelPad * 2 + ruler.implicitHeight + Tokens.spaceMd + Tokens.headerH + Tokens.spaceMd + toolbar.implicitHeight + Tokens.spaceLg + deck.implicitHeight + Tokens.spaceLg + card.implicitHeight
+    preferredHeight: Tokens.panelPad * 2 + ruler.implicitHeight + Tokens.spaceMd + Tokens.headerH + Tokens.spaceMd + toolbar.implicitHeight + Tokens.spaceLg + stageH + Tokens.spaceLg + card.implicitHeight
 
     function move(step: int): void {
         const n = shown.length;
@@ -128,6 +128,10 @@ Surface {
         else
             Wallpapers.cancelPreview();
     }
+
+    // The grid is only as tall as its rows, three at most. The shortcut sheet needs the deck's room
+    readonly property int gridRows: Math.max(1, Math.min(3, Math.ceil(shown.length / 4)))
+    readonly property int stageH: Wallpapers.gridView && !showHelp ? Math.round(deck.implicitHeight * gridRows / 3) : deck.implicitHeight
 
     // Only after resting a moment, so moving through the row does not flicker
     onSelectedChanged: rest.restart()
@@ -295,7 +299,7 @@ Surface {
 
                 Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: deck.implicitHeight
+                    Layout.preferredHeight: root.stageH
 
                     WallGrid {
                         anchors.fill: parent
@@ -312,6 +316,7 @@ Surface {
                         entries: root.shown
                         cursor: root.cursor
                         currentPath: Wallpapers.currentPath
+                        favourites: Wallpapers.favourites
                         onPicked: index => root.cursor = index
                         onApplied: index => root.choose(index)
                         titleOf: path => Wallpapers.nameOf(path)
@@ -333,6 +338,7 @@ Surface {
                         model: root.shown
                         cursor: root.cursor
                         currentPath: Wallpapers.currentPath
+                        favourites: Wallpapers.favourites
                         reveal: root.reveal
                         onPicked: index => root.cursor = index
                         onApplied: index => root.choose(index)

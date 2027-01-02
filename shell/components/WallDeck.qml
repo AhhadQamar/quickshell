@@ -14,6 +14,8 @@ Item {
     property var model: []
     property int cursor: 0
     property string currentPath: ""
+    // Paths marked with the heart
+    property var favourites: []
     // The surface's reveal, 0..1
     property real reveal: 1
     // The front card's width, set by the owner; the height follows from the proportions of a screen
@@ -72,7 +74,10 @@ Item {
 
             width: root.cardW
             height: root.cardH
-            y: (list.height - height) / 2 + (1 - appear) * 14
+            // (a transform, because the list sets a delegate's y itself)
+            transform: Translate {
+                y: (list.height - card.height) / 2 + (1 - card.appear) * 14
+            }
             // The one in front is on top, and each step away sits one lower
             z: 100 - Math.abs(dist)
             // A small pop when this one is chosen as the wallpaper
@@ -174,6 +179,13 @@ Item {
                             duration: Tokens.moveMs
                         }
                     }
+                }
+
+                WallHeart {
+                    visible: root.favourites.indexOf(card.modelData.path) >= 0
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.margins: Tokens.spaceLg
                 }
 
                 // The one in use: the mark pops in when a wallpaper is chosen

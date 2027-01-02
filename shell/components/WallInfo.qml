@@ -66,6 +66,7 @@ Rectangle {
             size: 30
             text: root.favourite ? "♥" : "♡"
             active: root.favourite
+            underline: false
             onClicked: root.favouriteClicked()
         }
         TextButton {
